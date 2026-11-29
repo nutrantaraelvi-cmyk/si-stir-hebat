@@ -8,28 +8,9 @@ body { background: var(--bg); color: var(--ink); }
 .table-scroll tbody tr:hover, .data-table tbody tr:hover { background: #faf8fd; }
 .dashboard-stats article, .announcement-editor { border-color: #e3dfeb; box-shadow: 0 3px 14px rgb(36 22 52 / 5%); }
 .dashboard-stats svg { color: var(--brand-accent); }
-.role-space--administrator { border-left-color: var(--brand); background: linear-gradient(120deg, var(--paper), #eef2ff); }
-.role-space--teacher { border-left-color: var(--brand-accent); background: linear-gradient(120deg, var(--paper), #f5f3ff); }
-.role-space--student { border-left-color: #be185d; background: linear-gradient(120deg, var(--paper), var(--lilac) 56%, var(--sky-soft)); font-family: var(--font-student); }
-.role-space--student::after { background: var(--pink-soft); }
-.role-space--parent { border-left-color: #1d4ed8; background: linear-gradient(120deg, var(--paper), var(--sky-soft)); }
-.role-space--principal { border-left-color: var(--brand); background: linear-gradient(120deg, var(--paper), var(--lilac)); }
-.role-space--administrator { background: radial-gradient(circle at 92% 12%, rgb(249 168 212 / 48%), transparent 30%), linear-gradient(120deg, var(--paper), #eef2ff 68%, #f5edff); }
-.role-space--administrator::after { width: 190px; background: var(--sky); opacity: .42; }
-.role-space--student { --persona-accent: #be185d; --persona-tint: var(--pink-soft); }
-.role-space--teacher { --persona-accent: var(--brand-accent); --persona-tint: var(--lilac); }
-.role-space--parent { --persona-accent: #1d4ed8; --persona-tint: var(--sky-soft); }
-.role-space--principal { --persona-accent: var(--brand); --persona-tint: #ede4ff; }
-.role-space--administrator { --persona-accent: #3730a3; --persona-tint: #e0e7ff; }
 .role-persona { display: flex; align-items: center; gap: .85rem; margin-bottom: .75rem; }
-.dashboard:has(.role-space--administrator) { --admin-card-glow: rgb(124 58 237 / 12%); }
-.quick-access--admin { margin-top: 2.5rem; }
 .dashboard--student { --student-purple: #51318a; --student-pink: #be185d; }
 .dashboard--student .board-heading > div > p { max-width: 44rem; }
-.role-space--student { background: linear-gradient(120deg, #f6f0ff 0%, #eaf5ff 62%, #fff0f7 100%); }
-.role-space--student::after { width: 190px; background: var(--pink-soft); opacity: .75; }
-.role-space--student a { background: var(--student-purple); }
-.role-space--student a:hover { background: #6d28a8; }
 .student-service-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-width: 0; min-height: 84px; padding: .85rem; border: 1px solid #e8e2ef; border-radius: 1rem; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: 0 3px 12px rgb(48 29 76 / 4%); transition: transform var(--motion-base) var(--ease-standard), border-color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
 .student-service-card:hover { transform: translateY(-2px); border-color: #c8b4e5; box-shadow: 0 10px 22px rgb(81 49 138 / 10%); }
 .student-service-icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .85rem; background: #f0eaff; color: var(--student-purple); }
@@ -40,10 +21,6 @@ body { background: var(--bg); color: var(--ink); }
 .student-service-card > svg:last-child { color: var(--brand-accent); transition: transform var(--motion-fast) ease; }
 .student-service-card:hover > svg:last-child { transform: translate(2px, -2px); }
 .dashboard--teacher { --teacher-purple: #4c1d95; --teacher-blue: #1d4ed8; }
-.role-space--teacher { background: linear-gradient(120deg, #f8f5ff 0%, #eef2ff 68%, #e8f7ff 100%); }
-.role-space--teacher::after { width: 185px; background: var(--sky-soft); opacity: .8; }
-.role-space--teacher a { background: var(--teacher-purple); }
-.role-space--teacher a:hover { background: #6d28a8; }
 .teacher-service-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-width: 0; min-height: 84px; padding: .85rem; border: 1px solid #e3dfeb; border-radius: 1rem; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: 0 3px 12px rgb(48 29 76 / 4%); transition: transform var(--motion-base) var(--ease-standard), border-color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
 .teacher-service-card:hover { transform: translateY(-2px); border-color: #b9a4df; box-shadow: 0 10px 22px rgb(76 29 149 / 10%); }
 .teacher-service-icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .85rem; background: #eee8fb; color: var(--teacher-purple); }
@@ -55,12 +32,6 @@ body { background: var(--bg); color: var(--ink); }
 .teacher-service-card:hover > svg:last-child { transform: translate(2px, -2px); }
 .dashboard--principal { --portal-primary: #4c1d95; --portal-accent: #1d4ed8; }
 .dashboard--parent { --portal-primary: #1d4ed8; --portal-accent: #be185d; }
-.role-space--principal { background: linear-gradient(120deg, #f7f2ff, #eee9ff 68%, #eff6ff); }
-.role-space--principal::after { width: 185px; background: var(--lilac); opacity: .8; }
-.role-space--principal a { background: #4c1d95; }
-.role-space--parent { background: linear-gradient(120deg, #eff8ff 0%, #e8f4ff 68%, #fff0f7); }
-.role-space--parent::after { width: 185px; background: var(--pink-soft); opacity: .75; }
-.role-space--parent a { background: #1d4ed8; }
 .portal-workspace { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); }
 .portal-welcome { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .36fr); align-items: center; min-height: 220px; padding: clamp(1.25rem, 4vw, 2.25rem); overflow: hidden; border: 1px solid #ddd5eb; border-radius: 1.5rem; }
 .portal-welcome::after { position: absolute; right: -3rem; bottom: -7rem; width: 17rem; height: 17rem; border-radius: 50%; background: rgb(196 181 253 / 20%); content: ''; }

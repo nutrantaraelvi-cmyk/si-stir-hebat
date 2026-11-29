@@ -13,7 +13,6 @@
 .master-data .master-field { min-width: 0; gap: 6px; }
 .master-data .master-field label { color: var(--ink); }
 .master-data .confirm-panel { border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.master-data .table-scroll { margin-top: 20px; }
 @media (max-width: 600px) {
   .master-data .master-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

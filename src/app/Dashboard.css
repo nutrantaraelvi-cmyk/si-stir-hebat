@@ -114,6 +114,37 @@
   .role-space:hover, .role-space a:hover { transform: none; }
 }
 
+/* Varian persona per peran; kelasnya dirangkai di kode, jadi tetap di sini setelah aturan dasar .role-space. */
+.role-space--administrator { border-left-color: var(--brand); background: linear-gradient(120deg, var(--paper), #eef2ff); }
+.role-space--teacher { border-left-color: var(--brand-accent); background: linear-gradient(120deg, var(--paper), #f5f3ff); }
+.role-space--student { border-left-color: #be185d; background: linear-gradient(120deg, var(--paper), var(--lilac) 56%, var(--sky-soft)); font-family: var(--font-student); }
+.role-space--student::after { background: var(--pink-soft); }
+.role-space--parent { border-left-color: #1d4ed8; background: linear-gradient(120deg, var(--paper), var(--sky-soft)); }
+.role-space--principal { border-left-color: var(--brand); background: linear-gradient(120deg, var(--paper), var(--lilac)); }
+.role-space--administrator { background: radial-gradient(circle at 92% 12%, rgb(249 168 212 / 48%), transparent 30%), linear-gradient(120deg, var(--paper), #eef2ff 68%, #f5edff); }
+.role-space--administrator::after { width: 190px; background: var(--sky); opacity: .42; }
+.role-space--student { --persona-accent: #be185d; --persona-tint: var(--pink-soft); }
+.role-space--teacher { --persona-accent: var(--brand-accent); --persona-tint: var(--lilac); }
+.role-space--parent { --persona-accent: #1d4ed8; --persona-tint: var(--sky-soft); }
+.role-space--principal { --persona-accent: var(--brand); --persona-tint: #ede4ff; }
+.role-space--administrator { --persona-accent: #3730a3; --persona-tint: #e0e7ff; }
+.dashboard:has(.role-space--administrator) { --admin-card-glow: rgb(124 58 237 / 12%); }
+.quick-access--admin { margin-top: 2.5rem; }
+.role-space--student { background: linear-gradient(120deg, #f6f0ff 0%, #eaf5ff 62%, #fff0f7 100%); }
+.role-space--student::after { width: 190px; background: var(--pink-soft); opacity: .75; }
+.role-space--student a { background: var(--student-purple); }
+.role-space--student a:hover { background: #6d28a8; }
+.role-space--teacher { background: linear-gradient(120deg, #f8f5ff 0%, #eef2ff 68%, #e8f7ff 100%); }
+.role-space--teacher::after { width: 185px; background: var(--sky-soft); opacity: .8; }
+.role-space--teacher a { background: var(--teacher-purple); }
+.role-space--teacher a:hover { background: #6d28a8; }
+.role-space--principal { background: linear-gradient(120deg, #f7f2ff, #eee9ff 68%, #eff6ff); }
+.role-space--principal::after { width: 185px; background: var(--lilac); opacity: .8; }
+.role-space--principal a { background: #4c1d95; }
+.role-space--parent { background: linear-gradient(120deg, #eff8ff 0%, #e8f4ff 68%, #fff0f7); }
+.role-space--parent::after { width: 185px; background: var(--pink-soft); opacity: .75; }
+.role-space--parent a { background: #1d4ed8; }
+
 .principal-overview, .principal-metric {
   border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
 }

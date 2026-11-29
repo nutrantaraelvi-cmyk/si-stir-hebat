@@ -36,6 +36,9 @@
 .teacher-attendance .board-heading p { max-width: 62ch; }
 .class-materials--task > article.announcement-editor { border-top-color: #DB2777; }
 .class-materials--task > article.announcement-editor time { color: #9D174D; font-weight: 800; }
+/* Tetap di sini: aturan seluler di bawah sengaja menimpanya. */
+.master-data .table-scroll { margin-top: 20px; }
+
 @media (max-width: 600px) {
   .board-heading { padding-bottom: 14px; }
   .board .announcement-editor, .board .announcement, .workspace .announcement-editor, .workspace .announcement { padding: 16px; }

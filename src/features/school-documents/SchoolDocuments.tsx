@@ -17,56 +17,17 @@ import {
   unduhBerkasDokumen,
   type DocumentCategory,
   type SchoolDocument,
-  type SchoolDocumentCategory,
-  type SchoolDocumentReview,
   type SchoolDocumentStatus,
-  type SchoolDocumentVersion,
 } from './api'
-
-const statusLabels: Record<SchoolDocumentStatus, string> = {
-  draft: 'Draf',
-  submitted: 'Menunggu persetujuan',
-  approved: 'Disetujui',
-  needs_revision: 'Perlu revisi',
-  archived: 'Diarsipkan',
-}
-
-const fallbackCategories: SchoolDocumentCategory[] = [
-  { key: 'ksp', label: 'Kurikulum Satuan Pendidikan (KSP)', is_active: true },
-  { key: 'rkt', label: 'Rencana Kerja Tahunan (RKT)', is_active: true },
-  { key: 'rkas', label: 'Rencana Kegiatan dan Anggaran (RKAS)', is_active: true },
-  { key: 'sk', label: 'Surat Keputusan (SK)', is_active: true },
-  { key: 'administration', label: 'Administrasi sekolah', is_active: true },
-  { key: 'other', label: 'Dokumen lain', is_active: true },
-]
-
-const acceptedFiles = '.pdf,.jpg,.jpeg,.png,.docx,.xlsx'
-const maxFileHelp = 'PDF, JPEG, PNG, DOCX, atau XLSX; maksimal 10 MB.'
+import { SchoolDocumentCard, type DocumentAction, type HistoryState } from './SchoolDocumentCard'
+import { acceptedFiles, fallbackCategories, maxFileHelp, originalFileName } from './document-format'
+import type { SchoolDocumentCategory } from './api'
 
 type PageState =
   | { state: 'loading' }
   | { state: 'denied' }
   | { state: 'error'; message: string }
   | { state: 'ready'; role: string; categories: SchoolDocumentCategory[]; items: SchoolDocument[]; hasMore: boolean }
-
-type HistoryState = { versions: SchoolDocumentVersion[]; reviews: SchoolDocumentReview[] }
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
-}
-
-function formatSize(bytes: number) {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`
-}
-
-function originalFileName(filePath: string) {
-  return (filePath.split('/').pop() ?? 'dokumen').replace(/^[0-9a-f-]{36}-/i, '') || 'dokumen'
-}
-
-function categoryLabel(categories: SchoolDocumentCategory[], key: DocumentCategory) {
-  return categories.find(category => category.key === key)?.label ?? key.toUpperCase()
-}
 
 export function SchoolDocuments() {
   const { session } = useAuth()
@@ -172,7 +133,7 @@ export function SchoolDocuments() {
     }
   }
 
-  async function advance(item: SchoolDocument, status: 'submitted' | 'approved' | 'needs_revision' | 'archived') {
+  async function advance(item: SchoolDocument, status: DocumentAction) {
     const client = supabase
     if (!client || pageState.state !== 'ready' || busy) return
     const note = (notes[item.id] ?? '').trim()
@@ -327,69 +288,16 @@ export function SchoolDocuments() {
       </select>
       {items.length === 0
         ? <EmptyState>{page > 0 ? 'Tidak ada dokumen pada halaman ini.' : statusFilter ? 'Tidak ada dokumen dengan status ini.' : 'Belum ada dokumen sekolah yang dapat Anda lihat.'}</EmptyState>
-        : <div className="announcement-list">{items.map(item => {
-          const busyRow = busy.endsWith(item.id)
-          const note = notes[item.id] ?? ''
-          const isOwner = isTeacher(role) && item.owner_profile_id === session?.user.id
-          return <article className="announcement" key={item.id}>
-            <div className="announcement-meta">
-              <span className="badge">{categoryLabel(categories, item.category)}</span>
-              <span className="badge">{statusLabels[item.status]}</span>
-              <span>{formatSize(item.file_size)}</span>
-              <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
-            </div>
-            <h3>{item.title}</h3>
-            {item.description && <p className="announcement-body">{item.description}</p>}
-            {item.review_note && <p className="help">Catatan pemeriksa: {item.review_note}</p>}
-            <button className="text-button" type="button" disabled={Boolean(busy)} onClick={() => void downloadFile(item, item.file_path)}>
-              {busy === `download:${item.id}` ? 'Mengunduh…' : 'Unduh berkas dokumen'}
-            </button>
-            {isOwner && (item.status === 'draft' || item.status === 'needs_revision') && <div className="announcement-editor">
-              <label htmlFor={`version-file-${item.id}`}>Ganti berkas dengan versi baru</label>
-              <input id={`version-file-${item.id}`} type="file" accept={acceptedFiles} disabled={Boolean(busy)} onChange={event => setVersionFiles(current => ({ ...current, [item.id]: event.target.files?.[0] ?? null }))} />
-              <div className="button-row">
-                <button className="button secondary" type="button" disabled={Boolean(busy)} onClick={() => void uploadVersion(item)}>
-                  {busy === `version:${item.id}` ? 'Mengunggah…' : 'Unggah versi baru'}
-                </button>
-                <button className="button" type="button" disabled={Boolean(busy)} onClick={() => void advance(item, 'submitted')}>
-                  {busy === `submitted:${item.id}` ? 'Mengajukan…' : 'Ajukan persetujuan'}
-                </button>
-              </div>
-            </div>}
-            {reviewer && item.status === 'submitted' && <div className="announcement-editor">
-              <label htmlFor={`note-${item.id}`}>Catatan pemeriksa untuk {item.title}</label>
-              <textarea id={`note-${item.id}`} rows={3} maxLength={2000} value={note} onChange={event => setNotes(current => ({ ...current, [item.id]: event.target.value }))} disabled={Boolean(busy)} placeholder="Wajib untuk pengembalian revisi (minimal 5 karakter)." />
-              <div className="button-row">
-                <button className="button" type="button" disabled={Boolean(busy)} onClick={() => void advance(item, 'approved')}>
-                  {busy === `approved:${item.id}` ? 'Menyetujui…' : 'Setujui dokumen'}
-                </button>
-                <button className="button secondary" type="button" disabled={Boolean(busy)} onClick={() => void advance(item, 'needs_revision')}>
-                  {busy === `needs_revision:${item.id}` ? 'Mengembalikan…' : 'Kembalikan dengan catatan'}
-                </button>
-              </div>
-            </div>}
-            {reviewer && item.status === 'approved' && <div className="button-row">
-              <button className="button secondary" type="button" disabled={Boolean(busy)} onClick={() => setArchiveTarget(item)}>
-                Arsipkan dokumen
-              </button>
-            </div>}
-            <button className="text-button" type="button" disabled={Boolean(historyLoading) || busyRow} onClick={() => void toggleHistory(item)}>
-              {historyLoading === item.id ? 'Memuat riwayat…' : history[item.id] ? 'Sembunyikan riwayat' : 'Lihat riwayat versi & tinjauan'}
-            </button>
-            {history[item.id] && <div className="help">
-              <p>Versi berkas:</p>
-              {history[item.id].versions.length === 0 ? <p>Belum ada catatan versi.</p> : <ul>
-                {history[item.id].versions.map(version => <li key={version.id}>
-                  Versi {version.version_number} ({formatSize(version.file_size)}, {formatDate(version.created_at)}){' '}
-                  <button className="text-button" type="button" disabled={Boolean(busy)} onClick={() => void downloadFile(item, version.file_path)}>
-                    Unduh versi {version.version_number}
-                  </button>
-                </li>)}
-              </ul>}
-              <p>Tinjauan: {history[item.id].reviews.length === 0 ? 'belum ada keputusan pemeriksaan.' : history[item.id].reviews.map(review => `${statusLabels[review.from_status]} → ${statusLabels[review.to_status]} (${formatDate(review.created_at)})${review.note ? `: ${review.note}` : ''}`).join('; ')}</p>
-            </div>}
-          </article>
-        })}</div>}
+        : <div className="announcement-list">{items.map(item => <SchoolDocumentCard key={item.id} item={item} categories={categories}
+          isOwner={isTeacher(role) && item.owner_profile_id === session?.user.id} reviewer={reviewer} busy={busy}
+          note={notes[item.id] ?? ''} history={history[item.id]} historyLoading={historyLoading}
+          onNote={value => setNotes(current => ({ ...current, [item.id]: value }))}
+          onVersionFile={next => setVersionFiles(current => ({ ...current, [item.id]: next }))}
+          onUploadVersion={() => void uploadVersion(item)}
+          onAdvance={status => void advance(item, status)}
+          onArchive={() => setArchiveTarget(item)}
+          onToggleHistory={() => void toggleHistory(item)}
+          onDownload={filePath => void downloadFile(item, filePath)} />)}</div>}
       <TruncationNotice hasMore={hasMore}/>
       <nav className="pagination" aria-label="Halaman dokumen sekolah">
         <button className="text-button" type="button" disabled={page === 0 || Boolean(busy)} onClick={() => changePage(page - 1)}>Sebelumnya</button>

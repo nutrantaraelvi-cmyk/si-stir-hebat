@@ -5,7 +5,7 @@ import { canReadTeachingModules } from '../../utils/permissions'
 import { canReadMasterData } from '../../features/school/master'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import { useTrackVisit } from './workspace-context'
-import './AdminServiceCenter.css'
+import '../../styles/app/dashboard/AdminServiceCenter.css'
 
 type AdminService = { to: string; icon: LucideIcon; title: string; detail: string; group: 'Kelola sekolah' | 'Pantau layanan' | 'Akun' }
 

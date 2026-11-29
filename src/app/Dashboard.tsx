@@ -14,7 +14,7 @@ import { PrincipalWorkspace } from './dashboard/PrincipalWorkspace'
 import { ParentWorkspace } from './dashboard/ParentWorkspace'
 import { WorkspaceContext } from './dashboard/workspace-context'
 import { personaFor } from './dashboard/role-persona'
-import './Dashboard.css'
+import '../styles/app/Dashboard.css'
 
 type SchoolProfile = { full_name: string; role: string }
 function QuickLink({ to, icon: Icon, title, detail }: { to: string; icon: LucideIcon; title: string; detail: string }) {

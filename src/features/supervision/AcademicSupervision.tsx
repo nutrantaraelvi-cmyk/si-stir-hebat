@@ -11,7 +11,7 @@ import { canReadSupervision, isPrincipal, isTeacher } from '../../utils/permissi
 import { PublishedResult } from './PublishedResult'
 import { SupervisionStageFields } from './SupervisionStageFields'
 import { columns, readForm, type Session, type Teacher } from './supervision-model'
-import './AcademicSupervision.css'
+import '../../styles/features/supervision/AcademicSupervision.css'
 
 export function AcademicSupervision() {
   const { session } = useAuth()

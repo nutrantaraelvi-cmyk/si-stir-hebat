@@ -1,3 +1,5 @@
+@reference "tailwindcss";
+
 /* Gaya khusus PageHeader.tsx. Gaya bersama ada di src/styles/. */
 
 .page-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 24px}

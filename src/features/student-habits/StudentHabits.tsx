@@ -7,7 +7,7 @@ import { schoolToday } from '../../utils/date'
 import { supabase } from '../../lib/supabase'
 import { daftarKebiasaan, habitLabels, ringkasanKebiasaanMingguan, validasiKebiasaan, type HabitRecord, type HabitWeeklySummary } from './api'
 import { canReadHabits, canSubmitHabits, canValidateHabits, isStudent, isTeacher } from '../../utils/permissions'
-import './StudentHabits.css'
+import '../../styles/features/student-habits/StudentHabits.css'
 
 type RosterStudent = { id: string; name: string }
 

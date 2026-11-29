@@ -9,7 +9,7 @@ import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { ScheduleProposals } from './ScheduleProposals'
 import { ScheduleHistory } from './ScheduleHistory'
 import { canReadScheduleHistory, isAdministrator, isStaff, isTeacher } from '../../utils/permissions'
-import './Schedules.css'
+import '../../styles/features/schedule/Schedules.css'
 
 type Schedule = { id: string; assignment_id: string; class_name: string; teacher_name: string; subject_name: string; weekday: number; start_minute: number; end_minute: number; effective_from: string; effective_until: string; is_active: boolean; revision: number }
 type Assignment = { id: string; teachers: { name: string }; school_classes: { name: string }; subjects: { name: string } }

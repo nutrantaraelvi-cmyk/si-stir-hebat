@@ -10,7 +10,7 @@ import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { schoolToday } from '../../utils/date'
 import { journalPayload, validateJournal, validateJournalRange, type JournalDraft } from './journal-model'
-import './Journals.css'
+import '../../styles/features/journals/Journals.css'
 
 type Journal = JournalDraft & { id:string; held_on:string; class_name:string; subject_name:string; teacher_name:string; academic_year_name:string; created_at:string }
 type Choice = { id:string; label:string }

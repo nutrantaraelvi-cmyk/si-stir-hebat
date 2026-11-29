@@ -3,13 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export type Notification = {
   id: string
   recipient_profile_id: string
-  category: 'announcement' | 'absence_report' | 'supervision' | 'assessment' | 'document' | 'teaching_module' | 'communication' | 'learning' | 'teacher_attendance' | 'schedule' | 'account' | 'system'
+  category: 'announcement' | 'absence_report' | 'supervision' | 'assessment' | 'document' | 'teaching_module' | 'communication' | 'learning' | 'teacher_attendance' | 'schedule' | 'account' | 'habit' | 'system'
   priority: 'normal' | 'important' | 'urgent'
   title: string
   body: string
   read_at: string | null
   created_at: string
-  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | null
+  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | 'habit_record' | null
   reference_id: string | null
   event_key: string
 }
@@ -33,4 +33,42 @@ export async function tandaiNotifikasiDibaca(client: SupabaseClient, id: string)
   const { data, error } = await client.rpc('mark_notification_read', { target_id: id })
   if (error) throw error
   return data as Notification
+}
+
+// Jumlah belum dibaca milik akun aktif. Dihitung di server (RLS berlaku) tanpa
+// mengunduh daftar notifikasi ke browser.
+export async function hitungNotifikasiBelumDibaca(client: SupabaseClient): Promise<number> {
+  const { data, error } = await client.rpc('count_unread_notifications')
+  if (error) throw error
+  const total = Number(data)
+  if (!Number.isSafeInteger(total) || total < 0) throw new Error('Jumlah notifikasi tidak valid.')
+  return total
+}
+
+// Sinyal di dalam aplikasi agar penghitung di navigasi memuat ulang setelah
+// status baca berhasil disimpan.
+export const notificationsChangedEvent = 'si-stir:notifications-changed'
+export function umumkanNotifikasiBerubah() {
+  window.dispatchEvent(new Event(notificationsChangedEvent))
+}
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Tautan tujuan dari notifikasi. Tujuan memeriksa izin terkini saat dibuka.
+export function tautanNotifikasi(item: Pick<Notification, 'reference_type' | 'reference_id' | 'recipient_profile_id' | 'category'>): { to: string; label: string } | null {
+  if (!item.reference_id) return null
+  if (item.reference_type === 'assessment' && uuidPattern.test(item.reference_id)) {
+    return { to: `/asesmen?asesmen=${encodeURIComponent(item.reference_id)}`, label: 'Lihat asesmen' }
+  }
+  if (item.category === 'habit' && item.reference_type === 'habit_record') {
+    return { to: '/kebiasaan', label: 'Buka 7 Kebiasaan' }
+  }
+  if (item.category === 'account' && item.reference_type === 'account' && item.recipient_profile_id !== item.reference_id) {
+    return { to: `/akun-sekolah?akun=${encodeURIComponent(item.reference_id)}`, label: 'Verifikasi pendaftar' }
+  }
+  return null
+}
+
+export function isAssessmentId(value: string | null): value is string {
+  return Boolean(value && uuidPattern.test(value))
 }

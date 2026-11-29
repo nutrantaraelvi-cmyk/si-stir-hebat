@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import './ConfirmDialog.css'
+import '../../styles/components/ui/ConfirmDialog.css'
 
 export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = 'Batal', tone = 'default', busy = false, onConfirm, onCancel }: { open: boolean; title: string; description: ReactNode; confirmLabel: string; cancelLabel?: string; tone?: 'default' | 'danger'; busy?: boolean; onConfirm: () => void; onCancel: () => void }) {
   const confirmRef = useRef<HTMLButtonElement>(null)

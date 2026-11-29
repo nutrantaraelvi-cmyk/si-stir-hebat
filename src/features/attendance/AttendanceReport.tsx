@@ -4,7 +4,7 @@ import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedb
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { schoolToday } from '../../utils/date'
 import { summarizeReport, validateReportRange, type ReportRecord } from './report-model'
-import './AttendanceReport.css'
+import '../../styles/features/attendance/AttendanceReport.css'
 
 type Choice = { id: string; label: string }
 type Result = { label: string; start: string; end: string; sessions: number; rows: ReturnType<typeof summarizeReport>; loaded: string }

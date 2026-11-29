@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, History, Pin, Settings2, type Luci
 import { MAX_PINNED, greetingFor, loadPreferences, movePinned, pickAllowed, savePreferences, todayLabel, togglePinned, type WorkspacePreferences } from './personalization'
 import { useTrackVisit, useWorkspaceIdentity } from './workspace-context'
 import { personaFor } from './role-persona'
-import './PersonalizedShortcuts.css'
+import '../../styles/app/dashboard/PersonalizedShortcuts.css'
 
 type ShortcutService = { to: string; icon: LucideIcon; title: string; detail: string }
 

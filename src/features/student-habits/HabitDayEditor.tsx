@@ -3,7 +3,7 @@ import { ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { supabase } from '../../lib/supabase'
 import { schoolToday } from '../../utils/date'
 import { ambilKebiasaanHarian, habitLabels, simpanKebiasaan, type HabitRecord } from './api'
-import './HabitDayEditor.css'
+import '../../styles/features/student-habits/HabitDayEditor.css'
 
 export function HabitDayEditor({ studentId, onSaved }: { studentId: string; onSaved: () => void }) {
   const [date, setDate] = useState(schoolToday)

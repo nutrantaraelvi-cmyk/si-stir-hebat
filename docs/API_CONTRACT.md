@@ -97,9 +97,15 @@ type Notification = {
 function daftarNotifikasi(client: SupabaseClient, page?: number): Promise<Page<Notification>>
 function tandaiNotifikasiDibaca(client: SupabaseClient, id: string): Promise<Notification>
 function validateNotificationPage(page: number): void
+// RPC public.count_unread_notifications() (SECURITY INVOKER, RLS berlaku): jumlah belum dibaca milik auth.uid()
+function hitungNotifikasiBelumDibaca(client: SupabaseClient): Promise<number>
+// Tautan tujuan; reference_id asesmen harus UUID. Tujuan memeriksa izin terkini saat dibuka.
+function tautanNotifikasi(item): { to: string; label: string } | null // assessment -> /asesmen?asesmen=<id> "Lihat asesmen"
 ```
 
-Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, dan pesan baru.
+**Asesmen terbit** (migration `20261129090000`): transisi `draft -> published` tetap lewat `UPDATE assessments set status='published'` dengan kunci `revision`. Trigger `assessment_published_notification` (AFTER UPDATE OF status, satu transaksi dengan publikasi) memberi tahu `distinct` penerima dari snapshot `assessment_results` x `student_audience` saat terbit: murid aktif berakun `student` dan wali terverifikasi berperan `parent`. Akun pending, siswa nonaktif, relasi yang dicabut, murid di luar snapshot, dan guru penulis tidak diberi tahu. `event_key = assessment:<id>:published`; constraint unik `(recipient_profile_id, event_key)` + `ON CONFLICT DO NOTHING` menjamin paling banyak satu notifikasi per penerima. Simpan draf, publikasi gagal, dan koreksi nilai setelah terbit tidak membuat notifikasi. Judul/isi umum: "Hasil asesmen diterbitkan".
+
+Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, pesan baru, materi/tugas, umpan balik tugas, koreksi absensi guru, usulan jadwal, akun, dan asesmen terbit.
 
 ## Laporan ketidakhadiran wali
 

@@ -15,7 +15,7 @@ import { OfflineAttendanceQueue } from './OfflineAttendanceQueue'
 import { enqueueAttendance, isNetworkFailure } from './offline-queue'
 import { AttendanceHistory, type AttendanceHistoryItem } from './AttendanceHistory'
 import { AttendanceRosterTable } from './AttendanceRosterTable'
-import './Attendance.css'
+import '../../styles/features/attendance/Attendance.css'
 
 type Session = { id: string; class_id: string; held_on: string }
 type ClassChoice = { id: string; name: string; academic_year_id: string; is_active: boolean }

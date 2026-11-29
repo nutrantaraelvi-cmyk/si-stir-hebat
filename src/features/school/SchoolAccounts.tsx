@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { supabase } from '../../lib/supabase'
 import { aktifkanAkun, batalkanVerifikasi, daftarAkunMenunggu, roleLabels, verifikasiIdentitas, type AssignableRole, type PendingAccount } from './accounts-api'
-import './SchoolAccounts.css'
+import '../../styles/features/school/SchoolAccounts.css'
 
 const roleOptions = Object.entries(roleLabels) as [AssignableRole, string][]
 const identityChecks: Record<AssignableRole, string[]> = {

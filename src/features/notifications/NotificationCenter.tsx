@@ -4,8 +4,8 @@ import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
-import { daftarNotifikasi, tandaiNotifikasiDibaca, type Notification } from './api'
-import './NotificationCenter.css'
+import { daftarNotifikasi, tandaiNotifikasiDibaca, tautanNotifikasi, umumkanNotifikasiBerubah, type Notification } from './api'
+import '../../styles/features/notifications/NotificationCenter.css'
 
 const categoryLabels: Record<Notification['category'], string> = {
   announcement: 'Pengumuman',
@@ -19,6 +19,7 @@ const categoryLabels: Record<Notification['category'], string> = {
   teacher_attendance: 'Absensi guru',
   schedule: 'Jadwal',
   account: 'Akun',
+  habit: '7 Kebiasaan',
   system: 'Sistem',
 }
 
@@ -97,6 +98,7 @@ export function NotificationCenter() {
         ? { ...current, items: current.items.map(row => row.id === updated.id ? updated : row) }
         : current)
       setSuccess(`Notifikasi “${item.title}” ditandai sudah dibaca.`)
+      umumkanNotifikasiBerubah()
     } catch {
       setSaveError(`Status baca “${item.title}” belum tersimpan. Notifikasi yang sama dapat dicoba lagi tanpa kehilangan data.`)
     } finally {
@@ -131,7 +133,7 @@ export function NotificationCenter() {
         </div>
         <h2>{item.title}</h2>
         <p className="announcement-body">{item.body}</p>
-        {item.category === 'account' && item.reference_type === 'account' && item.reference_id && item.recipient_profile_id !== item.reference_id && <p><Link to={`/akun-sekolah?akun=${encodeURIComponent(item.reference_id)}`}>Verifikasi pendaftar</Link></p>}
+        {(() => { const target = tautanNotifikasi(item); return target && <p><Link to={target.to}>{target.label}</Link></p> })()}
         {!item.read_at && <button className="text-button" type="button" disabled={Boolean(pendingId)} onClick={() => void markRead(item)}>
           {pendingId === item.id ? 'Menyimpan status…' : 'Tandai sudah dibaca'}
         </button>}

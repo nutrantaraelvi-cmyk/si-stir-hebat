@@ -13,7 +13,7 @@ import {
   type GuardianAbsenceReport,
 } from '../parents/api/absence-reports'
 import { AbsenceReportCard } from './AbsenceReportCard'
-import './AbsenceReports.css'
+import '../../styles/features/parents/AbsenceReports.css'
 
 type StudentName = { id: string; name: string }
 type Role = 'parent' | 'teacher' | 'principal' | 'administrator'
@@ -210,7 +210,7 @@ export function AbsenceReports() {
       {items.length === 0
         ? <EmptyState>{page > 0 ? 'Tidak ada laporan pada halaman ini.' : parentView ? 'Belum ada laporan ketidakhadiran dari akun Anda.' : 'Belum ada laporan ketidakhadiran yang dapat Anda periksa.'}</EmptyState>
         : <div className="announcement-list">{items.map(item => <AbsenceReportCard key={item.id} item={item} studentName={nameById.get(item.student_id)}
-          canReview={canReview} note={notes[item.id] ?? ''} reviewing={reviewing}
+          canReview={canReview} canAttach={parentView} note={notes[item.id] ?? ''} reviewing={reviewing}
           onNote={value => setNotes(current => ({ ...current, [item.id]: value }))}
           onReview={decision => void review(item, decision)} />)}</div>}
       <TruncationNotice hasMore={hasMore}/>

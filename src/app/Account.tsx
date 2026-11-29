@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { Profile } from './Profile'
 import { recordAuthEvent } from '../lib/session-security'
-import './Account.css'
+import '../styles/app/Account.css'
 
 export { Login } from './Login'
 export { Register } from './Register'

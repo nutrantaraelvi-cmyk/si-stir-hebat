@@ -6,7 +6,8 @@ import { canReadAnnouncements } from '../lib/announcements'
 import { supabase } from '../lib/supabase'
 import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
-import './Header.css'
+import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
+import '../styles/app/Header.css'
 
 type NavItem = { to: string; label: string }
 
@@ -69,11 +70,19 @@ function useRole(userId: string | null) {
   return role
 }
 
-function NavLinks({ items }: { items: NavItem[] }) {
-  return <>{items.map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'}>{item.label}</NavLink>)}</>
+function NavItemLink({ item, unread }: { item: NavItem; unread?: UnreadState }) {
+  if (item.to !== '/notifikasi' || !unread) return <NavLink to={item.to} end={item.to === '/'}>{item.label}</NavLink>
+  const badge = unreadBadge(unread)
+  return <NavLink to={item.to} aria-label={unreadLabel(unread)} className="nav-notification-link">
+    {item.label}{badge && <span className={`nav-unread-count${unread.state === 'error' ? ' is-error' : ''}`} aria-hidden="true">{badge}</span>}
+  </NavLink>
 }
 
-function NavigationDrawer({ items, onDismiss }: { items: NavItem[]; onDismiss: () => void }) {
+function NavLinks({ items, unread }: { items: NavItem[]; unread?: UnreadState }) {
+  return <>{items.map(item => <NavItemLink key={item.to} item={item} unread={unread} />)}</>
+}
+
+function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unread: UnreadState; onDismiss: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
@@ -100,7 +109,7 @@ function NavigationDrawer({ items, onDismiss }: { items: NavItem[]; onDismiss: (
         <h2 id="drawer-title">Menu lainnya</h2>
         <button ref={closeRef} type="button" onClick={onDismiss}>Tutup</button>
       </div>
-      <nav aria-label="Menu tambahan"><NavLinks items={items} /></nav>
+      <nav aria-label="Menu tambahan"><NavLinks items={items} unread={unread} /></nav>
     </div>
   </dialog>
 }
@@ -112,21 +121,26 @@ function SessionNavigation({ userId }: { userId: string }) {
   const items = navItems(role)
   const primary = items.slice(0, 4)
   const overflow = items.slice(4)
+  const unread = useUnreadNotifications(userId, canReadNotifications(role))
+  const overflowHasNotifications = overflow.some(item => item.to === '/notifikasi')
+  const overflowBadge = overflowHasNotifications ? unreadBadge(unread) : ''
 
   useEffect(() => { setOpen(false) }, [location.key])
 
   return <>
     {role === 'administrator' && <PendingAccountsBell />}
     <nav className="main-nav" aria-label="Navigasi utama">
-      <NavLinks items={items} />
+      <NavLinks items={items} unread={unread} />
     </nav>
     <nav className="bottom-nav" aria-label="Navigasi cepat">
-      {primary.map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'}>{item.label}</NavLink>)}
-      {overflow.length > 0 && <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'nav-drawer' : undefined} onClick={() => setOpen(true)}>
-        Lainnya
+      {primary.map(item => <NavItemLink key={item.to} item={item} unread={unread} />)}
+      {overflow.length > 0 && <button type="button" className="nav-notification-link" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'nav-drawer' : undefined}
+        aria-describedby={overflowHasNotifications && unread.state !== 'loading' ? 'nav-overflow-unread' : undefined} onClick={() => setOpen(true)}>
+        Lainnya{overflowBadge && <span className={`nav-unread-count${unread.state === 'error' ? ' is-error' : ''}`} aria-hidden="true">{overflowBadge}</span>}
       </button>}
+      {overflowHasNotifications && unread.state !== 'loading' && <span id="nav-overflow-unread" className="sr-only">{unreadLabel(unread)}</span>}
     </nav>
-    {open && overflow.length > 0 && <NavigationDrawer items={overflow} onDismiss={() => setOpen(false)} />}
+    {open && overflow.length > 0 && <NavigationDrawer items={overflow} unread={unread} onDismiss={() => setOpen(false)} />}
   </>
 }
 

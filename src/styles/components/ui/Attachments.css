@@ -1,0 +1,21 @@
+.attachments { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
+.attachments-toggle { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); margin-top: 0; }
+.attachments-panel {
+  display: grid; gap: var(--space-3); padding: var(--space-4);
+  border: 1px dashed var(--brand-soft); border-radius: var(--radius-md); background: var(--surface);
+}
+.attachments-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.attachments-list li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--paper); border: 1px solid var(--line);
+}
+.attachments-list .text-button { min-height: var(--touch); overflow-wrap: anywhere; text-align: left; }
+.attachments-list .text-button.danger { color: var(--danger); }
+.attachments-form { display: grid; gap: var(--space-2); }
+.attachments-form label { font-weight: 700; font-size: 14px; }
+.attachments-form input[type=file] {
+  font: inherit; min-width: 0; max-width: 100%; padding: var(--space-3);
+  border: 1px solid var(--muted); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink);
+}
+.attachments-form .button { justify-self: start; margin-top: 0; }
+@media (max-width: 600px) { .attachments-form .button, .attachments-toggle { justify-self: stretch; justify-content: center; } }

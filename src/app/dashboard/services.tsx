@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, type LucideIcon } from 'lucide-react'
 import { useTrackVisit } from './workspace-context'
-import './services.css'
+import '../../styles/app/dashboard/services.css'
 
 export type ServiceLink = { to: string; icon: LucideIcon; title: string; detail: string }
 export type PortalServiceGroup = { id: string; number: string; title: string; detail: string; services: ServiceLink[] }

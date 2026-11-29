@@ -15,7 +15,7 @@ Papan ini sengaja pendek. Riwayat lengkap sampai 21 November 2026 (Codex, Qoder,
 
 | Agen | Branch | Area | Sejak |
 | --- | --- | --- | --- |
-| Claude | `ai/claude-roadmap-2-7` | Kerapian repo/dokumen, karantina drift + indeks FK, header keamanan, audit log/sesi, absensi offline, WhatsApp sekolah, pemecahan Dashboard, pembersihan CSS | 25 Nov 2026 |
+| Claude | `ai/claude-roadmap-2-7` | Kerapian repo/dokumen, karantina drift + indeks FK, header keamanan, audit log/sesi, absensi offline, WhatsApp sekolah, pemecahan Dashboard, pembersihan CSS, notifikasi asesmen terbit + jumlah belum dibaca (29 Nov) | 25 Nov 2026 |
 
 ## Permintaan terbuka
 

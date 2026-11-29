@@ -4,7 +4,7 @@ import { EmptyState, ErrorNotice } from '../../components/ui/Feedback'
 import { attendanceLabels, type AttendanceRecord } from './attendance-model'
 import { templateRows, validateImportFile, validateImportRows, type ImportPlan } from './import-model'
 import { parseAttendanceFile } from './xlsx-client'
-import './AttendanceImport.css'
+import '../../styles/features/attendance/AttendanceImport.css'
 
 type ImportHistory={id:string;source_name:string;row_count:number;changed_count:number;created_at:string}
 type Prepared={plan:ImportPlan;requestId:string;name:string;sha:string}

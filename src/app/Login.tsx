@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { clearIdleLogoutReason, hasIdleLogoutReason, markActivity, recordAuthEvent } from '../lib/session-security'
 import { ActiveSessionNotice } from './ActiveSessionNotice'
-import './Account.css'
+import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
 
 export function Login() {

@@ -5,7 +5,7 @@ import { canAccessCommunication, canReadAbsenceReports, canReadAttendance, canRe
 import { ServiceCard, type ServiceLink } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import { rolePersonas } from './role-persona'
-import './TeacherWorkspace.css'
+import '../../styles/app/dashboard/TeacherWorkspace.css'
 
 const persona = rolePersonas.teacher
 

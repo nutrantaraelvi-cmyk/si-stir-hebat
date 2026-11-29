@@ -1,5 +1,7 @@
 import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { isAssessmentId } from '../notifications/api'
 import { useAuth } from '../../components/auth/auth-context'
 import { supabase } from '../../lib/supabase'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
@@ -8,7 +10,7 @@ import { canReadAssessmentData, isTeacher } from '../../utils/permissions'
 import { assessmentFields, assessmentTypes, parseScore, type Assessment } from './assessment-model'
 import { AssessmentDetail } from './AssessmentDetail'
 import { AcademicReport } from './AcademicReport'
-import './Assessments.css'
+import '../../styles/features/academic/Assessments.css'
 
 type Assignment = { id: string; school_classes: { name: string }; subjects: { name: string } }
 
@@ -26,7 +28,14 @@ function AssessmentWorkspace({ userId }: { userId: string }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linked = searchParams.get('asesmen')
+  // Tautan dari notifikasi membuka detail; detail memeriksa izin terkini lewat RLS.
+  const [selected, setSelectedState] = useState<string | null>(() => isAssessmentId(linked) ? linked : null)
+  const setSelected = (next: string | null) => {
+    setSelectedState(next)
+    if (!next && searchParams.has('asesmen')) setSearchParams(previous => { const params = new URLSearchParams(previous); params.delete('asesmen'); return params }, { replace: true })
+  }
   const [page, setPage] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [optionsTruncated, setOptionsTruncated] = useState(false)

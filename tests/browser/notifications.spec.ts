@@ -82,6 +82,10 @@ async function setupParent(page: Page, rows: Row[]) {
       return json(rows.slice(start, start + limit))
     }
 
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
+
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
@@ -125,6 +129,8 @@ test('pending account sees no notification link or rows', async ({ page }) => {
     if (url.pathname.endsWith('/user')) return json({ user })
     if (url.pathname.endsWith('/profiles')) return json([{ role: 'pending' }])
     if (url.pathname.endsWith('/notifications')) return json([])
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 

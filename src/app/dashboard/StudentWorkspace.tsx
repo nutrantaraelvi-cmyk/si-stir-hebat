@@ -7,7 +7,7 @@ import { habitLabels } from '../../features/student-habits/api'
 import { ServiceCard, type ServiceLink } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import { rolePersonas } from './role-persona'
-import './StudentWorkspace.css'
+import '../../styles/app/dashboard/StudentWorkspace.css'
 
 const persona = rolePersonas.student
 

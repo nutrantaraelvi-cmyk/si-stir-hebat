@@ -133,6 +133,10 @@ async function setupStudent(page: Page) {
       return json(records.slice(start, start + limit))
     }
 
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
+
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
@@ -171,6 +175,10 @@ async function setupTeacher(page: Page, record: HabitRow) {
       return json([record].slice(start, start + limit))
     }
 
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
+
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
@@ -190,6 +198,8 @@ test('pending account cannot open habits', async ({ page }) => {
       rosterCalls += 1
       return json([])
     }
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
@@ -324,6 +334,10 @@ async function setupParentWithTwoChildren(page: Page) {
       const limit = Number(url.searchParams.get('limit') ?? 26)
       return json(rows.slice(start, start + limit))
     }
+
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
 
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })

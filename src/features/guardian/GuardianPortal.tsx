@@ -4,7 +4,7 @@ import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedb
 import { supabase } from '../../lib/supabase'
 import { attendanceLabels, type AttendanceStatus } from '../attendance/attendance-model'
 import { isParent } from '../../utils/permissions'
-import './GuardianPortal.css'
+import '../../styles/features/guardian/GuardianPortal.css'
 
 type Child = {
   id: string

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { daftarAkunMenunggu, roleLabels, type PendingAccount } from './accounts-api'
-import './PendingAccountsBell.css'
+import '../../styles/features/school/PendingAccountsBell.css'
 
 // Tombol notifikasi administrator: pendaftar yang menunggu verifikasi dua langkah.
 export function PendingAccountsBell() {

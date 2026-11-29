@@ -10,7 +10,8 @@ import { ErrorBoundary } from '../components/ui/ErrorBoundary'
 import { Account, Login, Register } from './Account'
 import { ChangePassword, ForgotPassword } from './Password'
 import { IdleSessionGuard } from './IdleSessionGuard'
-import './App.css'
+import { MotionLayer, StaggerGrid } from './MotionLayer'
+import '../styles/app/App.css'
 const Announcements = lazy(() => import('./Announcements').then(module => ({ default: module.Announcements })))
 const MasterData = lazy(() => import('../features/school/MasterData').then(module => ({ default: module.MasterData })))
 const AccountRelationships = lazy(() => import('../features/school/AccountRelationships').then(module => ({ default: module.AccountRelationships })))
@@ -52,6 +53,7 @@ function Home() { return <div className="home-page">
       <p className="home-hero-note">Gunakan akun sekolah. Layanan yang tersedia mengikuti peran pada akun Anda.</p>
     </div>
     <div className="home-hero-art" aria-hidden="true">
+      <StaggerGrid/>
       <span className="home-art-sun"/><span className="home-art-orbit home-art-orbit-one"/><span className="home-art-orbit home-art-orbit-two"/>
       <span className="home-art-star home-art-star-one"><Star fill="currentColor"/></span><span className="home-art-star home-art-star-two"><Sparkles/></span>
       <div className="home-art-book"><BookOpen size={42}/><span>Belajar<br/>seru setiap hari</span></div>
@@ -82,7 +84,7 @@ function Home() { return <div className="home-page">
 </div> }
 export default function App() {
   if (!isConfigured && !demoAllowed) return <ErrorBoundary><ConfigMissing/></ErrorBoundary>
-  return <ErrorBoundary><BrowserRouter><AuthProvider><IdleSessionGuard/><a className="skip-link" href="#main-content">Langsung ke isi halaman</a><Header/><main id="main-content" className="min-w-0" tabIndex={-1}><Suspense fallback={<section className="board" role="status"><p>Memuat halaman…</p></section>}><Routes>
+  return <ErrorBoundary><BrowserRouter><AuthProvider><IdleSessionGuard/><MotionLayer/><a className="skip-link" href="#main-content">Langsung ke isi halaman</a><Header/><main id="main-content" className="min-w-0" tabIndex={-1}><Suspense fallback={<section className="board" role="status"><p>Memuat halaman…</p></section>}><Routes>
     <Route path="/" element={<Home/>}/>
     <Route path="/login" element={<Login/>}/>
     <Route path="/daftar" element={<Register/>}/>

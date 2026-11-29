@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../components/auth/auth-context'
 import { supabase } from '../lib/supabase'
 import { IDLE_LIMIT_MS, idleState, markActivity, readLastActivity, recordAuthEvent, setIdleLogoutReason, type IdleState } from '../lib/session-security'
-import './IdleSessionGuard.css'
+import '../styles/app/IdleSessionGuard.css'
 
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
 const CHECK_INTERVAL_MS = 15_000

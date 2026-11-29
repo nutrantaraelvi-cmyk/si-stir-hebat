@@ -39,6 +39,8 @@ async function setup(page: Page, role: string, { lastActivity }: { lastActivity?
     ])
     if (url.pathname.endsWith('/announcements')) return json([])
     if (url.pathname.endsWith('/rpc/dashboard_overview')) return json({ message: 'Unavailable' }, 503)
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
   return calls

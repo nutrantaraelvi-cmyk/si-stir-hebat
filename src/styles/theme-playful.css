@@ -6,17 +6,7 @@
  * Berkas ini dimuat terakhir dan hanya mengubah tampilan, bukan logika halaman.
  */
 
-:root {
-  --font-heading: 'Poppins', 'Plus Jakarta Sans', Arial, sans-serif;
-  --font-ui: 'Montserrat', 'Inter', Arial, sans-serif;
-  --outline: #23124a;
-  --night: #2e0f6b;
-  --dot: rgb(124 58 237 / 11%);
-  --pop-1: 0 3px 0 var(--outline);
-  --pop-2: 0 5px 0 var(--outline);
-  --pop-3: 7px 7px 0 var(--outline);
-  --radius-pop: 22px;
-}
+/* Token ada di tokens.css. */
 
 /* Latar bertitik halus; konten tetap berada di atas kartu putih. */
 body {

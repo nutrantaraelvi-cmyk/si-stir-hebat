@@ -120,6 +120,8 @@ async function mockSchool(page: Page, { role = 'administrator', signedIn = true,
     }
     if (url.pathname.endsWith('/rpc/record_auth_event')) return route.fulfill({ status: 204 })
     if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
     throw new Error(`Unexpected mocked request: ${method} ${url.pathname}`)
   })
 }

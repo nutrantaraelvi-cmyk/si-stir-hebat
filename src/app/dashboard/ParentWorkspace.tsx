@@ -6,7 +6,7 @@ import { canAccessCommunication, canReadAbsenceReports, canReadGuardianPortal, c
 import { type ServiceLink, PortalServiceGroups, type PortalServiceGroup } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import { rolePersonas } from './role-persona'
-import './ParentWorkspace.css'
+import '../../styles/app/dashboard/ParentWorkspace.css'
 
 const persona = rolePersonas.parent
 

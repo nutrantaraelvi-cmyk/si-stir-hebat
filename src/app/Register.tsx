@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { ActiveSessionNotice } from './ActiveSessionNotice'
-import './Account.css'
+import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
 
 function registrationErrorMessage(message: string) {

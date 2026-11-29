@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { supabase } from '../../lib/supabase'
 import { isAdministrator } from '../../utils/permissions'
-import './AccountRelationships.css'
+import '../../styles/features/school/AccountRelationships.css'
 
 const kinds = { teacher: 'Guru', student: 'Siswa', parent: 'Wali siswa' }
 const kindRoleLabels = { teacher: 'guru', student: 'siswa', parent: 'wali siswa' }

@@ -5,7 +5,7 @@ import { canReadAbsenceReports, canReadAttendance, canReadNotifications, canRead
 import { type ServiceLink, PortalServiceGroups, type PortalServiceGroup } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import { rolePersonas } from './role-persona'
-import './PrincipalWorkspace.css'
+import '../../styles/app/dashboard/PrincipalWorkspace.css'
 
 const persona = rolePersonas.principal
 

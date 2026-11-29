@@ -1,0 +1,3 @@
+/* Gaya khusus PrincipalWorkspace.tsx. Gaya bersama ada di src/styles/. */
+
+.portal-welcome--principal { background: linear-gradient(115deg, #f6f0ff, #eef1ff 66%, #eef7ff); }

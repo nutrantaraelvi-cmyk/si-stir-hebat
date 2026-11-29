@@ -119,6 +119,7 @@ async function mockSchool(page: Page, { role = 'administrator', signedIn = true,
       return json(visible.slice(offset, offset + limit))
     }
     if (url.pathname.endsWith('/rpc/record_auth_event')) return route.fulfill({ status: 204 })
+    if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
     throw new Error(`Unexpected mocked request: ${method} ${url.pathname}`)
   })
 }
@@ -1711,6 +1712,23 @@ for (const role of ['administrator', 'principal', 'teacher', 'student', 'parent'
     if (role === 'administrator') await page.screenshot({ path: testInfo.outputPath('dashboard-release.png'), fullPage: true })
   })
 }
+
+for (const [role, character, trait, voice] of [
+  ['student', 'Si Penjelajah', 'Ceria', 'ruang belajarmu'],
+  ['teacher', 'Si Penggerak', 'Tekun', 'kelas Anda'],
+  ['parent', 'Si Pendamping', 'Hangat', 'Bapak/Ibu'],
+  ['principal', 'Si Nakhoda', 'Bijak', 'tindak lanjut'],
+  ['administrator', 'Si Penjaga Sistem', 'Teliti', 'Periksa status'],
+] as const) test(`${role} space shows its own character and voice`, async ({ page }) => {
+  await mockSchool(page, { role })
+  await page.goto('/dashboard')
+  const space = page.locator(`.role-space--${role}`)
+  await expect(space.getByText(`${character} di SDN 03 Wonosari`)).toBeVisible()
+  await expect(space.getByRole('list', { name: 'Karakter ruang' }).getByRole('listitem')).toHaveCount(3)
+  await expect(space.getByRole('listitem').filter({ hasText: trait })).toBeVisible()
+  await expect(space.locator('.role-persona-emblem svg')).toHaveCount(1)
+  await expect(page.locator('.board-heading').first()).toContainText(voice)
+})
 
 test('school overview renders active registry counts from the overview call', async ({ page }) => {
   await mockSchool(page)

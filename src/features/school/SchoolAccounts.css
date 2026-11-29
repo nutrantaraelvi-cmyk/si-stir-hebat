@@ -1,0 +1,10 @@
+/* Gaya khusus SchoolAccounts.tsx. Gaya bersama ada di src/styles/. */
+
+.account-review{display:grid;gap:10px;margin-top:var(--space-6,24px)}
+.account-review h2:focus{outline:2px solid var(--brand);outline-offset:4px}
+.account-review fieldset{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.account-review select{font:inherit;min-height:var(--touch,44px);padding:8px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink)}
+.account-steps{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;font-size:13px;font-weight:700}
+.account-steps li{padding:6px 12px;border-radius:999px;background:var(--line);color:var(--ink-soft)}
+.account-steps li.active{background:var(--lilac);color:var(--brand)}
+.account-steps li.done{background:var(--success-bg);color:var(--success)}

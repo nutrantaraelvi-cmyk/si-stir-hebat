@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
 import { daftarNotifikasi, tandaiNotifikasiDibaca, type Notification } from './api'
+import './NotificationCenter.css'
 
 const categoryLabels: Record<Notification['category'], string> = {
   announcement: 'Pengumuman',
@@ -13,6 +15,10 @@ const categoryLabels: Record<Notification['category'], string> = {
   document: 'Dokumen sekolah',
   teaching_module: 'Modul ajar',
   communication: 'Komunikasi',
+  learning: 'Pembelajaran',
+  teacher_attendance: 'Absensi guru',
+  schedule: 'Jadwal',
+  account: 'Akun',
   system: 'Sistem',
 }
 
@@ -98,7 +104,7 @@ export function NotificationCenter() {
     }
   }
 
-  const heading = <div className="board-heading"><div><div className="eyebrow">PESAN PRIBADI</div><h1>Pusat notifikasi</h1><p>Kabar pengumuman, ketidakhadiran, supervisi, dan asesmen yang ditujukan untuk Anda.</p></div></div>
+  const heading = <div className="board-heading"><div><div className="eyebrow">PESAN PRIBADI</div><h1>Pusat notifikasi</h1><p>Kabar pengumuman, tugas, ketidakhadiran, absensi, jadwal, dan supervisi yang ditujukan untuk Anda.</p></div></div>
 
   if (pageState.state === 'loading') return <section className="board notification-page">{heading}<LoadingState /></section>
   if (pageState.state === 'denied') return <section className="board notification-page">{heading}<EmptyState>Pusat notifikasi tersedia setelah Anda masuk dengan akun sekolah yang terhubung.</EmptyState></section>
@@ -125,6 +131,7 @@ export function NotificationCenter() {
         </div>
         <h2>{item.title}</h2>
         <p className="announcement-body">{item.body}</p>
+        {item.category === 'account' && item.reference_type === 'account' && item.reference_id && item.recipient_profile_id !== item.reference_id && <p><Link to={`/akun-sekolah?akun=${encodeURIComponent(item.reference_id)}`}>Verifikasi pendaftar</Link></p>}
         {!item.read_at && <button className="text-button" type="button" disabled={Boolean(pendingId)} onClick={() => void markRead(item)}>
           {pendingId === item.id ? 'Menyimpan status…' : 'Tandai sudah dibaca'}
         </button>}

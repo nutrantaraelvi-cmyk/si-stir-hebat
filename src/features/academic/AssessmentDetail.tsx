@@ -5,6 +5,7 @@ import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedb
 import { isStaff, isTeacher } from '../../utils/permissions'
 import { assessmentFields, assessmentTypes, parseScore, resultFields, type Assessment, type AssessmentResult } from './assessment-model'
 import { AssessmentHistory } from './AssessmentHistory'
+import './AssessmentDetail.css'
 
 export function AssessmentDetail({ id, role, onBack }: { id: string; role: string; onBack: () => void }) {
   const [assessment, setAssessment] = useState<Assessment | null>(null)

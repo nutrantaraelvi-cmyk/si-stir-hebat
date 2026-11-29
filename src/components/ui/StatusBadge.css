@@ -1,0 +1,5 @@
+/* Gaya khusus StatusBadge.tsx. Gaya bersama ada di src/styles/. */
+
+.status-badge{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);font-size:12px;font-weight:700}
+.status-badge { font-weight: 700; }
+.status-badge { min-height: 30px; border-color: var(--line); background: var(--surface); color: var(--ink-soft); }

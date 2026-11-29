@@ -1,0 +1,7 @@
+/* Gaya khusus TeachingModules.tsx. Gaya bersama ada di src/styles/. */
+
+.teaching-modules > ul { display: grid; gap: 6px; margin: 16px 0; padding: 0; list-style: none; }
+.teaching-modules > ul li { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink-soft); overflow-wrap: anywhere; }
+.teaching-modules > ul li:has([aria-pressed=true]) { border-color: var(--brand-soft); background: var(--lilac); }
+.teaching-modules > h2 { margin-top: 28px; color: var(--brand); }
+.teaching-modules > article.announcement-editor h3 { margin: 18px 0 6px; color: var(--brand); font-size: .95rem; }

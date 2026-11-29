@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './StatusBadge.css'
 
 export type StatusTone = 'neutral' | 'success' | 'danger' | 'warning' | 'info'
 

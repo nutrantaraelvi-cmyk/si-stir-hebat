@@ -1,0 +1,17 @@
+/* Gaya khusus StudentHabits.tsx. Gaya bersama ada di src/styles/. */
+
+.habit-picker{display:grid;gap:8px;font-weight:700;margin:18px 0}
+/* 7 Kebiasaan harian */
+.habit-picker select{font:inherit;min-height:44px;padding:10px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink);max-width:100%}
+.habit-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:28px 0 0}
+.habit-list-heading h2{font-size:22px;margin:0}
+.habit-summary{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.habit-summary li{border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700}
+.habit-done{background:var(--success-bg);color:var(--success)}
+.habit-missing{background:var(--surface);color:var(--muted)}
+.habit-review{margin-top:16px}
+.habit-record h3{font-size:18px;margin:10px 0 0}
+.habit-recap{background:var(--paper);border:2px solid var(--ink);border-radius:18px;padding:20px;margin:24px 0}
+.habit-recap h2{font-size:20px;margin:0 0 6px}
+.habit-recap-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0 0}
+.habit-recap-list li{display:flex;justify-content:space-between;gap:10px;background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13px}

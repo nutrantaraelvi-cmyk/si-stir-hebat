@@ -1,0 +1,5 @@
+/* Gaya khusus AuditLog.tsx. Gaya bersama ada di src/styles/. */
+
+.notice{font-size:12px;margin-top:24px;color:var(--muted)}
+.audit-page .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:var(--space-6) 0}
+.audit-page .toolbar select{font:inherit;min-height:var(--touch);padding:8px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink)}

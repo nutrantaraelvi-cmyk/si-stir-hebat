@@ -8,6 +8,7 @@ import { canReadAssessmentData, isTeacher } from '../../utils/permissions'
 import { assessmentFields, assessmentTypes, parseScore, type Assessment } from './assessment-model'
 import { AssessmentDetail } from './AssessmentDetail'
 import { AcademicReport } from './AcademicReport'
+import './Assessments.css'
 
 type Assignment = { id: string; school_classes: { name: string }; subjects: { name: string } }
 

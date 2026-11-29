@@ -1,0 +1,18 @@
+/* Gaya khusus services.tsx. Gaya bersama ada di src/styles/. */
+
+.portal-service-group { min-width: 0; }
+.portal-service-group > header { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: .8rem; }
+.portal-group-number { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: .7rem; background: var(--lilac); color: var(--portal-primary); font-size: .72rem; font-weight: 850; }
+.portal-service-group--parent .portal-group-number { background: var(--sky-soft); color: #1d4ed8; }
+.portal-service-group header h3 { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: 1.12rem; }
+.portal-service-group header p { margin: .2rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.portal-service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .7rem; }
+@media (max-width: 640px) {
+  .portal-service-grid { grid-template-columns: 1fr; }
+}
+
+.portal-group-number {
+  display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; padding: 0 .35rem;
+  border: 2px solid var(--outline); border-radius: 999px; background: var(--brand); color: var(--paper);
+  box-shadow: 0 2px 0 var(--outline); font-family: var(--font-ui); font-weight: 800;
+}

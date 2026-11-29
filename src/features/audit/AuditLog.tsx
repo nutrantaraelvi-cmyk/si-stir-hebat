@@ -6,6 +6,7 @@ import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
 import { canReadAuditLog, canRevokeSessions } from '../../utils/permissions'
 import { auditModuleLabels, cabutSesi, daftarAudit, namaPelaku, securityActionLabels, type AuditEntry, type AuditModule } from './api'
+import './AuditLog.css'
 
 type PageState =
   | { state: 'loading' }

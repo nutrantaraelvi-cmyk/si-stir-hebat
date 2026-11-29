@@ -4,39 +4,14 @@ import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { supabase } from '../../lib/supabase'
-import { schoolToday } from '../../utils/date'
 import { SupervisionReport } from './SupervisionReport'
 import { SupervisionEvidence } from './SupervisionEvidence'
-import { followUp, stages } from './supervision-labels'
+import { stages } from './supervision-labels'
 import { canReadSupervision, isPrincipal, isTeacher } from '../../utils/permissions'
-
-const scores = ['Perlu pembinaan intensif', 'Mulai berkembang', 'Berkembang sesuai harapan', 'Sangat baik']
-const indicators = {
-  planning_score: 'Perencanaan pembelajaran',
-  instruction_score: 'Pelaksanaan pembelajaran',
-  assessment_score: 'Asesmen pembelajaran',
-} as const
-type Teacher = { id: string; name: string }
-type Session = {
-  id: string; stage: number; revision: number; teachers: { name: string } | null
-  scheduled_on: string; focus: string; preparation: string
-  planning_score: number | null; instruction_score: number | null; assessment_score: number | null
-  observation_notes: string; reflection: string; feedback: string; follow_up_plan: string
-  target_on: string | null; follow_up_status: keyof typeof followUp
-  follow_up_evaluation: string; published_at: string | null
-}
-
-const columns = 'id,stage,revision,teachers(name),scheduled_on,focus,preparation,planning_score,instruction_score,assessment_score,observation_notes,reflection,feedback,follow_up_plan,target_on,follow_up_status,follow_up_evaluation,published_at'
-
-function readForm(form: HTMLFormElement) {
-  const payload: Record<string, string | number | null> = {}
-  for (const [key, value] of new FormData(form)) {
-    if (typeof value !== 'string') continue
-    payload[key] = key.endsWith('_score') ? (value ? Number(value) : null)
-      : key === 'target_on' ? value || null : value.trim()
-  }
-  return payload
-}
+import { PublishedResult } from './PublishedResult'
+import { SupervisionStageFields } from './SupervisionStageFields'
+import { columns, readForm, type Session, type Teacher } from './supervision-model'
+import './AcademicSupervision.css'
 
 export function AcademicSupervision() {
   const { session } = useAuth()
@@ -214,23 +189,8 @@ function SupervisionWorkspace({ userId }: { userId: string }) {
           }}>
           <h2>{stages[(current?.stage ?? 1) - 1]}</h2>
           <fieldset disabled={busy || evidenceBusy}>
-            {draftId && <>
-              <label htmlFor="teacher_id">Guru</label>
-              <select id="teacher_id" name="teacher_id" defaultValue="" required>
-                <option value="">Pilih guru</option>
-                {teachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
-              </select>
-            </>}
-            {(!current || current.stage === 1) && <>
-              <label htmlFor="scheduled_on">Tanggal observasi</label>
-              <input id="scheduled_on" name="scheduled_on" type="date" required defaultValue={current?.scheduled_on ?? schoolToday()} />
-              <label htmlFor="focus">Fokus observasi</label>
-              <input id="focus" name="focus" maxLength={500} required defaultValue={current?.focus} />
-              <Notes name="preparation" label="Diskusi awal dan persiapan" value={current?.preparation} />
-            </>}
-            {current?.stage === 2 && <>
-              <p>Indikator dan skala berikut masih berupa usulan untuk ditinjau sekolah.</p>
-              {autosaveFailed ? <>
+            <SupervisionStageFields current={current} isDraft={Boolean(draftId)} teachers={teachers} autosaveStatus={current?.stage === 2 && (
+              autosaveFailed ? <>
                 <ErrorNotice onRetry={() => setAutosaveFailed(false)}>
                   Draf belum tersimpan. Jika versi berubah di tab lain, muat ulang untuk membuka versi terbaru.
                 </ErrorNotice>
@@ -241,32 +201,7 @@ function SupervisionWorkspace({ userId }: { userId: string }) {
                   setError('')
                   reload()
                 }}>Buang perubahan dan muat ulang</button>
-              </> : hasPendingObservation && <p role="status">{autosaving ? 'Menyimpan draf…' : 'Draf menunggu penyimpanan otomatis.'}</p>}
-              {Object.entries(indicators).map(([key, label]) => <div key={key}>
-                <label htmlFor={key}>{label}</label>
-                <select name={key} id={key} defaultValue={current[key as keyof typeof indicators] ?? ''}>
-                  <option value="">Belum dinilai</option>
-                  {scores.map((score, index) => <option key={score} value={index + 1}>{index + 1} · {score}</option>)}
-                </select>
-              </div>)}
-              <Notes name="observation_notes" label="Catatan observasi" value={current.observation_notes} />
-            </>}
-            {current?.stage === 3 && <>
-              <Notes name="reflection" label="Refleksi guru" value={current.reflection} />
-              <Notes name="feedback" label="Hasil diskusi dan umpan balik" value={current.feedback} />
-              <Notes name="follow_up_plan" label="Rencana tindak lanjut yang disepakati" value={current.follow_up_plan} />
-              <label htmlFor="target_on">Target tanggal tindak lanjut</label>
-              <input name="target_on" id="target_on" type="date" min={current.scheduled_on} defaultValue={current.target_on ?? ''} />
-            </>}
-            {current?.stage === 4 && <>
-              <p>Rencana tindak lanjut: {current.follow_up_plan}</p>
-              <p>Target: {current.target_on}</p>
-              <label htmlFor="follow_up_status">Status tindak lanjut</label>
-              <select name="follow_up_status" id="follow_up_status" defaultValue={current.follow_up_status}>
-                {Object.entries(followUp).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-              <Notes name="follow_up_evaluation" label="Evaluasi tindak lanjut" value={current.follow_up_evaluation} />
-            </>}
+              </> : hasPendingObservation ? <p role="status">{autosaving ? 'Menyimpan draf…' : 'Draf menunggu penyimpanan otomatis.'}</p> : null)} />
             <button className="button" type="submit" value="save" disabled={autosaving}>{busy ? 'Menyimpan…' : 'Simpan draf'}</button>
             {draftId && <button className="button secondary" type="button" onClick={() => setDraftId(null)}>Batal</button>}
             {current && current.stage < 4 && <button className="button secondary" type="submit" value="advance" disabled={autosaving}>Simpan dan lanjutkan</button>}
@@ -281,30 +216,4 @@ function SupervisionWorkspace({ userId }: { userId: string }) {
           onBusyChange={setEvidenceBusy} />}
       </>}
   </section>
-}
-
-function Notes({ name, label, value }: { name: string; label: string; value?: string }) {
-  return <>
-    <label htmlFor={name}>{label}</label>
-    <textarea id={name} name={name} defaultValue={value} maxLength={4000} />
-  </>
-}
-
-function PublishedResult({ session }: { session: Session }) {
-  return <article className="announcement-editor">
-    <h2>{session.focus}</h2>
-    <p>{session.scheduled_on} · {session.teachers?.name ?? 'Guru'}</p>
-    <h3>Observasi</h3>
-    <dl>{Object.entries(indicators).map(([key, label]) => <div key={key}>
-      <dt>{label}</dt><dd>{session[key as keyof typeof indicators]} dari 4</dd>
-    </div>)}</dl>
-    <p className="announcement-body">{session.observation_notes}</p>
-    <h3>Refleksi dan umpan balik</h3>
-    <p className="announcement-body">{session.reflection}</p>
-    <p className="announcement-body">{session.feedback}</p>
-    <h3>Tindak lanjut</h3>
-    <p className="announcement-body">{session.follow_up_plan}</p>
-    <p>Target {session.target_on} · {followUp[session.follow_up_status]}</p>
-    <p className="announcement-body">{session.follow_up_evaluation}</p>
-  </article>
 }

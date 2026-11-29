@@ -1,3 +1,49 @@
+## Persona ruang peran (Claude) - 26 November 2026
+
+Branch `ai/claude-roadmap-2-7`, belum di-commit. Tanpa migration.
+
+- Modul baru `src/app/dashboard/role-persona.ts` menjadi satu sumber karakter tiap ruang: nama karakter, lambang lucide, tiga sifat, sapaan, teks pembuka, kartu ruang, motto, dan teks panel pintasan. Ternary bertingkat di `Dashboard.tsx` dihapus.
+- Murid *Si Penjelajah* (`Backpack`), Guru *Si Penggerak* (`NotebookPen`), Orang tua *Si Pendamping* (`HandHeart`), Kepala sekolah *Si Nakhoda* (`Compass`), Admin *Si Penjaga Sistem* (`ServerCog`). Kartu ruang menampilkan lambang dan sifat dengan aksen warna per peran (`school-theme.css`). Admin kini juga punya identitas visual.
+- Nada bahasa diseragamkan: guru memakai *Anda* (sebelumnya campur *-mu*), orang tua *Bapak/Ibu* dan *ananda*, kepala sekolah *Bapak/Ibu*. Kicker huruf kapital semua diganti nama karakter.
+- `personaFor` memakai `Object.hasOwn`, sehingga peran seperti `toString` tidak dianggap valid.
+- Panduan: `docs/PANDUAN_PERSONA_RUANG.md`. Tes: `tests/role-persona.test.mjs` (4 tes) dan 5 tes browser "space shows its own character and voice".
+
+## Verifikasi akun dua langkah dan lonceng pendaftar (Claude) - 26 November 2026
+
+Branch `ai/claude-roadmap-2-7`, belum di-commit. Migration lokal baru, **belum diterapkan** ke produksi `rsvoodhdxyrrprqogwop`.
+
+- Migration `20261126100000_account_two_step_verification.sql`:
+  - `profiles.requested_role`: peran yang dipilih pendaftar di formulir daftar. Hanya keterangan untuk admin, tidak memberi akses. Nilai `administrator` atau nilai asing diabaikan.
+  - Langkah 1 `verify_school_account_identity(akun, peran)`: admin mencatat bahwa identitas cocok dengan data sekolah untuk satu peran (tabel `account_identity_verifications`, baca khusus admin). `reset_school_account_verification` membatalkannya.
+  - Langkah 2 `assign_school_role` kini menolak (SQLSTATE `55000`) bila langkah 1 belum dilakukan untuk peran yang sama. Catatan langkah 1 dihapus setelah aktivasi; jejak tetap di `profile_role_changes`.
+  - Notifikasi kategori `account`: semua administrator diberi tahu sekali saat pendaftar memverifikasi email (trigger pada `auth.users`), dan pemilik akun diberi tahu saat akunnya aktif.
+  - `list_pending_school_accounts` mengembalikan `requested_role`, `verified_role`, `verified_at`.
+- Frontend: tombol lonceng administrator di header (`PendingAccountsBell`, jumlah pendaftar menunggu, daftar 5 teratas, muat ulang tiap 60 detik saat tab aktif). Halaman Akun sekolah memakai panel dua langkah dengan daftar periksa identitas per peran; tautan `?akun=<id>` membuka pendaftar tertentu. Formulir daftar mengirim `requested_role`. Pusat notifikasi menampilkan kategori Akun dengan tautan "Verifikasi pendaftar".
+- Tes: tes database aktivasi diperbarui (langkah 2 ditolak sebelum langkah 1) dan tes baru dua langkah + notifikasi. Tes browser baru `tests/browser/school-accounts.spec.ts`. Mock `list_pending_school_accounts` ditambahkan ke tes admin yang ada.
+- `npm run check` EXIT 0 (48 migration, 179/179 tes, build 1.819 modul). Suite browser penuh 459/460; satu timeout flaky di `audit-responsive` guru `/kebiasaan` ponsel, lulus 3× saat diulang.
+
+## useOwnRole di empat halaman (Claude) - 26 November 2026
+
+Branch `ai/claude-roadmap-2-7`, belum di-commit.
+
+- Pengumuman, Jurnal, Jadwal, dan Dokumen sekolah memakai `useOwnRole` dan tidak lagi mengambil `profiles.role` sendiri. Peran kini diambil sekali per halaman, tidak diulang di setiap ganti halaman, filter, atau setelah simpan.
+- Kalau pengambilan peran gagal, halaman menampilkan galat yang sama seperti sebelumnya, dan tombol "Coba lagi" juga mengulang pengambilan peran.
+- `npm run check` EXIT 0, 178/178 tes. Tes browser keempat halaman 78/78, suite penuh 456/456.
+
+## Notifikasi otomatis tahap 2 (Claude) - 26 November 2026
+
+Branch `ai/claude-roadmap-2-7`, belum di-commit. Migration lokal baru, **belum diterapkan** ke produksi `rsvoodhdxyrrprqogwop`.
+
+- Migration `20261126090000_notification_fanout_learning_attendance.sql` menambah pemicu notifikasi otomatis (trigger `school_private.notify_school_event_v2`):
+  - materi/tugas kelas terbit → murid aktif di kelas dan wali terverifikasi (sekali saat terbit, tidak saat diarsipkan);
+  - umpan balik tugas terbit → murid dan wali terverifikasi;
+  - laporan ketidakhadiran dikonfirmasi/ditolak → wali pengirim;
+  - pengajuan koreksi absensi guru → kepala sekolah; keputusannya → guru pengaju;
+  - usulan perubahan jadwal → administrator; keputusannya → guru pengusul.
+- Kategori baru `learning`, `teacher_attendance`, `schedule` dan `reference_type` baru. Judul/isi notifikasi tetap umum; isi sumber (umpan balik, catatan guru, alasan) tidak disalin. Event key unik mencegah notifikasi ganda saat RPC diulang.
+- Frontend: tipe di `src/features/notifications/api` dan label kategori di Pusat notifikasi.
+- Tes: assertion penerima dan judul ditambahkan di tes database jadwal, tugas, umpan balik, materi, laporan wali, dan absensi guru. `npm run check` EXIT 0 (47 migration, 178/178 tes, build 1.817 modul). Tes browser notifikasi 6/6 lulus. Suite browser penuh belum dijalankan ulang.
+
 ## Personalisasi ruang guru, kepala sekolah, orang tua, admin, dan murid (Claude) - 25 November 2026
 
 Branch `ai/claude-roadmap-2-7`, belum di-commit. Tanpa migration, tanpa perubahan hosted.

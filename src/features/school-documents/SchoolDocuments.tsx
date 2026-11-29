@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
+import { useOwnRole } from '../../components/auth/use-own-role'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
@@ -72,6 +73,9 @@ export function SchoolDocuments() {
   const [pageState, setPageState] = useState<PageState>({ state: 'loading' })
   const [page, setPage] = useState(0)
   const [attempt, setAttempt] = useState(0)
+  const [roleAttempt, setRoleAttempt] = useState(0)
+  const roleState = useOwnRole(roleAttempt)
+  const ownRole = roleState.state === 'ready' ? roleState.role : undefined
   const [statusFilter, setStatusFilter] = useState<'' | SchoolDocumentStatus>('')
   const [category, setCategory] = useState<DocumentCategory>('ksp')
   const [title, setTitle] = useState('')
@@ -93,13 +97,13 @@ export function SchoolDocuments() {
       setPageState({ state: 'denied' })
       return
     }
+    if (roleState.state === 'loading') return
 
     let active = true
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', session.user.id).maybeSingle()
-        if (profile.error) throw profile.error
-        const role = profile.data?.role
+        if (roleState.state === 'error') throw new Error('role')
+        const role = ownRole
         if (!canReadSchoolDocuments(role)) {
           if (active) setPageState({ state: 'denied' })
           return
@@ -119,13 +123,14 @@ export function SchoolDocuments() {
 
     void load()
     return () => { active = false }
-  }, [attempt, page, session, statusFilter])
+  }, [attempt, ownRole, page, roleState.state, session, statusFilter])
 
   function refresh() {
     setPageState({ state: 'loading' })
     setActionError('')
     setFormError('')
     setSuccess('')
+    if (roleState.state === 'error') setRoleAttempt(value => value + 1)
     setAttempt(value => value + 1)
   }
 

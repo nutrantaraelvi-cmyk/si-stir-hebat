@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { canReadLearningData, isParent, isStudent, isTeacher } from '../../utils/permissions'
 import { TaskSubmissions } from './TaskSubmissions'
 import { TaskFeedback } from './TaskFeedback'
+import './ClassMaterials.css'
 
 const statuses = { draft: 'Draf', published: 'Terbit', archived: 'Diarsipkan' }
 type Assignment = { id: string; school_classes: { name: string }; subjects: { name: string } }

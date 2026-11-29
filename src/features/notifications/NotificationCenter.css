@@ -1,0 +1,6 @@
+/* Gaya khusus NotificationCenter.tsx. Gaya bersama ada di src/styles/. */
+
+.notification-page .help[role=status] { display: inline-flex; min-height: 40px; align-items: center; margin: 16px 0; padding: 8px 12px; border-radius: 999px; background: var(--lilac); color: var(--brand); font-weight: 700; }
+.notification-page .announcement-list > .announcement { border-left: 3px solid var(--sky); }
+.notification-page .announcement .text-button { margin-top: 8px; }
+.notification-page .pagination { margin-top: 18px; }

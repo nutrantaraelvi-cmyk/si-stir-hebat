@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { Profile } from './Profile'
 import { clearIdleLogoutReason, hasIdleLogoutReason, markActivity, recordAuthEvent } from '../lib/session-security'
+import './Account.css'
 
 const loginRoles: { id: string; label: string; title: string; detail: string; icon: LucideIcon }[] = [
   { id: 'student', label: 'Murid', title: 'Hai, teman hebat!', detail: 'Siap belajar, bermain, dan tumbuh hari ini?', icon: BookHeart },
@@ -150,7 +151,7 @@ export function Register() {
     try {
       const { data, error: failure } = await client.auth.signUp({
         email: email.trim(), password,
-        options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/login` },
+        options: { data: selectedRole === 'administrator' ? { full_name: name } : { full_name: name, requested_role: selectedRole }, emailRedirectTo: `${window.location.origin}/login` },
       })
       if (failure) setError(registrationErrorMessage(failure.message))
       else if (data.session) setMessage('Akun berhasil dibuat dan menunggu verifikasi administrator sekolah sebelum layanan dibuka.')

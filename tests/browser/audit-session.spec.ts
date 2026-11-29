@@ -32,6 +32,7 @@ async function setup(page: Page, role: string, { lastActivity }: { lastActivity?
     if (url.pathname.endsWith('/rpc/record_auth_event')) return route.fulfill({ status: 204 })
     if (url.pathname.endsWith('/rpc/audit_actor_names')) return json([{ id: teacherId, full_name: 'Data Contoh Guru' }, { id: userId, full_name: 'Data Contoh Admin' }])
     if (url.pathname.endsWith('/rpc/admin_revoke_sessions')) return json(2)
+    if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
     if (url.pathname.endsWith('/audit_log')) return json([
       { module: 'keamanan', action: 'login', record_id: null, actor_id: teacherId, occurred_at: '2026-11-25T01:00:00Z' },
       { module: 'peran', action: 'pending → teacher', record_id: teacherId, actor_id: userId, occurred_at: '2026-11-24T01:00:00Z' },

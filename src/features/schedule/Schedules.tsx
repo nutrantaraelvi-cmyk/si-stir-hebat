@@ -1,6 +1,7 @@
 import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
+import { useOwnRole } from '../../components/auth/use-own-role'
 import { supabase } from '../../lib/supabase'
 import { canReadAnnouncements } from '../../lib/announcements'
 import { ErrorNotice, LoadingState } from '../../components/ui/Feedback'
@@ -8,6 +9,7 @@ import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { ScheduleProposals } from './ScheduleProposals'
 import { ScheduleHistory } from './ScheduleHistory'
 import { canReadScheduleHistory, isAdministrator, isStaff, isTeacher } from '../../utils/permissions'
+import './Schedules.css'
 
 type Schedule = { id: string; assignment_id: string; class_name: string; teacher_name: string; subject_name: string; weekday: number; start_minute: number; end_minute: number; effective_from: string; effective_until: string; is_active: boolean; revision: number }
 type Assignment = { id: string; teachers: { name: string }; school_classes: { name: string }; subjects: { name: string } }
@@ -18,12 +20,14 @@ const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value
 
 export function Schedules() {
   const { session } = useAuth()
-  return session && <Workspace key={session.user.id} userId={session.user.id} />
+  return session && <Workspace key={session.user.id} />
 }
-function Workspace({ userId }: { userId: string }) {
+function Workspace() {
   const [date, setDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()))
   const [all, setAll] = useState(false)
-  const [role, setRole] = useState('')
+  const [roleAttempt, setRoleAttempt] = useState(0)
+  const roleState = useOwnRole(roleAttempt)
+  const role = roleState.state === 'ready' ? roleState.role : ''
   const [rows, setRows] = useState<Schedule[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [editing, setEditing] = useState<Schedule | 'new' | null>(null)
@@ -42,13 +46,11 @@ function Workspace({ userId }: { userId: string }) {
     if (!client) { setLoading(false); return }
     const controller = new AbortController()
     setLoading(true); setFailed(false); setRows([]); setHistory(null); setReferencesTruncated(false)
+    if (roleState.state === 'loading') return () => controller.abort()
+    const nextRole = role
     void (async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', userId).abortSignal(controller.signal).maybeSingle()
-        if (profile.error) throw profile.error
-        const nextRole = profile.data?.role ?? ''
-        if (controller.signal.aborted) return
-        setRole(nextRole)
+        if (roleState.state === 'error') throw new Error('role')
         if (!canReadAnnouncements(nextRole)) return
         let query = client.from('lesson_schedules').select('*').order('weekday').order('start_minute').order('id')
         if (classId) query = query.eq('class_id', classId)
@@ -75,8 +77,8 @@ function Workspace({ userId }: { userId: string }) {
       finally { if (!controller.signal.aborted) setLoading(false) }
     })()
     return () => controller.abort()
-  }, [userId, date, all, attempt, page, classId])
-  function reload() { setEditing(null); setError(''); setAttempt(value => value + 1) }
+  }, [roleState.state, role, date, all, attempt, page, classId])
+  function reload() { setEditing(null); setError(''); if (roleState.state === 'error') setRoleAttempt(value => value + 1); setAttempt(value => value + 1) }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || busy || !editing || !(isAdministrator(role) || isTeacher(role))) return

@@ -1,0 +1,17 @@
+/* Gaya khusus Attendance.tsx. Gaya bersama ada di src/styles/. */
+
+.attendance .session-picker{width:100%;padding:13px;margin:12px 0 22px;border:1px solid var(--muted);border-radius:12px;background:white;font:inherit;color:var(--ink)}
+.attendance-summary{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.attendance-summary>span{padding:12px 16px;background:var(--lilac);border-radius:12px;font-size:13px}
+.attendance .attendance-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+.attendance .attendance-summary > span { display: flex; min-width: 0; min-height: 60px; flex-direction: column; justify-content: space-between; gap: 6px; border: 1px solid var(--line); color: var(--ink-soft); }
+.attendance .attendance-summary > span strong { color: var(--ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.attendance .attendance-summary > span:nth-child(1) { border-color: #86C99A; background: var(--success-bg); }
+.attendance .attendance-summary > span:nth-child(2) { border-color: #D6A547; background: var(--warning-bg); }
+.attendance .attendance-summary > span:nth-child(3) { border-color: #93BDF0; background: var(--info-bg); }
+.attendance .attendance-summary > span:nth-child(4) { border-color: #F0A4B2; background: var(--danger-bg); }
+.attendance .attendance-summary > span:last-child { border-color: var(--line); background: var(--surface); }
+.attendance .session-picker { min-height: var(--touch); border-color: var(--line); background: var(--paper); }
+@media (max-width: 600px) {
+  .attendance .attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

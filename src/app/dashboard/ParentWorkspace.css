@@ -1,0 +1,5 @@
+/* Gaya khusus ParentWorkspace.tsx. Gaya bersama ada di src/styles/. */
+
+.portal-welcome--parent { border-color: #d2e6fa; background: linear-gradient(115deg, #eef7ff, #eaf4ff 66%, #fff0f7); }
+.portal-welcome--parent::after { background: rgb(249 168 212 / 22%); }
+.portal-welcome--parent .portal-art-icon { background: linear-gradient(145deg, white, #e0f2fe); }

@@ -1,0 +1,8 @@
+/* Gaya khusus HabitDayEditor.tsx. Gaya bersama ada di src/styles/. */
+
+.habit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.habit-choice{display:grid;gap:2px;min-height:56px;padding:12px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);text-align:left;font:inherit;box-shadow:2px 2px 0 var(--ink)}
+.habit-choice strong{font-size:14px}
+.habit-choice small{font-size:12px;color:var(--muted)}
+.habit-choice[aria-pressed=true]{background:var(--success-bg)}
+.habit-choice[aria-pressed=true] small{color:var(--success);font-weight:700}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './PageHeader.css'
 
 export function PageHeader({ title, description, eyebrow, actions }: { title: string; description?: ReactNode; eyebrow?: string; actions?: ReactNode }) {
   return <header className="page-header flex flex-wrap items-end justify-between gap-5">

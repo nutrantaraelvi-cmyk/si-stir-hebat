@@ -6,6 +6,7 @@ import { isStaff } from '../../utils/permissions'
 import { schoolToday } from '../../utils/date'
 import { academicExportCells, academicExportHeaders, developmentPoints, orderAcademicRows, reportLimit, scorePercent, studentChoices, validateAcademicRange,
   type AcademicReportRow, type Choice, type ReportAssessment } from './academic-report-model'
+import './AcademicReport.css'
 
 type Request = { start: string; end: string; classId: string; subject: string; status: string }
 const headerFields = 'id,class_id,class_name,subject_id,subject_name,title,assessment_type,held_on,maximum_score,status'

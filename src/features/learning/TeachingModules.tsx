@@ -5,6 +5,7 @@ import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedb
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { canReadTeachingModules, isPrincipal, isTeacher } from '../../utils/permissions'
 import { supabase } from '../../lib/supabase'
+import './TeachingModules.css'
 
 const labels = { draft: 'Draf', submitted: 'Diajukan', returned: 'Perlu revisi', approved: 'Disetujui', archived: 'Diarsipkan' }
 type Status = keyof typeof labels

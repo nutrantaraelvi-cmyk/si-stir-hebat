@@ -1,0 +1,14 @@
+/* Gaya khusus AttendanceReport.tsx. Gaya bersama ada di src/styles/. */
+
+.attendance-report{min-width:0}
+.attendance-report fieldset{display:grid;gap:12px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:16px}
+.attendance-report legend{padding:0 8px;font-weight:700}
+.attendance .attendance-report { border-top: 3px solid var(--brand-accent)!important; }
+.attendance .attendance-report > h2 { margin-top: 0; color: var(--brand); }
+.attendance .attendance-report fieldset { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
+.attendance .attendance-report fieldset legend { grid-column: 1 / -1; }
+.attendance .attendance-report fieldset button { grid-column: 2; justify-self: start; }
+@media (max-width: 600px) {
+  .attendance .attendance-report fieldset { grid-template-columns: minmax(0, 1fr); }
+  .attendance .attendance-report fieldset legend, .attendance .attendance-report fieldset button { grid-column: 1; }
+}

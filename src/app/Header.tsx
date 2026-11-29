@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { canReadMasterData } from '../features/school/master'
+import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
 import { supabase } from '../lib/supabase'
 import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
+import './Header.css'
 
 type NavItem = { to: string; label: string }
 
@@ -114,6 +116,7 @@ function SessionNavigation({ userId }: { userId: string }) {
   useEffect(() => { setOpen(false) }, [location.key])
 
   return <>
+    {role === 'administrator' && <PendingAccountsBell />}
     <nav className="main-nav" aria-label="Navigasi utama">
       <NavLinks items={items} />
     </nav>

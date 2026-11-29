@@ -3,13 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export type Notification = {
   id: string
   recipient_profile_id: string
-  category: 'announcement' | 'absence_report' | 'supervision' | 'assessment' | 'document' | 'teaching_module' | 'communication' | 'system'
+  category: 'announcement' | 'absence_report' | 'supervision' | 'assessment' | 'document' | 'teaching_module' | 'communication' | 'learning' | 'teacher_attendance' | 'schedule' | 'account' | 'system'
   priority: 'normal' | 'important' | 'urgent'
   title: string
   body: string
   read_at: string | null
   created_at: string
-  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | null
+  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | null
   reference_id: string | null
   event_key: string
 }

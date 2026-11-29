@@ -5,7 +5,7 @@ import { useAuth } from '../components/auth/auth-context'
 import { supabase } from '../lib/supabase'
 import { canManageAnnouncements, canReadAnnouncements, type Announcement } from '../lib/announcements'
 import { schoolRoleLabels } from '../lib/school'
-import { canReadDashboardOverview, isParent, isPrincipal, isStudent, isTeacher } from '../utils/permissions'
+import { canReadDashboardOverview, isPrincipal } from '../utils/permissions'
 import { getDashboardOverview, type DashboardOverview } from '../lib/dashboard-overview'
 import { AdminServiceCenter } from './dashboard/AdminServiceCenter'
 import { StudentWorkspace } from './dashboard/StudentWorkspace'
@@ -13,16 +13,10 @@ import { TeacherWorkspace } from './dashboard/TeacherWorkspace'
 import { PrincipalWorkspace } from './dashboard/PrincipalWorkspace'
 import { ParentWorkspace } from './dashboard/ParentWorkspace'
 import { WorkspaceContext } from './dashboard/workspace-context'
+import { personaFor } from './dashboard/role-persona'
+import './Dashboard.css'
 
 type SchoolProfile = { full_name: string; role: string }
-const roleSpaces: Record<string, { title: string; description: string }> = {
-  administrator: { title: 'Ruang Admin', description: 'Ringkasan sekolah, data master, dan tautan akun yang tersedia untuk dikelola.' },
-  teacher: { title: 'Ruang Guru', description: 'Akses absensi, jurnal, modul ajar, materi, tugas, asesmen, dan jadwal sesuai penugasan.' },
-  student: { title: 'Ruang Murid', description: 'Temukan materi, tugas, jadwal, dan hasil belajar yang tersedia untuk Anda.' },
-  parent: { title: 'Ruang Orang Tua', description: 'Pantau kehadiran anak yang terhubung, pengumuman, jadwal, dan informasi belajar.' },
-  principal: { title: 'Ruang Kepala Sekolah', description: 'Pantau supervisi, modul ajar yang perlu ditinjau, pengumuman, dan jadwal sekolah.' },
-}
-
 function QuickLink({ to, icon: Icon, title, detail }: { to: string; icon: LucideIcon; title: string; detail: string }) {
   return <Link to={to} data-reveal><Icon size={20} aria-hidden="true"/><span className="quick-copy"><strong>{title}</strong><small>{detail}</small></span></Link>
 }
@@ -149,16 +143,21 @@ function SchoolDashboard({ userId }: { userId: string }) {
 
   const canRead = canReadAnnouncements(profile?.role ?? null)
   const canManage = canManageAnnouncements(profile?.role ?? null)
-  return <section className={`board dashboard${isStudent(profile?.role) ? ' dashboard--student' : ''}${isTeacher(profile?.role) ? ' dashboard--teacher' : ''}${isPrincipal(profile?.role) ? ' dashboard--principal' : ''}${isParent(profile?.role) ? ' dashboard--parent' : ''}`}>
-    <div className="board-heading"><div><h1>{profile?.full_name ? `${isStudent(profile.role) ? 'Hai' : 'Halo'}, ${profile.full_name}` : 'Selamat datang'}</h1><p>{isStudent(profile?.role) ? 'Selamat datang di ruang belajarmu. Pilih kegiatan yang ingin kamu lanjutkan.' : isTeacher(profile?.role) ? 'Selamat datang di ruang kerja guru. Kelola kegiatan mengajar dan kelasmu di sini.' : isPrincipal(profile?.role) ? 'Pantau supervisi dan layanan sekolah, lalu tindak lanjuti sesuai kewenangan.' : isParent(profile?.role) ? 'Akses layanan keluarga dan informasi sekolah dari sini.' : 'Kabar sekolah, ringkasan kelas, dan layanan akun Anda.'}</p></div><button className="refresh-button" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
+  const persona = personaFor(profile?.role)
+  return <section className={`board dashboard${persona && profile ? ` dashboard--${profile.role}` : ''}`}>
+    <div className="board-heading"><div><h1>{profile?.full_name ? `${persona?.hello ?? 'Halo'}, ${profile.full_name}` : 'Selamat datang'}</h1><p>{persona?.lead ?? 'Kabar sekolah, ringkasan kelas, dan layanan akun Anda.'}</p></div><button className="refresh-button" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
     {loading ? <p role="status">Menyiapkan dashboard…</p> : <>
       {profileError && <p className="error" role="alert">{profileError}</p>}
       {profile && <p className="role-strip"><span>Anda masuk sebagai</span><strong>{schoolRoleLabels[profile.role] ?? 'Belum tersedia'}</strong></p>}
-      {profile && roleSpaces[profile.role] && <section className={`role-space role-space--${profile.role}`} data-reveal aria-labelledby="role-space-title">
-        <p className="role-space-label">SDN 03 Wonosari</p>
-        <h2 id="role-space-title">{roleSpaces[profile.role].title}</h2>
-        <p>{profile.role === 'administrator' ? 'Kelola data dasar, periksa tautan akun, dan pantau layanan sekolah dari satu tempat.' : profile.role === 'student' ? 'Materi, tugas, jadwal, dan catatan belajarmu tersusun di satu tempat yang mudah dijelajahi.' : profile.role === 'teacher' ? 'Siapkan materi dan perangkat ajar, lalu lanjutkan kegiatan kelas sesuai penugasanmu.' : profile.role === 'principal' ? 'Lihat ringkasan supervisi, tinjau perangkat ajar, dan pantau layanan sekolah.' : profile.role === 'parent' ? 'Akses layanan untuk mendampingi anak dan terhubung dengan sekolah.' : roleSpaces[profile.role].description}</p>
-        <a href="#quick-access">{profile.role === 'administrator' ? 'Buka pusat kendali' : profile.role === 'student' ? 'Lihat kegiatan belajar' : profile.role === 'teacher' ? 'Buka ruang guru' : profile.role === 'principal' ? 'Buka ruang kepsek' : profile.role === 'parent' ? 'Buka ruang keluarga' : 'Lihat layanan Anda'}</a>
+      {profile && persona && <section className={`role-space role-space--${profile.role}`} data-reveal aria-labelledby="role-space-title">
+        <div className="role-persona">
+          <span className="role-persona-emblem" aria-hidden="true"><persona.icon size={28}/></span>
+          <div><p className="role-space-label">{persona.character} di SDN 03 Wonosari</p>
+            <ul className="role-persona-traits" aria-label="Karakter ruang">{persona.traits.map(trait => <li key={trait}>{trait}</li>)}</ul></div>
+        </div>
+        <h2 id="role-space-title">{persona.spaceTitle}</h2>
+        <p>{persona.spaceBody}</p>
+        <a href="#quick-access">{persona.spaceAction}</a>
       </section>}
       {profile && !canRead && <p className="status">Akun Anda menunggu penetapan peran sekolah. Anda tetap dapat melengkapi nama dan mengubah kata sandi melalui menu akun.</p>}
       {profile && !profile.full_name.trim() && <p className="status">Lengkapi nama agar akun Anda mudah dikenali. <Link to="/akun">Lengkapi profil</Link></p>}

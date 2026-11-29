@@ -1,0 +1,86 @@
+/* Gaya khusus StudentWorkspace.tsx. Gaya bersama ada di src/styles/. */
+
+.student-workspace { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); }
+.student-welcome { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .36fr); align-items: center; min-height: 220px; padding: clamp(1.25rem, 4vw, 2.25rem); overflow: hidden; border: 1px solid #e7d8f5; border-radius: 1.5rem; background: linear-gradient(115deg, #f7f0ff, #edf6ff 68%, #fff0f7); }
+.student-welcome::after { position: absolute; right: 4%; bottom: -6rem; width: 15rem; height: 15rem; border-radius: 50%; background: rgb(249 168 212 / 22%); content: ''; }
+.student-welcome-copy { position: relative; z-index: 1; max-width: 42rem; }
+.student-kicker { display: flex; align-items: center; gap: .45rem; margin: 0 0 .7rem; color: var(--student-purple); font-family: var(--font-body); font-size: .73rem; font-weight: 850; letter-spacing: .07em; }
+.student-welcome h2 { margin: 0; color: var(--ink); font-size: clamp(1.6rem, 4vw, 2.35rem); letter-spacing: -.035em; }
+.student-welcome-copy > p:not(.student-kicker) { max-width: 38rem; margin: .6rem 0 1.15rem; color: var(--ink-soft); font-family: var(--font-body); line-height: 1.65; }
+.student-welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
+.student-primary-action, .student-secondary-action { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: .5rem; padding: .65rem .95rem; border-radius: .85rem; font-family: var(--font-body); font-size: .88rem; font-weight: 800; text-decoration: none; transition: transform var(--motion-fast) ease, background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+.student-primary-action { background: var(--student-purple); color: var(--paper); box-shadow: 0 5px 13px rgb(81 49 138 / 22%); }
+.student-primary-action:hover { transform: translateY(-2px); background: #6d28a8; box-shadow: 0 9px 20px rgb(81 49 138 / 22%); }
+.student-secondary-action { color: var(--student-purple); }
+.student-secondary-action:hover { transform: translateY(-1px); background: rgb(255 255 255 / 72%); }
+.student-welcome-art { position: relative; z-index: 1; display: grid; min-height: 155px; place-items: center; }
+.student-art-book { display: grid; width: 92px; height: 92px; place-items: center; transform: rotate(-7deg); border: 1px solid rgb(255 255 255 / 80%); border-radius: 27px; background: linear-gradient(145deg, white, #e8ddff); box-shadow: 0 14px 28px rgb(81 49 138 / 15%); color: var(--student-purple); animation: student-book-float 4s ease-in-out infinite; }
+.student-art-spark { position: absolute; color: var(--student-pink); animation: student-sparkle 2.6s ease-in-out infinite; }
+.student-art-spark-a { top: 10%; right: 22%; font-size: 1.55rem; }
+.student-art-spark-b { bottom: 16%; left: 16%; color: #7c3aed; font-size: 1.4rem; animation-delay: .6s; }
+.student-art-note { position: absolute; right: 1%; bottom: 6%; padding: .35rem .65rem; transform: rotate(5deg); border: 1px solid #f5d0e4; border-radius: 999px; background: #fff; color: #9d174d; font-family: var(--font-student); font-size: .75rem; font-weight: 700; }
+.student-service-group { min-width: 0; }
+.student-habit-checklist { padding: clamp(1rem, 3vw, 1.7rem); border: 1px solid #e1d3f3; border-radius: 1.5rem; background: linear-gradient(135deg, #fff, #f6f0ff 60%, #eaf6ff); }
+.student-habits-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.student-habits-heading h3 { margin: 0; color: var(--ink); font-size: 1.2rem; }
+.student-habits-heading p:not(.student-kicker), .student-habits-note { color: var(--ink-soft); font-size: .85rem; line-height: 1.5; }
+.student-habits-count { flex: none; padding: .6rem .8rem; border-radius: 1rem; background: #e8dcff; color: #4c1d95; font-weight: 800; }
+.student-habits-progress { height: .6rem; margin: .75rem 0 1rem; overflow: hidden; border-radius: 1rem; background: #e6ddf2; }
+.student-habits-progress span { display: block; height: 100%; border-radius: inherit; background: #6d28a8; transition: width .3s ease; }
+.student-habits-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; }
+.student-habit-item { display: flex; align-items: center; gap: .6rem; min-height: 56px; padding: .65rem; border: 1px solid #ded5eb; border-radius: 1rem; background: white; color: var(--ink); font-weight: 700; cursor: pointer; transition: transform .2s ease, background-color .2s ease, border-color .2s ease; }
+.student-habit-item:hover { transform: translateY(-2px); }
+.student-habit-item.is-checked { border-color: #8b5cc4; background: #f0e7ff; }
+.student-habit-item input { width: 1.2rem; height: 1.2rem; accent-color: #6d28a8; }
+.student-habit-number { display: grid; width: 1.9rem; height: 1.9rem; flex: none; place-items: center; border-radius: .65rem; background: #e8f4ff; color: #1d4ed8; }
+@media (prefers-reduced-motion: reduce) {
+  .student-habit-item, .student-habits-progress span { transition: none; }
+  .student-habit-item:hover { transform: none; }
+}
+
+.student-service-group > header { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: .8rem; }
+.student-group-number { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: .7rem; background: var(--lilac); color: var(--student-purple); font-size: .72rem; font-weight: 850; }
+.student-service-group:nth-of-type(3) .student-group-number { background: var(--sky-soft); color: #1d4ed8; }
+.student-service-group:nth-of-type(4) .student-group-number { background: var(--pink-soft); color: #9d174d; }
+.student-service-group header h3 { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: 1.12rem; }
+.student-service-group header p { margin: .2rem 0 0; color: var(--muted); font-family: var(--font-body); font-size: .8rem; line-height: 1.5; }
+.student-service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .7rem; }
+@media (max-width: 640px) {
+  .student-welcome { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .student-welcome-art { position: absolute; right: -1rem; bottom: -.6rem; width: 115px; min-height: 110px; opacity: .42; }
+  .student-art-book { width: 66px; height: 66px; border-radius: 20px; }
+  .student-art-book svg { width: 32px; }
+  .student-art-note { display: none; }
+  .student-service-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-primary-action, .student-secondary-action { transition: none; animation: none; }
+  .student-art-book, .student-art-spark { transition: none; animation: none; }
+  .student-primary-action:hover, .student-secondary-action:hover { transform: none; }
+}
+
+.student-primary-action {
+  border: 2.5px solid var(--outline); border-radius: 999px; box-shadow: var(--pop-1);
+  font-family: var(--font-ui); font-weight: 700;
+}
+.student-secondary-action {
+  border: 2.5px solid var(--outline); border-radius: 999px; background: var(--paper); color: var(--brand); box-shadow: var(--pop-1); font-weight: 700;
+}
+.student-primary-action:active {
+  transform: translateY(2px); box-shadow: 0 1px 0 var(--outline);
+}
+.student-welcome {
+  border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
+}
+.student-habit-checklist {
+  border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
+}
+.student-group-number {
+  display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; padding: 0 .35rem;
+  border: 2px solid var(--outline); border-radius: 999px; background: var(--brand); color: var(--paper);
+  box-shadow: 0 2px 0 var(--outline); font-family: var(--font-ui); font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-primary-action:active { transform: none; }
+}

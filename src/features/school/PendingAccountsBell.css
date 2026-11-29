@@ -1,0 +1,18 @@
+/* Gaya khusus PendingAccountsBell.tsx. Gaya bersama ada di src/styles/. */
+
+.account-bell{position:relative;flex:0 0 auto;margin-left:auto}
+.account-bell-button{position:relative;display:grid;place-items:center;width:var(--touch,44px);height:var(--touch,44px);border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--brand);cursor:pointer}
+.account-bell-button:hover, .account-bell-button[aria-expanded=true]{background:var(--lilac)}
+.account-bell-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--danger);color:var(--paper);font-size:11px;font-weight:800;line-height:20px;text-align:center}
+.account-bell-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:min(320px,calc(100vw - 32px));padding:var(--space-3,12px);border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 10px 30px rgb(0 0 0 / .12)}
+.account-bell-panel h2{margin:0 0 8px;font-size:16px;color:var(--brand)}
+.account-bell-panel p{margin:0 0 8px;font-size:13px;color:var(--ink-soft)}
+.account-bell-panel ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.account-bell-panel li a{display:grid;gap:2px;min-height:var(--touch,44px);padding:8px;border-radius:10px;text-decoration:none;font-size:13px}
+.account-bell-panel li a span{color:var(--ink-soft);font-size:12px}
+.account-bell-panel li a:hover{background:var(--lilac)}
+.account-bell-all{display:inline-flex;align-items:center;min-height:var(--touch,44px);font-size:13px;font-weight:700;color:var(--brand)}
+@media (min-width:1000px) {
+  .account-bell{margin-left:0;align-self:flex-start}
+  .account-bell-panel{left:0;right:auto}
+}

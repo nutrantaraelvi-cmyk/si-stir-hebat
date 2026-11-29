@@ -4,10 +4,10 @@
 .board, .workspace {
   @apply min-w-0 text-slate-900;
 }
-.board-heading, .page-header {
+.board-heading {
   @apply flex flex-wrap items-start justify-between gap-4 border-b border-violet-100 pb-5;
 }
-.board-heading h1, .page-header h1, .workspace > h1 {
+.board-heading h1, .workspace > h1 {
   @apply font-bold tracking-tight text-slate-900;
 }
 .board :is(.announcement, .announcement-editor), .workspace :is(.announcement, .announcement-editor) {

@@ -12,12 +12,8 @@ import {
   validateAbsenceReport,
   type GuardianAbsenceReport,
 } from '../parents/api/absence-reports'
-
-const statusLabels: Record<GuardianAbsenceReport['status'], string> = {
-  submitted: 'Menunggu pemeriksaan guru',
-  confirmed: 'Dikonfirmasi',
-  rejected: 'Ditolak',
-}
+import { AbsenceReportCard } from './AbsenceReportCard'
+import './AbsenceReports.css'
 
 type StudentName = { id: string; name: string }
 type Role = 'parent' | 'teacher' | 'principal' | 'administrator'
@@ -213,23 +209,10 @@ export function AbsenceReports() {
       <h2 id="absence-list">{parentView ? 'Laporan keluarga Anda' : 'Laporan masuk'}</h2>
       {items.length === 0
         ? <EmptyState>{page > 0 ? 'Tidak ada laporan pada halaman ini.' : parentView ? 'Belum ada laporan ketidakhadiran dari akun Anda.' : 'Belum ada laporan ketidakhadiran yang dapat Anda periksa.'}</EmptyState>
-        : <div className="announcement-list">{items.map(item => <article className="announcement" key={item.id}>
-          <div className="announcement-meta">
-            <time dateTime={item.report_date}>{new Date(`${item.report_date}T00:00:00+07:00`).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}</time>
-            <span className="badge">{statusLabels[item.status]}</span>
-          </div>
-          <h3>{nameById.get(item.student_id) ?? 'Murid terhubung'}</h3>
-          <p className="announcement-body">{item.reason}</p>
-          {item.teacher_note && <p className="help">Catatan guru: {item.teacher_note}</p>}
-          {canReview && item.status === 'submitted' && <div className="announcement-editor">
-            <label htmlFor={`note-${item.id}`}>Catatan pemeriksa untuk {nameById.get(item.student_id) ?? 'murid ini'}</label>
-            <textarea id={`note-${item.id}`} rows={3} maxLength={1000} value={notes[item.id] ?? ''} onChange={event => setNotes(current => ({ ...current, [item.id]: event.target.value }))} disabled={Boolean(reviewing)} />
-            <div className="button-row">
-              <button className="button" type="button" disabled={Boolean(reviewing)} onClick={() => void review(item, 'confirmed')}>{reviewing === item.id ? 'Menyimpan…' : 'Konfirmasi laporan'}</button>
-              <button className="button secondary" type="button" disabled={Boolean(reviewing)} onClick={() => void review(item, 'rejected')}>Tolak laporan</button>
-            </div>
-          </div>}
-        </article>)}</div>}
+        : <div className="announcement-list">{items.map(item => <AbsenceReportCard key={item.id} item={item} studentName={nameById.get(item.student_id)}
+          canReview={canReview} note={notes[item.id] ?? ''} reviewing={reviewing}
+          onNote={value => setNotes(current => ({ ...current, [item.id]: value }))}
+          onReview={decision => void review(item, decision)} />)}</div>}
       <TruncationNotice hasMore={hasMore}/>
       {(page > 0 || hasMore) && <nav className="pagination" aria-label="Halaman laporan ketidakhadiran">
         <button className="text-button" type="button" disabled={page === 0 || Boolean(reviewing)} onClick={() => changePage(page - 1)}>Sebelumnya</button>

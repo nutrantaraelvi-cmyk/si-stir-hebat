@@ -3,34 +3,24 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, History, Pin, Settings2, type LucideIcon } from 'lucide-react'
 import { MAX_PINNED, greetingFor, loadPreferences, movePinned, pickAllowed, savePreferences, todayLabel, togglePinned, type WorkspacePreferences } from './personalization'
 import { useTrackVisit, useWorkspaceIdentity } from './workspace-context'
+import { personaFor } from './role-persona'
+import './PersonalizedShortcuts.css'
 
 type ShortcutService = { to: string; icon: LucideIcon; title: string; detail: string }
 
-// Murid disapa dengan "kamu"; peran lain memakai bahasa formal "Anda".
-const copy = {
-  formal: {
-    title: 'Pintasan saya', toggle: 'Atur pintasan', done: 'Selesai mengatur',
-    intro: 'Layanan pilihan Anda tampil paling atas. Pilihan ini hanya tersimpan di perangkat ini.',
-    empty: 'untuk menyematkan layanan yang sering Anda buka.',
-  },
-  student: {
-    title: 'Pintasanku', toggle: 'Atur pintasanku', done: 'Selesai mengatur',
-    intro: 'Pilih kegiatan favoritmu supaya selalu ada di atas. Pilihan ini hanya tersimpan di perangkat ini.',
-    empty: 'untuk memilih kegiatan yang sering kamu buka.',
-  },
-}
-type Tone = keyof typeof copy
+// Teks panel mengikuti gaya bahasa ruang peran (lihat role-persona.ts).
+const fallbackCopy = { title: 'Pintasan saya', toggle: 'Atur pintasan', intro: 'Layanan pilihan Anda tampil paling atas. Pilihan ini hanya tersimpan di perangkat ini.', empty: 'untuk menyematkan layanan yang sering Anda buka.' }
 
-// Panel "Pintasan saya" untuk ruang guru, kepala sekolah, orang tua, dan admin.
+// Panel pintasan untuk kelima ruang peran.
 // Pengguna memilih hingga enam layanan yang paling sering dipakai; pilihan
 // disimpan di perangkat ini untuk akun tersebut.
-export function PersonalizedShortcuts({ services, defaults = [], tone = 'formal' }: { services: ShortcutService[]; defaults?: string[]; tone?: Tone }) {
+export function PersonalizedShortcuts({ services, defaults = [] }: { services: ShortcutService[]; defaults?: string[] }) {
   const identity = useWorkspaceIdentity()
-  return identity ? <ShortcutPanel key={`${identity.role}:${identity.userId}`} userId={identity.userId} role={identity.role} services={services} defaults={defaults} tone={tone}/> : null
+  return identity ? <ShortcutPanel key={`${identity.role}:${identity.userId}`} userId={identity.userId} role={identity.role} services={services} defaults={defaults}/> : null
 }
 
-function ShortcutPanel({ userId, role, services, defaults, tone }: { userId: string; role: string; services: ShortcutService[]; defaults: string[]; tone: Tone }) {
-  const text = copy[tone]
+function ShortcutPanel({ userId, role, services, defaults }: { userId: string; role: string; services: ShortcutService[]; defaults: string[] }) {
+  const text = personaFor(role)?.shortcuts ?? fallbackCopy
   const titleId = useId()
   const editorId = useId()
   const track = useTrackVisit()
@@ -60,7 +50,7 @@ function ShortcutPanel({ userId, role, services, defaults, tone }: { userId: str
         <p>{text.intro}</p>
       </div>
       <button type="button" className="ws-shortcuts-toggle" aria-expanded={editing} aria-controls={editing ? editorId : undefined} onClick={() => setEditing(value => !value)}>
-        <Settings2 size={17} aria-hidden="true"/> {editing ? text.done : text.toggle}
+        <Settings2 size={17} aria-hidden="true"/> {editing ? 'Selesai mengatur' : text.toggle}
       </button>
     </header>
 

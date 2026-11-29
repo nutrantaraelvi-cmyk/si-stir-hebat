@@ -113,3 +113,42 @@
 .nav-notification-link { position: relative; display: inline-flex; align-items: center; gap: .35rem; }
 .nav-unread-count { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; border-radius: 999px; background: #b4235a; color: #fff; font-size: .72rem; font-weight: 800; line-height: 1; }
 .nav-unread-count.is-error { background: #6b4b00; }
+
+/* ---------- Navigasi ponsel: ikon + label ringkas ---------- */
+.nav-icon { flex: none; }
+.nav-drawer-panel a { gap: 12px; }
+.nav-drawer-panel a .nav-icon { color: var(--brand); }
+@media (max-width: 999px) {
+  .bottom-nav { gap: 2px; }
+  .bottom-nav a, .bottom-nav button { position: relative; min-width: 0; min-height: 56px; gap: 3px; padding: 6px 2px; font-size: 11px; letter-spacing: -.01em; cursor: pointer; }
+  .bottom-nav .nav-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bottom-nav .nav-unread-count { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 1.15rem; height: 1.15rem; font-size: .65rem; }
+  .bottom-nav a:active, .bottom-nav button:active { transform: scale(.96); }
+}
+@media (max-width: 999px) and (prefers-reduced-motion: reduce) {
+  .bottom-nav a:active, .bottom-nav button:active { transform: none; }
+}
+@media (max-width: 999px) {
+  /* Menu "Lainnya" muncul sebagai lembar bawah yang mudah dijangkau jempol. */
+  .nav-drawer[open] { align-items: flex-end; justify-content: center; }
+  .nav-drawer-panel {
+    width: 100%; height: auto; max-height: min(85dvh, 44rem); overflow-y: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    border: 3px solid var(--outline); border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 24px rgb(30 41 59 / 18%);
+    animation-name: drawer-sheet-in;
+  }
+  .nav-drawer-panel::before { content: ''; align-self: center; width: 44px; height: 5px; border-radius: 999px; background: var(--line); }
+  .nav-drawer-head { position: sticky; top: -18px; z-index: 1; margin: -6px -4px 0; padding: 6px 4px 8px; background: var(--paper); }
+  .nav-drawer-panel nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .nav-drawer-panel a { min-width: 0; min-height: 52px; padding: 10px; border: 1.5px solid var(--line); border-radius: 16px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+}
+@keyframes drawer-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 359px) {
+  /* HP sangat sempit (320 px): label tetap utuh tanpa elipsis. */
+  .bottom-nav { left: 6px; right: 6px; padding: 4px; }
+  .bottom-nav a, .bottom-nav button { font-size: 10px; padding-inline: 1px; }
+}
+@media (max-width: 374px) {
+  /* Dua kolom terlalu sempit di HP kecil dan memotong kata; pakai satu kolom. */
+  .nav-drawer-panel nav { grid-template-columns: 1fr; }
+  .nav-drawer-panel a { min-height: 48px; }
+}

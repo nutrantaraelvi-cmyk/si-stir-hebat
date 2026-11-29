@@ -1,3 +1,15 @@
+## Tampilan ponsel menyeluruh (Claude) - 29 November 2026
+
+Branch `ai/copilot-fix-browser-alerts`, belum di-commit. Hanya frontend; tanpa migration.
+
+- Audit 31 rute (publik, admin, kepsek, guru, wali, murid) di layar 360 px: tidak ada luapan horizontal. Masalah yang ditemukan: label bilah bawah terpotong, menu "Lainnya" menggantung setengah layar, banyak kolom form di bawah 44 px, dan font 14 px di Jadwal yang memicu zoom otomatis iOS.
+- `Header.tsx`: bilah bawah dan menu "Lainnya" kini berikon (lucide). Bilah bawah memakai label ringkas (Dasbor, Sekolah, Pengguna, dll.) dengan label lengkap tetap tersedia untuk pembaca layar. Ikon tidak ditampilkan di sidebar desktop.
+- `Header.css`: menu "Lainnya" di layar < 1000 px menjadi lembar bawah (bottom sheet) dua kolom dengan pegangan dan judul lengket; badge notifikasi pindah ke pojok ikon.
+- `global.css` (<= 760 px): input/select/textarea minimal 16 px dan 44 px tinggi; `overflow-x: clip` pada body.
+- `Schedules.tsx`: paginasi jadwal memakai `.pagination` seperti halaman lain.
+- Audit lanjutan di 320 px dan 768 px (5 peran, 29 rute): tidak ada luapan horizontal. Dua temuan diperbaiki: label "Pengguna" terpotong di 320 px (huruf label 10 px di <= 359 px) dan menu "Lainnya" dua kolom memotong kata di tengah (satu kolom di < 375 px).
+- Kegagalan `audit-session` sebelumnya (mock belum menjawab `GET /rest/v1/teachers` dari `RoleProfile.tsx`) sudah tertutup oleh mock `/teachers` di `tests/browser/audit-session.spec.ts`; file itu lulus 26/26 bersama `absence-reports`.
+
 ## Persona ruang peran (Claude) - 26 November 2026
 
 Branch `ai/claude-roadmap-2-7`, belum di-commit. Tanpa migration.

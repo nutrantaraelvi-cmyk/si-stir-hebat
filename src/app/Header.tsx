@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, UserCheck, UsersRound, type LucideIcon } from 'lucide-react'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
@@ -10,6 +11,24 @@ import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } fr
 import '../styles/app/Header.css'
 
 type NavItem = { to: string; label: string }
+
+// Ikon hanya untuk navigasi ponsel (bilah bawah dan menu "Lainnya").
+const NAV_ICONS: Record<string, LucideIcon> = {
+  '/': House, '/dashboard': LayoutDashboard, '/sekolah': School, '/akun-sekolah': UsersRound,
+  '/absensi': ClipboardCheck, '/absensi-guru': UserCheck, '/jurnal': NotebookPen, '/modul-ajar': BookOpen,
+  '/materi': Library, '/tugas': ListTodo, '/asesmen': GraduationCap, '/jadwal': CalendarDays,
+  '/komunikasi': MessagesSquare, '/supervisi': Eye, '/pengumuman': Megaphone, '/dokumen': FileText,
+  '/tautan-akun': Link2, '/ruang-orang-tua': HeartHandshake, '/laporan-ketidakhadiran': CalendarX,
+  '/notifikasi': Bell, '/kebiasaan': Sparkles, '/audit': ScrollText, '/akun': CircleUser,
+}
+
+// Label ringkas yang muat di bilah bawah ponsel; pembaca layar tetap mendengar label lengkap.
+const SHORT_LABELS: Record<string, string> = { '/dashboard': 'Dasbor', '/sekolah': 'Sekolah', '/akun-sekolah': 'Pengguna', '/absensi-guru': 'Absen guru', '/ruang-orang-tua': 'Ruang ortu', '/laporan-ketidakhadiran': 'Izin', '/materi': 'Materi', '/tugas': 'Tugas', '/modul-ajar': 'Modul' }
+
+function NavIcon({ to }: { to: string }) {
+  const Icon = NAV_ICONS[to]
+  return Icon ? <Icon className="nav-icon" size={20} strokeWidth={2.2} aria-hidden="true" /> : null
+}
 
 function navItems(role: string | null): NavItem[] {
   const items: NavItem[] = [
@@ -70,16 +89,21 @@ function useRole(userId: string | null) {
   return role
 }
 
-function NavItemLink({ item, unread }: { item: NavItem; unread?: UnreadState }) {
-  if (item.to !== '/notifikasi' || !unread) return <NavLink to={item.to} end={item.to === '/'}>{item.label}</NavLink>
+function NavItemLink({ item, unread, icon = false, compact = false }: { item: NavItem; unread?: UnreadState; icon?: boolean; compact?: boolean }) {
+  const short = SHORT_LABELS[item.to]
+  const label = !icon ? item.label
+    : <><NavIcon to={item.to} />{short && compact
+      ? <><span className="nav-label" aria-hidden="true">{short}</span><span className="sr-only">{item.label}</span></>
+      : <span className="nav-label">{item.label}</span>}</>
+  if (item.to !== '/notifikasi' || !unread) return <NavLink to={item.to} end={item.to === '/'}>{label}</NavLink>
   const badge = unreadBadge(unread)
   return <NavLink to={item.to} aria-label={unreadLabel(unread)} className="nav-notification-link">
-    {item.label}{badge && <span className={`nav-unread-count${unread.state === 'error' ? ' is-error' : ''}`} aria-hidden="true">{badge}</span>}
+    {label}{badge && <span className={`nav-unread-count${unread.state === 'error' ? ' is-error' : ''}`} aria-hidden="true">{badge}</span>}
   </NavLink>
 }
 
-function NavLinks({ items, unread }: { items: NavItem[]; unread?: UnreadState }) {
-  return <>{items.map(item => <NavItemLink key={item.to} item={item} unread={unread} />)}</>
+function NavLinks({ items, unread, icon = false }: { items: NavItem[]; unread?: UnreadState; icon?: boolean }) {
+  return <>{items.map(item => <NavItemLink key={item.to} item={item} unread={unread} icon={icon} />)}</>
 }
 
 function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unread: UnreadState; onDismiss: () => void }) {
@@ -109,7 +133,7 @@ function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unre
         <h2 id="drawer-title">Menu lainnya</h2>
         <button ref={closeRef} type="button" onClick={onDismiss}>Tutup</button>
       </div>
-      <nav aria-label="Menu tambahan"><NavLinks items={items} unread={unread} /></nav>
+      <nav aria-label="Menu tambahan"><NavLinks items={items} unread={unread} icon /></nav>
     </div>
   </dialog>
 }
@@ -133,10 +157,10 @@ function SessionNavigation({ userId }: { userId: string }) {
       <NavLinks items={items} unread={unread} />
     </nav>
     <nav className="bottom-nav" aria-label="Navigasi cepat">
-      {primary.map(item => <NavItemLink key={item.to} item={item} unread={unread} />)}
+      {primary.map(item => <NavItemLink key={item.to} item={item} unread={unread} icon compact />)}
       {overflow.length > 0 && <button type="button" className="nav-notification-link" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'nav-drawer' : undefined}
         aria-describedby={overflowHasNotifications && unread.state !== 'loading' ? 'nav-overflow-unread' : undefined} onClick={() => setOpen(true)}>
-        Lainnya{overflowBadge && <span className={`nav-unread-count${unread.state === 'error' ? ' is-error' : ''}`} aria-hidden="true">{overflowBadge}</span>}
+        <Menu className="nav-icon" size={20} strokeWidth={2.2} aria-hidden="true" /><span className="nav-label">Lainnya</span>{overflowBadge && <span className={`nav-unread-count${unread.state === 'error' ? ' is-error' : ''}`} aria-hidden="true">{overflowBadge}</span>}
       </button>}
       {overflowHasNotifications && unread.state !== 'loading' && <span id="nav-overflow-unread" className="sr-only">{unreadLabel(unread)}</span>}
     </nav>

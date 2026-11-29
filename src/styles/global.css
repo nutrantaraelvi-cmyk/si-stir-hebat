@@ -94,3 +94,14 @@ footer{margin-top:24px;padding:32px 16px 40px;border-top:1px solid var(--line);c
   .data-table td::before{content:attr(data-label);font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
   .data-table td:last-child{padding-bottom:10px}
 }
+
+/* ---------- Ponsel: form ramah sentuh ---------- */
+@media (max-width: 760px) {
+  /* 16px mencegah zoom otomatis iOS saat kolom diketuk; 44px = target sentuh minimum. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]), select, textarea { font-size: 16px !important; }
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), select { min-height: 44px; }
+  input[type=date], input[type=time], input[type=month] { min-width: 0; max-width: 100%; }
+  .board > a:not(.button) { display: inline-flex; min-height: 44px; align-items: center; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-x: clip; }
+}

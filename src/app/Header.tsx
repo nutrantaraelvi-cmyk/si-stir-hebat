@@ -5,7 +5,7 @@ import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
 import { supabase } from '../lib/supabase'
-import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../utils/permissions'
+import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReviewDataChanges } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
 import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
 import '../styles/app/Header.css'
@@ -37,6 +37,7 @@ function navItems(role: string | null): NavItem[] {
   ]
   if (canReadMasterData('school_settings', role)) items.push({ to: '/sekolah', label: 'Data sekolah' })
   if (role === 'administrator') items.push({ to: '/akun-sekolah', label: 'Akun sekolah' })
+  if (canReviewDataChanges(role)) items.push({ to: '/perubahan-data', label: 'Perubahan data' })
   if (canReadAttendance(role)) items.push({ to: '/absensi', label: 'Absensi' })
   if (canReadTeacherAttendance(role)) items.push({ to: '/absensi-guru', label: 'Absensi guru' })
   if (canReadJournals(role)) items.push({ to: '/jurnal', label: 'Jurnal' })

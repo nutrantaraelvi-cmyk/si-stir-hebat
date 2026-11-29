@@ -2,12 +2,13 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 26 November 2026 (Asia/Jakarta). Branch `ai/claude-roadmap-2-7` (belum di-commit).
+Diperbarui: 29 November 2026 (Asia/Jakarta). Branch `ai/copilot-fix-browser-alerts` (belum di-commit).
 
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |
 | --- | --- |
+| Halaman profil per peran (29 November) | Lint, typecheck, **193/193** tes unit/database, build terisolasi EXIT 0 (langkah `npm run check` dijalankan satu per satu karena `check` berantai kehabisan memori di mesin ini). Suite browser penuh **487/492**: 4 kegagalan `audit-session` karena mock ketat belum menjawab `teachers` (diperbaiki, berkas diulang 26/26 bersama `school-documents`), 1 `school-documents` wali ponsel flaky (lulus saat diulang) |
 | `npm run check` | EXIT 0 (26 November, setelah persona ruang peran): lint, typecheck, **183/183** tes unit/database, build terisolasi |
 | Suite browser penuh (desktop + ponsel, API tiruan) | **456/456 lulus** (9,2 menit, 26 November, mencakup notifikasi tahap 2 dan `useOwnRole` di 4 halaman) |
 | Tes browser dashboard, personalisasi, dan persona ruang (26 November) | **94/94 lulus** (desktop + ponsel). Suite penuh belum dijalankan ulang setelah persona |
@@ -50,7 +51,11 @@ Tidak ada keputusan produk yang tertunda saat ini. Gate operasional di atas teta
 
 Sudah ada (lokal, tes API tiruan): autentikasi/profil, dashboard per peran, pengumuman, data master, absensi murid (manual, impor Excel, **antrean offline**), absensi guru dan koreksi, jurnal, tautan akun, portal dan laporan ketidakhadiran wali, modul ajar, supervisi empat tahap, materi/tugas/umpan balik, asesmen dan rekap (CSV/Excel/PDF), komunikasi guru–wali, notifikasi, 7 Kebiasaan, dokumen sekolah, **audit log**, **logout otomatis 30 menit**, **keluar dari semua perangkat**, **pencabutan sesi oleh admin**, dan **tombol WhatsApp sekolah**, **Pintasan saya**, **verifikasi akun dua langkah dengan lonceng pendaftar untuk admin**, dan **notifikasi otomatis** dari pengumuman, dokumen, modul ajar, supervisi, laporan wali (baru dan keputusan), pesan, materi/tugas, umpan balik tugas, koreksi absensi guru, dan usulan jadwal (personalisasi ruang guru/kepsek/orang tua/admin/murid, tersimpan per perangkat).
 
-Belum ada: jumlah notifikasi belum dibaca di navigasi, notifikasi otomatis untuk asesmen terbit dan 7 Kebiasaan, lampiran materi dan laporan wali, integrasi Google Drive/Sheets, dan WhatsApp Business API (fase lanjutan).
+Ditambahkan 29 November (lokal, belum diterapkan ke produksi): jumlah notifikasi belum dibaca, notifikasi asesmen terbit, notifikasi 7 Kebiasaan (isi wali -> guru, validasi guru -> murid/wali), lampiran materi/tugas dan laporan wali (migration ke-49 s.d. ke-51 perlu `supabase db push` oleh pemilik), dan token CSS tunggal `src/styles/tokens.css`.
+
+Ditambahkan 29 November (tanpa migration): **halaman profil per peran** di `/akun` (identitas guru + penugasan, kartu murid + kelas, ananda terverifikasi + ringkasan kehadiran, ringkasan sekolah untuk admin/kepsek). Pengajuan perubahan data murid masih berupa arahan ke wali kelas; alur di dalam aplikasi perlu tabel baru.
+
+Belum ada: integrasi Google Drive/Sheets dan WhatsApp Business API (perlu keputusan pemilik soal akun, kredensial, dan Edge Function penyimpan token).
 
 Batasan mode offline: halaman absensi harus sudah dibuka saat masih online. Data daftar hadir tidak disimpan di perangkat; hanya perubahan yang belum terkirim yang disimpan.
 
@@ -58,6 +63,6 @@ Batasan mode offline: halaman absensi harus sudah dibuka saat masih online. Data
 
 - Sekitar 85 panggilan `supabase.from()` langsung di komponen. Lapisan `features/*/api` baru dipakai sebagian modul.
 - Pengambilan peran profil masih diulang di sekitar 11 halaman. `useOwnRole` (`src/components/auth/use-own-role.ts`) dipakai audit, pengumuman, jurnal, jadwal, dan dokumen sekolah (26 November). Sisanya: absensi murid/guru, asesmen, komunikasi, materi, modul ajar, laporan wali, portal wali, tautan akun, data master, 7 Kebiasaan, supervisi.
-- Lima berkas CSS bertumpuk (sekitar 130 KB) ditambah Tailwind. Aturan mati sudah dihapus, tetapi penyatuan token belum dilakukan.
+- Berkas CSS global masih bertumpuk (global, school-theme, features, theme-playful, motion-modern) ditambah Tailwind. Token sudah disatukan di `tokens.css` (29 November); penyatuan aturan selektor belum.
 - Chunk PDF 790 kB dan font PDF 420 kB (dimuat hanya saat ekspor).
 - Repo induk `D:\code` dan clone `si-stir-hebat-copilot`/`-qoder`/`github-release` masih ada di disk. Jangan dipakai (lihat [AI_COORDINATION.md](AI_COORDINATION.md)).

@@ -15,6 +15,7 @@ import '../styles/app/App.css'
 const Announcements = lazy(() => import('./Announcements').then(module => ({ default: module.Announcements })))
 const MasterData = lazy(() => import('../features/school/MasterData').then(module => ({ default: module.MasterData })))
 const AccountRelationships = lazy(() => import('../features/school/AccountRelationships').then(module => ({ default: module.AccountRelationships })))
+const DataChangeRequests = lazy(() => import('../features/data-changes/DataChangeRequests').then(module => ({ default: module.DataChangeRequests })))
 const SchoolAccounts = lazy(() => import('../features/school/SchoolAccounts').then(module => ({ default: module.SchoolAccounts })))
 const GuardianPortal = lazy(() => import('../features/guardian/GuardianPortal').then(module => ({ default: module.GuardianPortal })))
 const TeachingModules = lazy(() => import('../features/learning/TeachingModules').then(module => ({ default: module.TeachingModules })))
@@ -94,6 +95,7 @@ export default function App() {
     <Route path="/dashboard" element={<ProtectedRoute><Dashboard/></ProtectedRoute>}/>
     <Route path="/tautan-akun" element={<ProtectedRoute><AccountRelationships/></ProtectedRoute>}/>
     <Route path="/akun-sekolah" element={<ProtectedRoute><SchoolAccounts/></ProtectedRoute>}/>
+    <Route path="/perubahan-data" element={<ProtectedRoute><DataChangeRequests/></ProtectedRoute>}/>
     <Route path="/ruang-orang-tua" element={<ProtectedRoute><GuardianPortal/></ProtectedRoute>}/>
     <Route path="/modul-ajar" element={<ProtectedRoute><TeachingModules/></ProtectedRoute>}/>
     <Route path="/materi" element={<ProtectedRoute><ClassMaterials/></ProtectedRoute>}/>

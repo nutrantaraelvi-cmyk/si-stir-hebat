@@ -118,3 +118,70 @@
 .login-role-option[aria-pressed="true"] {
   border-color: var(--outline); background: var(--brand); color: var(--paper); box-shadow: var(--pop-1);
 }
+
+/* Profil per peran (Account.tsx + profile/RoleProfile.tsx). */
+.account-page{max-width:980px;--role-tint:var(--lilac);--role-ink:var(--brand)}
+.account-page-student{--role-tint:var(--pink-soft);--role-ink:#9d174d}
+.account-page-parent{--role-tint:var(--sky-soft);--role-ink:#1e4f86}
+.account-page-teacher{--role-tint:var(--lilac);--role-ink:var(--brand)}
+.account-page-principal,.account-page-administrator{--role-tint:var(--surface);--role-ink:#3b2a5a}
+.account-heading{justify-content:flex-start;padding:clamp(16px,3vw,24px);border:2.5px solid var(--outline);border-radius:var(--radius-pop);background:linear-gradient(135deg,var(--role-tint),var(--paper) 78%);box-shadow:var(--pop-1)}
+.account-heading-text{min-width:0}
+.account-heading h1{overflow-wrap:anywhere}
+.account-avatar{width:72px;height:72px;border:2.5px solid var(--outline);background:var(--paper);color:var(--role-ink);font-family:var(--font-heading);font-size:24px;font-weight:800;letter-spacing:.02em}
+.account-kicker{color:var(--role-ink)}
+.account-persona{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0 !important}
+.account-persona-badge,.account-persona-trait{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.account-persona-badge{border:2px solid var(--outline);background:var(--paper);color:var(--role-ink)}
+.account-persona-badge svg{width:15px;height:15px}
+.account-persona-trait{background:var(--paper);color:var(--ink-soft);border:1px solid var(--line)}
+.account-grid{grid-template-columns:minmax(0,1.4fr) minmax(260px,.6fr);align-items:start}
+.account-profile{grid-column:1}
+.account-role{grid-column:1}
+.account-actions{grid-column:2;grid-row:1 / span 2}
+.account-field-help{color:var(--muted);font-size:12px;line-height:1.5}
+.account-role .account-card-icon{background:var(--role-tint);color:var(--role-ink)}
+.account-facts,.account-stats{display:grid;gap:10px;margin:0 0 16px}
+.account-facts{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.account-facts div,.account-stats div{min-width:0;padding:12px 14px;border-radius:12px;background:var(--surface)}
+.account-facts dt,.account-stats dt{font-size:11px;font-weight:800;color:var(--muted)}
+.account-facts dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+.account-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.account-stats dd{margin:4px 0 0;color:var(--role-ink);font-size:26px;font-weight:800;line-height:1.1}
+.account-subheading{margin:4px 0 10px;font-size:14px}
+.account-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.account-chips li{display:grid;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--role-tint)}
+.account-chips strong{font-size:13px}
+.account-chips span{color:var(--ink-soft);font-size:12px}
+.account-children{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none}
+.account-children li{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border-radius:14px;background:var(--surface)}
+.account-children li>div{min-width:0}
+.account-children strong,.account-children small{display:block;overflow-wrap:anywhere}
+.account-children small{margin-top:3px;color:var(--ink-soft);font-size:12px;line-height:1.45}
+.account-child-avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border:2px solid var(--outline);border-radius:50%;background:var(--role-tint);color:var(--role-ink);font-weight:800}
+.account-role-note{margin:0 0 14px;padding:10px 12px;border-left:4px solid var(--role-ink);border-radius:8px;background:var(--role-tint);color:var(--ink);font-size:13px;line-height:1.55}
+.account-role-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.account-role-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;transition:border-color .15s ease,transform .15s ease}
+.account-role-links a span{min-width:0}
+.account-role-links a strong,.account-role-links a small{display:block}
+.account-role-links a strong{font-size:13px}
+.account-role-links a small{margin-top:2px;color:var(--muted);font-size:12px;line-height:1.4}
+.account-role-links a svg{flex:none;width:18px;height:18px;color:var(--role-ink)}
+.account-role-links a:hover{border-color:var(--role-ink);transform:translateY(-1px)}
+.account-role-links a:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
+.account-role-skeleton{display:grid;gap:8px;margin-bottom:16px}
+.account-role-skeleton span{height:44px;border-radius:12px;background:linear-gradient(90deg,var(--surface),var(--lilac),var(--surface));background-size:200% 100%;animation:account-shimmer 1.2s ease-in-out infinite}
+@keyframes account-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (max-width:760px){
+  .account-heading{flex-direction:column;align-items:flex-start;gap:14px}
+  .account-avatar{width:60px;height:60px;font-size:20px}
+  .account-profile,.account-role,.account-actions{grid-column:auto;grid-row:auto}
+  .account-stats dd{font-size:22px}
+  .account-role-links a{min-height:var(--touch)}
+}
+@media (prefers-reduced-motion:reduce){
+  .account-role-skeleton span{animation:none}
+  .account-role-links a{transition:none}
+  .account-role-links a:hover{transform:none}
+}
+.account-page-student .account-avatar,.account-page-student .account-persona-badge{font-family:var(--font-student)}

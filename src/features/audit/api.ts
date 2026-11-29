@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type AuditModule =
   | 'keamanan' | 'peran' | 'tautan_akun' | 'supervisi' | 'nilai' | 'absensi' | 'kebiasaan'
-  | 'jadwal' | 'dokumen' | 'umpan_balik' | 'absensi_guru' | 'modul_ajar'
+  | 'jadwal' | 'dokumen' | 'umpan_balik' | 'absensi_guru' | 'modul_ajar' | 'perubahan_data'
 
 export type AuditEntry = {
   module: AuditModule
@@ -27,6 +27,7 @@ export const auditModuleLabels: Record<AuditModule, string> = {
   umpan_balik: 'Umpan balik tugas',
   absensi_guru: 'Absensi guru',
   modul_ajar: 'Modul ajar',
+  perubahan_data: 'Perubahan data murid',
 }
 
 export const securityActionLabels: Record<string, string> = {

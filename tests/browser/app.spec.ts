@@ -119,6 +119,7 @@ async function mockSchool(page: Page, { role = 'administrator', signedIn = true,
       return json(visible.slice(offset, offset + limit))
     }
     if (url.pathname.endsWith('/rpc/record_auth_event')) return route.fulfill({ status: 204 })
+    if (url.pathname.endsWith('/rpc/guardian_attendance')) return json([])
     if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
     // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
     if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
@@ -565,6 +566,72 @@ test('pending account can edit its profile without school announcements', async 
   await expect(page.getByRole('status')).toContainText('Nama berhasil disimpan')
   await page.reload()
   await expect(page.getByLabel('Nama lengkap')).toHaveValue('Nama Baru')
+})
+
+test('teacher profile shows registry identity, assignments, and teacher shortcuts', async ({ page }) => {
+  await mockSchool(page, { role: 'teacher' })
+  await page.route('**/rest/v1/teacher_assignments?*', route => route.fulfill({ json: [
+    { id: 'assignment-profile', school_classes: { name: 'Data Contoh Kelas 1A' }, subjects: { name: 'Data Contoh Matematika' } },
+  ] }))
+  await page.goto('/akun')
+  await expect(page.getByRole('heading', { level: 1, name: 'Pengguna Uji' })).toBeVisible()
+  await expect(page.getByText('Si Penggerak', { exact: true })).toBeVisible()
+  const card = page.getByRole('region', { name: 'Identitas guru' })
+  await expect(card.getByText('GURU_01', { exact: true })).toBeVisible()
+  await expect(card.getByText('Data Contoh Kelas 1A', { exact: true })).toBeVisible()
+  const shortcuts = card.getByRole('navigation', { name: 'Pintasan sesuai peran' })
+  await expect(shortcuts.getByRole('link', { name: /Absensi mandiri/ })).toHaveAttribute('href', '/absensi-guru')
+  await expect(shortcuts.getByRole('link', { name: /Akun sekolah/ })).toHaveCount(0)
+})
+
+test('student profile shows own class card in student voice', async ({ page }) => {
+  await mockSchool(page, { role: 'student' })
+  await page.route('**/rest/v1/students?*', route => route.fulfill({ json: [{ id: 'student-profile', code: 'SISWA_07', name: 'Data Contoh Murid' }] }))
+  await page.route('**/rest/v1/class_enrollments?*', route => route.fulfill({ json: [
+    { id: 'enrollment-profile', school_classes: { name: 'Data Contoh Kelas 2B', grade: 2 }, academic_years: { name: 'Data Contoh 2026/2027' } },
+  ] }))
+  await page.goto('/akun')
+  const card = page.getByRole('region', { name: 'Kartu muridku' })
+  await expect(card.getByText('SISWA_07', { exact: true })).toBeVisible()
+  await expect(card.getByText('Data Contoh Kelas 2B · Kelas 2', { exact: true })).toBeVisible()
+  await expect(card.getByText(/wali kelasmu/)).toBeVisible()
+  await expect(card.getByRole('link', { name: /Nilaiku/ })).toHaveAttribute('href', '/asesmen')
+  await expect(page.getByRole('link', { name: /Log audit/ })).toHaveCount(0)
+})
+
+test('parent profile lists verified children with attendance summary', async ({ page }) => {
+  await mockSchool(page, { role: 'parent' })
+  await page.route('**/rest/v1/rpc/guardian_attendance', route => route.fulfill({ json: [{
+    id: 'child-profile', name: 'Data Contoh Ananda',
+    attendance: [{ id: 'a', date: '2026-11-10', status: 'present' }, { id: 'b', date: '2026-11-09', status: 'present' }, { id: 'c', date: '2026-11-08', status: 'sick' }],
+  }] }))
+  await page.goto('/akun')
+  const card = page.getByRole('region', { name: 'Ananda yang terhubung' })
+  await expect(card.getByText('Data Contoh Ananda', { exact: true })).toBeVisible()
+  await expect(card.getByText('Hadir 2 dari 3 catatan terbaru · sakit 1, izin 0, alpa 0')).toBeVisible()
+  await expect(card.getByRole('link', { name: /Komunikasi/ })).toBeVisible()
+})
+
+test('administrator profile shows school totals and stays within a phone viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await mockSchool(page)
+  await page.goto('/akun')
+  const card = page.getByRole('region', { name: 'Ringkasan pengelolaan' })
+  await expect(card.getByText('Murid aktif', { exact: true })).toBeVisible()
+  await expect(card.getByRole('link', { name: /Tautan akun/ })).toHaveAttribute('href', '/tautan-akun')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('role data failure keeps the identity form usable', async ({ page }) => {
+  await mockSchool(page, { role: 'teacher' })
+  // 500, bukan 503: klien PostgREST mencoba ulang 503 sehingga tes menjadi lambat.
+  await page.route('**/rest/v1/teachers?*', route => route.fulfill({ status: 500, json: { code: 'XX000', message: 'Unavailable' } }))
+  await page.goto('/akun')
+  await expect(page.getByRole('alert').filter({ hasText: 'Data peran belum dapat dimuat' })).toBeVisible()
+  await page.getByLabel('Nama lengkap').fill('Nama Guru Baru')
+  await page.getByRole('button', { name: 'Simpan nama' }).click()
+  await expect(page.getByText('Nama berhasil disimpan.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Nama Guru Baru' })).toBeVisible()
 })
 
 test('manager publishes plain text announcement', async ({ page }) => {

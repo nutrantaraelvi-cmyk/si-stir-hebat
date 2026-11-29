@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom'
 import { Bell, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
-import { Profile } from './Profile'
+import { Profile, type ProfileData } from './Profile'
+import { RoleProfile } from './profile/RoleProfile'
+import { initialsOf, isProfileRole } from './profile/role-profile'
+import { personaFor } from './dashboard/role-persona'
+import { schoolRoleLabels } from '../lib/school'
 import { recordAuthEvent } from '../lib/session-security'
 import '../styles/app/Account.css'
 
@@ -14,6 +18,10 @@ export function Account() {
   const { session } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [profile, setProfile] = useState<ProfileData | null>(null)
+  const persona = personaFor(profile?.role)
+  const PersonaIcon = persona?.icon
+  const roleClass = profile && isProfileRole(profile.role) ? ` account-page-${profile.role}` : ''
   async function signOut(scope: 'local' | 'global') {
     if (busy) return
     setBusy(true)
@@ -31,14 +39,21 @@ export function Account() {
     finally { setBusy(false) }
   }
   return (
-    <section className="board account-page" aria-labelledby="account-title">
+    <section className={`board account-page${roleClass}`} aria-labelledby="account-title">
       <header className="account-heading">
-        <div>
-          <p className="account-kicker">Pengaturan akun</p>
-          <h1 id="account-title">Akun sekolah</h1>
-          <p>Kelola identitas dan keamanan akun yang digunakan di SI STIR HEBAT.</p>
+        <span className="account-avatar" aria-hidden="true">{profile ? initialsOf(profile.full_name, session?.user.email) : <UserRound />}</span>
+        <div className="account-heading-text">
+          <p className="account-kicker">Profil {profile ? (schoolRoleLabels[profile.role] ?? 'pengguna').toLocaleLowerCase('id-ID') : 'pengguna'}</p>
+          <h1 id="account-title">{profile?.full_name.trim() || 'Akun sekolah'}</h1>
+          <p>{profile?.role === 'student'
+            ? 'Lihat data dirimu dan atur keamanan akunmu di sini.'
+            : 'Kelola identitas, data peran, dan keamanan akun yang digunakan di SI STIR HEBAT.'}</p>
+          {persona && PersonaIcon && <p className="account-persona">
+            <span className="account-persona-badge"><PersonaIcon aria-hidden="true" />{persona.character}</span>
+            <span className="sr-only">Sifat ruang: </span>
+            {persona.traits.map(trait => <span key={trait} className="account-persona-trait">{trait}</span>)}
+          </p>}
         </div>
-        <span className="account-avatar" aria-hidden="true"><UserRound /></span>
       </header>
 
       <div className="account-grid">
@@ -46,7 +61,7 @@ export function Account() {
           <div className="account-card-heading">
             <span className="account-card-icon" aria-hidden="true"><UserRound /></span>
             <div>
-              <h2>Profil saya</h2>
+              <h2>Identitas akun</h2>
               <p>Identitas yang ditampilkan pada layanan sekolah.</p>
             </div>
           </div>
@@ -60,8 +75,10 @@ export function Account() {
               <dd><code>{session.user.id}</code></dd>
             </div>}
           </dl>}
-          {session && <Profile key={session.user.id} userId={session.user.id} />}
+          {session && <Profile key={session.user.id} userId={session.user.id} onProfile={setProfile} />}
         </article>
+
+        {session && profile && isProfileRole(profile.role) && <RoleProfile key={`${session.user.id}-${profile.role}`} role={profile.role} userId={session.user.id} />}
 
         <aside className="account-card account-actions" aria-label="Tindakan akun">
           <div className="account-card-heading">

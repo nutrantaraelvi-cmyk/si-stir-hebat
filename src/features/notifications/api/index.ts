@@ -9,7 +9,7 @@ export type Notification = {
   body: string
   read_at: string | null
   created_at: string
-  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | 'habit_record' | null
+  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | 'habit_record' | 'student_data_change' | null
   reference_id: string | null
   event_key: string
 }
@@ -62,6 +62,9 @@ export function tautanNotifikasi(item: Pick<Notification, 'reference_type' | 're
   }
   if (item.category === 'habit' && item.reference_type === 'habit_record') {
     return { to: '/kebiasaan', label: 'Buka 7 Kebiasaan' }
+  }
+  if (item.category === 'account' && item.reference_type === 'student_data_change' && uuidPattern.test(item.reference_id)) {
+    return { to: '/perubahan-data', label: 'Buka perubahan data' }
   }
   if (item.category === 'account' && item.reference_type === 'account' && item.recipient_profile_id !== item.reference_id) {
     return { to: `/akun-sekolah?akun=${encodeURIComponent(item.reference_id)}`, label: 'Verifikasi pendaftar' }

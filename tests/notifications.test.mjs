@@ -27,4 +27,6 @@ test('notification links only target validated references', async () => {
   assert.equal(tautanNotifikasi({ category: 'announcement', reference_type: 'announcement', reference_id: id, recipient_profile_id: 'x' }), null)
   assert.equal(tautanNotifikasi({ category: 'account', reference_type: 'account', reference_id: 'x', recipient_profile_id: 'x' }), null)
   assert.equal(tautanNotifikasi({ category: 'account', reference_type: 'account', reference_id: id, recipient_profile_id: 'x' }).label, 'Verifikasi pendaftar')
+  assert.deepEqual(tautanNotifikasi({ category: 'account', reference_type: 'student_data_change', reference_id: id, recipient_profile_id: 'x' }), { to: '/perubahan-data', label: 'Buka perubahan data' })
+  assert.equal(tautanNotifikasi({ category: 'account', reference_type: 'student_data_change', reference_id: '../audit', recipient_profile_id: 'x' }), null)
 })

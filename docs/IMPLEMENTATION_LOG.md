@@ -10,6 +10,35 @@ Branch `ai/copilot-fix-browser-alerts`, belum di-commit. Hanya frontend; tanpa m
 - Audit lanjutan di 320 px dan 768 px (5 peran, 29 rute): tidak ada luapan horizontal. Dua temuan diperbaiki: label "Pengguna" terpotong di 320 px (huruf label 10 px di <= 359 px) dan menu "Lainnya" dua kolom memotong kata di tengah (satu kolom di < 375 px).
 - Kegagalan `audit-session` sebelumnya (mock belum menjawab `GET /rest/v1/teachers` dari `RoleProfile.tsx`) sudah tertutup oleh mock `/teachers` di `tests/browser/audit-session.spec.ts`; file itu lulus 26/26 bersama `absence-reports`.
 
+## Halaman profil per peran (Claude) - 29 November 2026
+
+Branch `ai/copilot-fix-browser-alerts`, belum di-commit. **Tanpa migration**: semua data dibaca lewat RLS/RPC yang sudah ada.
+
+- `/akun` kini menjadi halaman profil per peran. Kepala halaman menampilkan avatar inisial, nama dari `profiles.full_name`, label peran, serta karakter dan sifat ruang dari `role-persona.ts`. Aksen warna mengikuti peran (murid pink, wali biru muda, guru lila, kepsek/admin netral).
+- Kartu baru `src/app/profile/RoleProfile.tsx` berisi data sesuai peran:
+  - Guru: nama dan kode registri, status, serta penugasan aktif (kelas · mapel) dari `teachers` milik sendiri dan `teacher_assignments`.
+  - Murid: nama, nomor murid, kelas aktif, dan tahun ajaran dari `students` milik sendiri dan `class_enrollments`. Teks memakai sapaan *kamu*.
+  - Orang tua/wali: ananda terverifikasi dan ringkasan kehadiran dari RPC `guardian_attendance` (tabel `students` tidak dibaca langsung).
+  - Admin/kepsek: jumlah murid, guru, dan kelas aktif dari RPC `dashboard_overview`.
+  - Akun `pending` tidak mendapat kartu peran.
+- Setiap kartu memuat catatan cara mengajukan perbaikan data (PRD: murid "mengajukan perubahan data") dan pintasan yang disaring dengan fungsi izin di `utils/permissions.ts`. Pengajuan perubahan data masih berupa arahan ke wali kelas/administrator. Alur pengajuan di dalam aplikasi butuh tabel dan migration baru, jadi belum dibuat.
+- Formulir nama: tombol *Simpan nama* tidak lagi dinonaktifkan sebelum diklik (memakai panduan UX "Submit Button Not Pre-Disabled"). Nama yang tidak berubah kini memunculkan pesan "Tidak ada perubahan nama.", dan ada teks bantuan di bawah kolom.
+- Logika murni ada di `src/app/profile/role-profile.ts`. Tes: `tests/role-profile.test.mjs` (6 tes) dan 5 tes browser baru di `app.spec.ts`: guru, murid, wali, admin di layar 360 px, dan kegagalan data peran. Mock `mockSchool` kini juga menjawab `guardian_attendance` dengan `[]`, dan mock ketat `audit-session.spec.ts` menjawab `teachers` dengan `[]`.
+- Verifikasi: lint, typecheck, 193/193 tes unit, `build:isolated` EXIT 0. Suite browser penuh 487/492; 4 kegagalan mock `audit-session` sudah diperbaiki (diulang 26/26), 1 `school-documents` ponsel flaky.
+- Referensi: PRD §4 (guru mengelola profil, murid melihat profil dan mengajukan perubahan, wali melihat profil anak), UI/UX Blueprint §4 dan §6, serta RBAC "profil sendiri". Pola eksternal: tampilan profil per peran dan hak lihat/ubah per kolom (Blackbaud, openSIS), serta kolom baca-saja disertai jalur permintaan perubahan.
+
+## Notifikasi 7 Kebiasaan, lampiran materi/laporan wali, token CSS (Claude) - 29 November 2026
+
+Branch `ai/claude-roadmap-2-7`, belum di-commit. Dua migration lokal baru, **belum diterapkan** ke produksi `rsvoodhdxyrrprqogwop`.
+
+- `20261129100000_habit_notifications.sql`: kategori `habit`, tipe referensi `habit_record`. Wali mengisi/menyunting catatan (status `pending`) -> guru yang ditugaskan di kelas aktif murid. Guru memvalidasi -> murid berakun aktif dan wali terverifikasi. `event_key` memuat revisi; pelaku tidak menerima notifikasinya sendiri; isi tanpa nama anak atau catatan. Pusat notifikasi menampilkan kategori "7 Kebiasaan" dengan tautan ke `/kebiasaan`.
+- `20261129110000_material_and_absence_attachments.sql`: bucket privat `class-material-files` (10 MB; PDF/JPEG/PNG/DOCX/PPTX/XLSX) dan `absence-report-files` (5 MB; PDF/JPEG/PNG). Nama objek `<id sumber>/<uuid>-<nama aman>`. Baca mengikuti RLS baris sumber. Tulis/hapus: guru penulis selama materi masih draf; wali pengirim selama laporan masih `submitted`.
+- Komponen umum `src/components/ui/Attachments.tsx` (dibuka lewat tombol, maksimal 10 berkas) dipakai di kartu materi/tugas dan kartu laporan ketidakhadiran.
+- Token desain disatukan di `src/styles/tokens.css` (dimuat pertama). Blok `:root` di `global.css`, `theme-playful.css`, dan `motion-modern.css` dihapus; nilai token sama dengan nilai akhir cascade lama.
+- Tes: tes database notifikasi kebiasaan dan lampiran (storage), unit tes tautan notifikasi. `npm run check` EXIT 0 (51 migration, 187/187).
+- Tes browser (app, audit-responsive, absence-reports, habits, notifications, assessment-notifications; desktop + ponsel): 427/428. Satu kegagalan `assessment-notifications` ponsel (lonceng admin) lulus 12/12 saat berkasnya diulang, jadi kemungkinan flaky. Suite penuh belum dijalankan.
+- Google Drive/Sheets dan WhatsApp Business API **tidak dikerjakan**: perlu akun, kredensial, dan penyimpanan token di server (Edge Function) yang diputuskan pemilik.
+
 ## Persona ruang peran (Claude) - 26 November 2026
 
 Branch `ai/claude-roadmap-2-7`, belum di-commit. Tanpa migration.

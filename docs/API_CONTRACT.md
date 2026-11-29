@@ -107,6 +107,34 @@ function tautanNotifikasi(item): { to: string; label: string } | null // assessm
 
 Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, pesan baru, materi/tugas, umpan balik tugas, koreksi absensi guru, usulan jadwal, akun, dan asesmen terbit.
 
+## Pengajuan perubahan data murid
+
+Migration `20261129120000_student_data_change_requests.sql` (diterapkan ke produksi 29 November 2026). Halaman `/perubahan-data`.
+
+```ts
+// src/features/data-changes/api
+type DataChangeField = 'name' | 'class' | 'other'
+type DataChangeStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled'
+type DataChangeRequest = {
+  id: string; student_id: string; field: DataChangeField
+  current_value: string; requested_value: string; reason: string
+  status: DataChangeStatus; review_note: string; reviewed_at: string | null
+  revision: number; created_at: string; student?: { name: string; code: string } | null
+}
+function daftarPengajuanData(client, { withStudent?, openOnly?, page? }, signal?): Promise<Page<DataChangeRequest>>
+function ajukanPerubahanData(client, field, requested, reason): Promise<DataChangeRequest>   // rpc submit_student_data_change
+function batalkanPerubahanData(client, { id, revision }): Promise<DataChangeRequest>          // rpc cancel_student_data_change
+function tinjauPerubahanData(client, { id, revision }, 'approved' | 'rejected', note)          // rpc review_student_data_change
+```
+
+- `submit_student_data_change(target_field, requested, reason)`: hanya akun `student` yang tertaut ke registri murid aktif. Nilai 1–300 karakter (nama 1–120 dan harus berbeda dari nama sekarang), alasan 5–500. `current_value` diisi server (nama registri atau kelas aktif). Satu pengajuan `submitted` per murid per jenis data (`23505`).
+- `cancel_student_data_change(target_id, expected_revision)`: murid pengaju, selama `submitted`.
+- `review_student_data_change(target_id, expected_revision, decision, note)`: hanya administrator. Penolakan wajib bercatatan 5–500. Persetujuan `name` memperbarui `students.name` dalam transaksi yang sama (`55000` bila registri nonaktif). Kelas/data lain diubah manual di Data Sekolah.
+- Kode galat: `42501` peran salah, `22023` isian tidak valid, `40001` revisi berubah atau sudah ditinjau.
+- Baca (RLS): administrator semua; murid miliknya sendiri. Kepala sekolah, guru, wali, dan pending tidak membaca. Tidak ada grant insert/update/delete ke klien.
+- Notifikasi kategori `account`, `reference_type = 'student_data_change'`: pengajuan -> semua administrator; keputusan -> murid. Isi umum tanpa nama/nilai. Tautan klien: `/perubahan-data`.
+- Audit: `student_data_change_events` (baca admin/kepsek) masuk `audit_log` dengan modul `perubahan_data`.
+
 ## Laporan ketidakhadiran wali
 
 ```ts

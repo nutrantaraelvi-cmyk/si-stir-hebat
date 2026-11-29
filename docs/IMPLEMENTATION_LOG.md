@@ -10,6 +10,17 @@ Branch `ai/copilot-fix-browser-alerts`, belum di-commit. Hanya frontend; tanpa m
 - Audit lanjutan di 320 px dan 768 px (5 peran, 29 rute): tidak ada luapan horizontal. Dua temuan diperbaiki: label "Pengguna" terpotong di 320 px (huruf label 10 px di <= 359 px) dan menu "Lainnya" dua kolom memotong kata di tengah (satu kolom di < 375 px).
 - Kegagalan `audit-session` sebelumnya (mock belum menjawab `GET /rest/v1/teachers` dari `RoleProfile.tsx`) sudah tertutup oleh mock `/teachers` di `tests/browser/audit-session.spec.ts`; file itu lulus 26/26 bersama `absence-reports`.
 
+## Pengajuan perubahan data oleh murid (Claude) - 29 November 2026
+
+Sudah di `main` (commit `e832a1f`). Migration `20261129120000_student_data_change_requests.sql` dan `20261129130000_merge_admin_principal_read_policies.sql` **diterapkan** ke produksi `rsvoodhdxyrrprqogwop` pada 29 November 2026 (`supabase db push --remote`).
+
+- Tabel `student_data_change_requests` dan `student_data_change_events`. Semua tulisan lewat RPC `submit_` / `cancel_` / `review_student_data_change` (security definer, `search_path=''`). Rincian di [API_CONTRACT.md](API_CONTRACT.md).
+- Murid mengajukan perbaikan nama, kelas, atau data lain dan dapat membatalkan selama masih menunggu. Administrator meninjau. Persetujuan nama langsung mengganti `students.name`; kelas dan data lain tetap diubah manual di Data Sekolah.
+- Halaman `/perubahan-data` (`src/features/data-changes/`): formulir dan riwayat untuk murid (bahasa *kamu*), antrean "Menunggu / Semua riwayat" untuk admin. Penolakan wajib bercatatan; persetujuan nama memakai dialog konfirmasi. Peran lain melihat keterangan tanpa permintaan data.
+- Tautan: kartu profil murid ("Ajukan perubahan data"), kartu profil dan pusat layanan admin, menu admin "Perubahan data", dan notifikasi (`/perubahan-data`). Audit log memuat modul "Perubahan data murid".
+- Tes: blok database baru di `tests/database.test.mjs` (hak tiap peran, validasi, satu pengajuan terbuka, konflik revisi, penerapan nama, notifikasi, audit), `tests/data-changes.test.mjs` (3), tambahan `tests/notifications.test.mjs`, dan `tests/browser/data-changes.spec.ts` (5 skenario x desktop/ponsel: 10/10).
+- Catatan: selama pekerjaan ini muncul migration `20261129130000_merge_admin_principal_read_policies.sql` dari proses lain. Isinya tidak berbenturan (hanya `deletion_requests`/`retention_policies`), dan urutan timestamp sudah valid.
+
 ## Halaman profil per peran (Claude) - 29 November 2026
 
 Branch `ai/copilot-fix-browser-alerts`, belum di-commit. **Tanpa migration**: semua data dibaca lewat RLS/RPC yang sudah ada.

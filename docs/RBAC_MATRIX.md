@@ -9,6 +9,7 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 | Operasi | Administrator | Kepala sekolah | Guru | Siswa | Wali |
 | --- | --- | --- | --- | --- | --- |
 | Profil | B/U nama sendiri | Sama | Sama | Sama | Sama |
+| Pengajuan perubahan data murid | B semua, A via RPC (nama diterapkan ke registri) | B audit | — | T/B/batal sendiri | — |
 | Aktivasi akun sekolah | B antrean akun terverifikasi, tetapkan peran, B audit | — | — | — | — |
 | Profil sekolah, tahun, semester, mata pelajaran, kelas | B/T/U | B | B | B | B |
 | KKM / kalender | B/U KKM, B/T kalender | B | B | B | B |

@@ -8,6 +8,7 @@ Diperbarui: 29 November 2026 (Asia/Jakarta). Branch `ai/copilot-fix-browser-aler
 
 | Pemeriksaan | Hasil |
 | --- | --- |
+| Pengajuan perubahan data murid (29 November) | Migration 53 berkas OK, lint, typecheck, **197/197** tes unit/database, build terisolasi EXIT 0 (langkah dijalankan satu per satu). Suite browser penuh **502/502 lulus** (16,9 menit, desktop + ponsel) |
 | Halaman profil per peran (29 November) | Lint, typecheck, **193/193** tes unit/database, build terisolasi EXIT 0 (langkah `npm run check` dijalankan satu per satu karena `check` berantai kehabisan memori di mesin ini). Suite browser penuh **487/492**: 4 kegagalan `audit-session` karena mock ketat belum menjawab `teachers` (diperbaiki, berkas diulang 26/26 bersama `school-documents`), 1 `school-documents` wali ponsel flaky (lulus saat diulang) |
 | `npm run check` | EXIT 0 (26 November, setelah persona ruang peran): lint, typecheck, **183/183** tes unit/database, build terisolasi |
 | Suite browser penuh (desktop + ponsel, API tiruan) | **456/456 lulus** (9,2 menit, 26 November, mencakup notifikasi tahap 2 dan `useOwnRole` di 4 halaman) |
@@ -53,7 +54,9 @@ Sudah ada (lokal, tes API tiruan): autentikasi/profil, dashboard per peran, peng
 
 Ditambahkan 29 November (lokal, belum diterapkan ke produksi): jumlah notifikasi belum dibaca, notifikasi asesmen terbit, notifikasi 7 Kebiasaan (isi wali -> guru, validasi guru -> murid/wali), lampiran materi/tugas dan laporan wali (migration ke-49 s.d. ke-51 perlu `supabase db push` oleh pemilik), dan token CSS tunggal `src/styles/tokens.css`.
 
-Ditambahkan 29 November (tanpa migration): **halaman profil per peran** di `/akun` (identitas guru + penugasan, kartu murid + kelas, ananda terverifikasi + ringkasan kehadiran, ringkasan sekolah untuk admin/kepsek). Pengajuan perubahan data murid masih berupa arahan ke wali kelas; alur di dalam aplikasi perlu tabel baru.
+Ditambahkan 29 November (migration `20261129120000_student_data_change_requests.sql` sudah diterapkan ke produksi 29 November): **pengajuan perubahan data oleh murid** di `/perubahan-data`; admin meninjau, persetujuan nama langsung memperbarui registri.
+
+Ditambahkan 29 November (tanpa migration): **halaman profil per peran** di `/akun` (identitas guru + penugasan, kartu murid + kelas, ananda terverifikasi + ringkasan kehadiran, ringkasan sekolah untuk admin/kepsek).
 
 Belum ada: integrasi Google Drive/Sheets dan WhatsApp Business API (perlu keputusan pemilik soal akun, kredensial, dan Edge Function penyimpan token).
 

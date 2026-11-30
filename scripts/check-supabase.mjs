@@ -31,7 +31,7 @@ async function check() {
     'grading_settings', 'retention_policies', 'teacher_attendance_status_types', 'teacher_document_types',
     'school_calendar_events', 'deletion_requests',
   ]) {
-    const column = ({ parent_student_relationships: 'student_id', retention_policies: 'category', teacher_attendance_status_types: 'code' })[table] ?? 'id'
+    const column = ({ parent_student_relationships: 'student_id', retention_policies: 'category', teacher_attendance_status_types: 'code', habit_catalog: 'habit_key', document_categories: 'key' })[table] ?? 'id'
     const result = await fetch(new URL(`/rest/v1/${table}?select=${column}&limit=0`, url), {
       headers: { apikey: key }, signal: AbortSignal.timeout(15000), redirect: 'error',
     })

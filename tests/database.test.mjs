@@ -1854,6 +1854,35 @@ test('migrations and database permissions', async t => {
     await db.exec('reset role')
     await db.query('update public.students set name=$1 where id=$2', [originalName, studentOne])
   })
+  await t.test('schema is fully documented, touches updated_at and has no duplicate permissive policies', async () => {
+    await db.exec('reset role')
+    const { rows: [gaps] } = await db.query(`
+      select
+        count(*) filter (where a.attnum = 1 and obj_description(c.oid, 'pg_class') is null)::int as tables_without_comment,
+        count(*) filter (where col_description(c.oid, a.attnum) is null)::int as columns_without_comment
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      where n.nspname = 'public' and c.relkind = 'r'`)
+    assert.deepEqual(gaps, { tables_without_comment: 0, columns_without_comment: 0 })
+
+    const { rows: missingTouch } = await db.query(`
+      select c.relname from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attname = 'updated_at' and not a.attisdropped
+      where n.nspname = 'public' and c.relkind = 'r'
+        and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'zz_touch_updated_at')`)
+    assert.deepEqual(missingTouch, [])
+
+    await db.query("update public.grading_settings set updated_at = '2000-01-01T00:00:00Z' where id")
+    assert.equal((await db.query("select updated_at > now() - interval '1 minute' as fresh from public.grading_settings where id")).rows[0].fresh, true)
+
+    const { rows: duplicates } = await db.query(`
+      select tablename, cmd, count(*)::int as total from pg_policies
+      where schemaname = 'public' and permissive = 'PERMISSIVE' and 'authenticated' = any(roles)
+      group by tablename, cmd having count(*) > 1`)
+    assert.deepEqual(duplicates.filter(row => ['habit_records', 'students'].includes(row.tablename)), [])
+  })
   await t.test('removing a school role immediately removes read access', async () => {
     await db.exec('reset role')
     await db.query("update public.profiles set role = 'pending' where id = $1", [ids.teacher])

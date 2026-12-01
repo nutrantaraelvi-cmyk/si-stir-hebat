@@ -2,7 +2,7 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 29 November 2026 (Asia/Jakarta). Branch `ai/copilot-fix-browser-alerts` (belum di-commit).
+Diperbarui: 1 Desember 2026 (Asia/Jakarta). Branch `ai/claude-roadmap-2-7`.
 
 ## Verifikasi lokal terakhir
 
@@ -21,11 +21,13 @@ Mesin ini memakai Node 26. `engines` dan CI memakai Node 24 (`.nvmrc`). Tes brow
 
 ## Database
 
-- Lokal: 48 migration (`node scripts/check-migrations.mjs`). Migration ke-47 `20261126090000_notification_fanout_learning_attendance` dan ke-48 `20261126100000_account_two_step_verification` **belum diterapkan** ke produksi; perlu `supabase db push` oleh pemilik. Setelah ke-48 diterapkan, admin wajib melakukan langkah 1 (cocokkan identitas) sebelum `assign_school_role` berhasil.
-- **Produksi baru (`rsvoodhdxyrrprqogwop`), keputusan pemilik 25 November:** pemilik menjalankan `supabase db push` dari database kosong. Ke-46 migration diterapkan tanpa error. `supabase migration list` (25 November) menunjukkan Local = Remote untuk ke-46 migration. Belum ada data dan belum ada administrator.
-- Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045` (pemeriksaan read-only terakhir 22 November). Sudah tidak menjadi target. Belum diputuskan apakah datanya akan dipindahkan atau project-nya diarsipkan.
-- Drift enam tabel konfigurasi ditangani `20261121085900_quarantine_hosted_config_drift`. Di project baru migration ini tidak berpengaruh karena tabel drift-nya tidak ada. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan kalau data project lama dipindahkan.
-- Security Advisor di project baru **belum dijalankan**. Di project lama ada WARN `auth_leaked_password_protection`. Pengaturan ini per project, jadi perlu diaktifkan lagi di project baru.
+Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
+
+- Lokal: **54 migration**, 57 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **80/80**, `npm test` **198/198** (1 Desember).
+- **Produksi (`rsvoodhdxyrrprqogwop`)**, diperiksa read-only lewat MCP 1 Desember: 53 migration sampai `20261129130000` sudah diterapkan, Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
+- **Belum diterapkan:** ke-54 `20261201090000_schema_documentation_and_tidy` (COMMENT untuk 57 tabel, 485 kolom, dan 20 RPC; trigger `zz_touch_updated_at`; penggabungan 2 kebijakan permissive ganda tanpa mengubah akses). Perlu `supabase db push` oleh pemilik.
+- Advisor 1 Desember. Security: 20 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance: 2 WARN 0006 (ditutup oleh migration ke-54) dan 121 INFO unused index (wajar, produksi belum berisi data).
+- Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045`. Bukan target. Belum diputuskan apakah datanya dipindahkan atau project-nya diarsipkan. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan bila data lama dipindahkan.
 
 ## Gate sebelum produksi (urut)
 

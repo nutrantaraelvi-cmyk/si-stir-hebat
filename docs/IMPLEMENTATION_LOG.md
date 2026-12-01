@@ -1,3 +1,13 @@
+## Perapian dan dokumentasi database (Claude) - 1 Desember 2026
+
+Branch `ai/claude-roadmap-2-7`. Migration ke-54, belum diterapkan ke produksi.
+
+- Audit read-only produksi lewat MCP Supabase: 53 migration = lokal, 57 tabel ber-RLS dan ber-PK, semua FK berindeks, `anon` tanpa EXECUTE RPC. Kekurangan: tidak ada satu pun COMMENT tabel/kolom, `updated_at` tidak diperbarui otomatis pada tabel yang diubah langsung lewat PostgREST, dan 2 kebijakan permissive ganda (Advisor 0006).
+- `20261201090000_schema_documentation_and_tidy.sql`: COMMENT untuk schema, 57 tabel, seluruh 485 kolom (khusus domain + pengisi kolom umum/FK), dan 20 RPC SECURITY DEFINER beserta peran yang diizinkan; trigger `zz_touch_updated_at` di semua tabel ber-`updated_at`; gabung `habits_update`+`habits_validate` dan `people_read`+`students_assigned_teacher_read` (akses tetap sama karena permissive = OR).
+- Tes baru di `tests/database.test.mjs`: gagal bila ada tabel/kolom `public` tanpa COMMENT, tabel ber-`updated_at` tanpa trigger, atau kebijakan ganda di dua tabel tersebut.
+- `docs/ARSITEKTUR_DATABASE.md` ditulis ulang: angka terkini, ERD lengkap, 4 tabel yang belum tercantum (`account_identity_verifications`, `security_audit_events`, `student_data_change_requests/_events`), tabel konvensi kolom, dan alasan RPC SECURITY DEFINER.
+- Verifikasi: `check-migrations` 54 berkas OK, `node --test tests/database.test.mjs` 80/80, `npm test` 198/198. Lint/typecheck/build dan suite browser tidak dijalankan (tidak ada perubahan frontend).
+
 ## Tampilan ponsel menyeluruh (Claude) - 29 November 2026
 
 Branch `ai/copilot-fix-browser-alerts`, belum di-commit. Hanya frontend; tanpa migration.

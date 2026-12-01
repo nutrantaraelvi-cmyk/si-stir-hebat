@@ -1,3 +1,9 @@
+## Deploy ke project Supabase baru (Claude) - 1 Desember 2026
+
+- Vercel (`mario-4053/si-stir-hebat`, tidak terhubung Git, deploy dari CLI): dua variabel Production `VITE_SUPABASE_*` diganti dari `.env.local` (project `rsvoodhdxyrrprqogwop`, diperiksa dulu dengan `npm run check:supabase`) tanpa mencetak nilai; `vercel deploy --prod` dari commit `6466d72`. Bundel live kini berisi `rsvoodhdxyrrprqogwop.supabase.co` (sebelumnya `ysworvoaqqwppwcrnmqk`); `/login`, `/kata-sandi`, `/tautan-akun` HTTP 200.
+- Auth produksi: `site_url` dan `additional_redirect_urls` (domain Vercel `/login` dan `/kata-sandi`, serta `127.0.0.1`/`localhost` port 5173 dan 4173) didorong lewat `supabase config push` dengan `config.toml` minimal di luar repo. `config diff` sebelumnya hanya menunjukkan dua properti itu; 9 properti `remote_only` (mis. konfirmasi email, MFA TOTP) tidak diubah.
+- `vercel link` sempat menambah `.env*` ke `.gitignore` (akan mengabaikan `.env.example`) dan `VERCEL_OIDC_TOKEN` ke `.env.local`; keduanya dikembalikan. Folder `.vercel/` tetap diabaikan Git.
+
 ## Perbaikan penautan akun (Claude) - 1 Desember 2026
 
 Branch `ai/claude-roadmap-2-7`. Migration ke-55 `20261201100000_admin_account_lookup.sql` **diterapkan** ke produksi `rsvoodhdxyrrprqogwop` pada 1 Desember 2026 atas persetujuan pemilik (`supabase db push --remote`, dry-run lebih dulu hanya berisi migration ini).

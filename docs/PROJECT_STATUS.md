@@ -38,6 +38,8 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 4. UAT lima peran di staging ([PANDUAN_UAT.md](PANDUAN_UAT.md)), termasuk administrator pertama dan redirect URL Auth.
 5. Persetujuan tertulis pemilik, lalu langkah yang sama di produksi dan deploy Vercel.
 
+Status 1 Desember (atas permintaan pemilik): **deploy Vercel sudah memakai project baru**. Variabel Production `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di project Vercel `mario-4053/si-stir-hebat` diganti ke `rsvoodhdxyrrprqogwop`, lalu `vercel deploy --prod` dari commit `6466d72`; bundel live terverifikasi berisi ref baru. Auth project baru: Site URL `https://si-stir-hebat-blue.vercel.app` (sebelumnya `http://localhost:3000`) dan redirect `/login` serta `/kata-sandi` untuk domain Vercel dan server lokal (sebelumnya kosong), diterapkan dengan `supabase config push` dari config minimal sehingga pengaturan Auth lain tidak berubah. Gate 4 (UAT lima peran dengan akun nyata) masih terbuka.
+
 Status 25 November: atas keputusan pemilik, migration langsung diterapkan ke produksi baru `rsvoodhdxyrrprqogwop`. Gate 2–3 (backup, uji restore, staging) dilewati karena database-nya masih kosong. Gate 1, 4, dan 5 (Advisor, UAT lima peran, dan deploy Vercel yang memakai URL/anon key project baru) masih terbuka. Sebaiknya UAT dijalankan sebelum data sekolah asli dimasukkan. Agen AI tidak memegang kredensial database.
 
 ## Keputusan pemilik terbaru (25 November 2026)

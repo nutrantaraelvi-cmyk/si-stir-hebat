@@ -1,3 +1,15 @@
+## Perbaikan penautan akun (Claude) - 1 Desember 2026
+
+Branch `ai/claude-roadmap-2-7`. Migration ke-55 `20261201100000_admin_account_lookup.sql` **diterapkan** ke produksi `rsvoodhdxyrrprqogwop` pada 1 Desember 2026 atas persetujuan pemilik (`supabase db push --remote`, dry-run lebih dulu hanya berisi migration ini).
+
+- Bug: `/tautan-akun` membaca `profiles` milik akun lain sebelum menyimpan, padahal RLS `profiles_read_self` hanya membuka baris sendiri (juga untuk admin). Di database nyata setiap penautan berhenti dengan "ID akun harus berperan sebagai ...". Tes browser lolos karena mock `/profiles` mengembalikan profil untuk filter `id` apa pun.
+- RPC baru `find_school_account(lookup_email)` (SECURITY DEFINER, `search_path=''`, admin saja lewat `require_administrator`): satu akun berdasarkan email terverifikasi yang persis sama (tanpa pencarian sebagian), mengembalikan ID, nama, email, peran. RLS `profiles` tidak diubah.
+- `AccountRelationships.tsx`: kolom "ID akun" (UUID) diganti "Email akun"; pembacaan `profiles` orang lain dihapus; kecocokan peran diputuskan server oleh `set_account_relationship` (23514) dengan pesan yang lebih jelas. Dialog konfirmasi menampilkan data registri, nama, email, dan peran akun, plus peringatan bila peran tidak cocok.
+- `SchoolAccounts.tsx`: setelah aktivasi guru/murid/wali muncul tombol "Tautkan ke data guru/murid/anak" yang membuka `/tautan-akun` dengan jenis dan email terisi (lewat state router, bukan URL). Kepala sekolah tidak mendapat tombol.
+- Tes: PGlite baru (admin tetap hanya membaca profil sendiri; pencarian email persis/terverifikasi; kepsek/guru/anon ditolak; tautan guru, murid, wali berhasil dan akun tertaut membaca registrinya). Mock `/profiles` di `app.spec.ts` kini mengikuti RLS; dua tes penautan ditulis ulang (memastikan tidak ada pembacaan profil lain) dan tes serah terima di `school-accounts.spec.ts`.
+- Verifikasi (Node 26): `check-migrations` 55 berkas OK, lint, typecheck, `npm test` **199/199**, `build:isolated` OK. Browser: `app.spec.ts` + `school-accounts.spec.ts` **272/272**, `audit-responsive` untuk `/tautan-akun` dan `/akun` admin 4/4. Suite browser penuh tidak dijalankan. Belum diuji dengan akun nyata.
+- Verifikasi produksi (read-only): `migration list` Local = Remote 55; `find_school_account` SECURITY DEFINER, `search_path=""`, `anon` tanpa EXECUTE, `authenticated` EXECUTE, berketerangan. Security Advisor: WARN 0029 naik dari 20 ke 21 karena fungsi ini (disengaja, admin diperiksa di dalam fungsi).
+
 ## Perapian dan dokumentasi database (Claude) - 1 Desember 2026
 
 Branch `ai/claude-roadmap-2-7`. Migration ke-54, belum diterapkan ke produksi.

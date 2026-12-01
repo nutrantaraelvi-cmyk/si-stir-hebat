@@ -76,6 +76,25 @@ test('administrator bell lists a new registrant and opens the two-step verificat
   ])
   await expect(page.getByRole('button', { name: 'Notifikasi pendaftar: tidak ada akun menunggu' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  // Serah terima ke penautan: jenis dan email terisi, tanpa UUID di URL.
+  await page.getByRole('link', { name: 'Tautkan ke data anak' }).click()
+  await expect(page).toHaveURL(/\/tautan-akun$/)
+  await expect(page.getByLabel('Jenis tautan')).toHaveValue('parent')
+  await expect(page.getByLabel('Email akun')).toHaveValue('wali-baru@example.test')
+})
+
+test('activating a principal offers no registry link', async ({ page }) => {
+  await setup(page)
+  await page.goto(`/akun-sekolah?akun=${applicantId}`)
+  const review = page.getByRole('region', { name: 'Verifikasi Data Contoh Wali' })
+  await review.getByLabel('Peran yang dicocokkan').selectOption('principal')
+  for (const box of await review.getByRole('checkbox').all()) await box.check()
+  await review.getByRole('button', { name: 'Identitas cocok, lanjut ke langkah 2' }).click()
+  await review.getByRole('checkbox', { name: /Saya yakin mengaktifkan akun ini sebagai Kepala Sekolah/ }).check()
+  await review.getByRole('button', { name: 'Aktifkan akun' }).click()
+  await expect(page.getByText(/aktif sebagai Kepala Sekolah/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /Tautkan ke data/ })).toHaveCount(0)
 })
 
 test('non-administrators do not see the registrant bell', async ({ page }) => {

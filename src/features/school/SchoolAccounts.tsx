@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { supabase } from '../../lib/supabase'
-import { aktifkanAkun, batalkanVerifikasi, daftarAkunMenunggu, roleLabels, verifikasiIdentitas, type AssignableRole, type PendingAccount } from './accounts-api'
+import { aktifkanAkun, batalkanVerifikasi, daftarAkunMenunggu, roleLabels, verifikasiIdentitas, type AssignableRole, type LinkPrefill, type PendingAccount } from './accounts-api'
 import '../../styles/features/school/SchoolAccounts.css'
 
 const roleOptions = Object.entries(roleLabels) as [AssignableRole, string][]
@@ -13,6 +13,7 @@ const identityChecks: Record<AssignableRole, string[]> = {
   teacher: ['Nama sama dengan data guru di sekolah.', 'Pemilik akun benar guru tersebut (dikonfirmasi langsung).'],
   principal: ['Nama sama dengan data kepala sekolah.', 'Pemilik akun benar kepala sekolah (dikonfirmasi langsung).'],
 }
+const linkTargets: Partial<Record<AssignableRole, string>> = { teacher: 'Tautkan ke data guru', student: 'Tautkan ke data murid', parent: 'Tautkan ke data anak' }
 const dateLabel = (value: string) => new Date(value).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' })
 
 function AccountReview({ account, busy, onVerify, onReset, onActivate, onClose }: {
@@ -64,6 +65,7 @@ export function SchoolAccounts() {
   const [message, setMessage] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState('')
+  const [activated, setActivated] = useState<LinkPrefill | null>(null)
   const selectedId = searchParams.get('akun')
   const selected = accounts.find(account => account.profile_id === selectedId) ?? null
   const visibleAccounts = accounts.filter(account => `${account.full_name} ${account.email}`.toLocaleLowerCase('id-ID').includes(query.trim().toLocaleLowerCase('id-ID')))
@@ -91,14 +93,16 @@ export function SchoolAccounts() {
     return () => { active = false }
   }, [attempt])
 
-  async function run(action: () => Promise<void>, success: string, failure: string, close = false) {
+  async function run(action: () => Promise<void>, success: string, failure: string, close = false, next: LinkPrefill | null = null) {
     if (busy) return
     setBusy(true)
     setError('')
     setMessage('')
+    setActivated(null)
     try {
       await action()
       setMessage(success)
+      setActivated(next)
       if (close) select(null)
       setAttempt(value => value + 1)
     } catch {
@@ -114,6 +118,7 @@ export function SchoolAccounts() {
     <p className="status">Langkah 1: cocokkan identitas pendaftar dengan data sekolah. Langkah 2: aktifkan akun dengan peran yang sudah dicocokkan. Akun tidak dapat memakai layanan sebelum kedua langkah selesai.</p>
     <div className="actions"><label htmlFor="account-search">Cari nama atau email</label><input id="account-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nama atau email" /><button type="button" className="refresh-button" disabled={loading || busy} onClick={() => setAttempt(value => value + 1)}>Muat ulang daftar</button></div>
     {message && <p className="status" role="status">{message}</p>}
+    {activated && <p className="actions account-link-next">Langkah berikutnya: tautkan akun ini ke data sekolah agar layanannya terbuka. <Link className="button" to="/tautan-akun" state={activated}>{linkTargets[activated.kind]}</Link></p>}
     {error && <ErrorNotice onRetry={() => setAttempt(value => value + 1)}>{error}</ErrorNotice>}
     {loading && !accounts.length ? <LoadingState/> : !accounts.length ? (!error && <EmptyState>Belum ada akun terverifikasi yang menunggu penetapan peran. Jika akun belum muncul, minta pemiliknya membuka email verifikasi, lalu muat ulang daftar.</EmptyState>) : !visibleAccounts.length ? <EmptyState>Tidak ada akun yang cocok. Periksa kata pencarian atau hapus pencarian.</EmptyState> : <>
       <p className="help">Peran Administrator tidak dapat diberikan dari halaman ini.</p>
@@ -132,6 +137,6 @@ export function SchoolAccounts() {
       onClose={() => select(null)}
       onVerify={role => void run(() => verifikasiIdentitas(client, selected.profile_id, role), `Langkah 1 selesai: identitas ${selected.email} cocok sebagai ${roleLabels[role]}. Lanjutkan ke langkah 2.`, 'Verifikasi identitas belum tersimpan. Akun mungkin sudah ditangani admin lain; muat ulang daftar.')}
       onReset={() => void run(() => batalkanVerifikasi(client, selected.profile_id), `Verifikasi ${selected.email} dibatalkan. Ulangi langkah 1.`, 'Verifikasi belum dapat dibatalkan. Silakan coba lagi.')}
-      onActivate={role => void run(() => aktifkanAkun(client, selected.profile_id, role), `Akun ${selected.email} aktif sebagai ${roleLabels[role]}. Pemilik akun mendapat notifikasi.`, 'Akun belum dapat diaktifkan. Akun mungkin sudah ditangani admin lain; muat ulang daftar.', true)} />}
+      onActivate={role => void run(() => aktifkanAkun(client, selected.profile_id, role), `Akun ${selected.email} aktif sebagai ${roleLabels[role]}. Pemilik akun mendapat notifikasi.`, 'Akun belum dapat diaktifkan. Akun mungkin sudah ditangani admin lain; muat ulang daftar.', true, role === 'principal' ? null : { email: selected.email, kind: role })} />}
   </section>
 }

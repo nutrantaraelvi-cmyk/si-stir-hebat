@@ -26,7 +26,7 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 | Kebijakan retensi | B/U | B | — | — | — |
 | Permintaan penghapusan | B/T, catat pelaksanaan sesudah disetujui | B/A dengan catatan | — | — | — |
 
-`list_pending_school_accounts` mengembalikan maksimal 200 akun pending dengan email terverifikasi. `assign_school_role` hanya mengizinkan tujuan kepala sekolah, guru, siswa, atau wali. Perubahan profil dan pencatatan `profile_role_changes` terjadi dalam satu transaksi. Verifikasi hubungan dengan siswa/guru memakai `set_account_relationship` sesudah aktivasi. [Aktivasi](../supabase/migrations/20261122000200_admin_role_assignment.sql) · [Penautan](../supabase/migrations/20261111074620_account_relationships.sql) · [Konfigurasi sekolah](../supabase/migrations/20261121090000_school_configuration.sql)
+`list_pending_school_accounts` mengembalikan maksimal 200 akun pending dengan email terverifikasi. `assign_school_role` hanya mengizinkan tujuan kepala sekolah, guru, siswa, atau wali. Perubahan profil dan pencatatan `profile_role_changes` terjadi dalam satu transaksi. Verifikasi hubungan dengan siswa/guru memakai `set_account_relationship` sesudah aktivasi. Admin mencari akun yang akan ditautkan lewat `find_school_account(email)` (admin saja, email terverifikasi yang persis sama); RLS `profiles` tetap hanya membuka profil sendiri. [Aktivasi](../supabase/migrations/20261122000200_admin_role_assignment.sql) · [Penautan](../supabase/migrations/20261111074620_account_relationships.sql) · [Konfigurasi sekolah](../supabase/migrations/20261121090000_school_configuration.sql)
 
 ## Pembelajaran, keluarga dan evaluasi
 

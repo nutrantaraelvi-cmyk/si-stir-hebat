@@ -8,6 +8,7 @@ Diperbarui: 1 Desember 2026 (Asia/Jakarta). Branch `ai/claude-roadmap-2-7`.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
+| Perbaikan penautan akun (1 Desember) | Migration 55 berkas OK, lint, typecheck, **199/199** tes unit/database, build terisolasi OK. Browser `app.spec.ts` + `school-accounts.spec.ts` **272/272**; suite penuh belum diulang |
 | Pengajuan perubahan data murid (29 November) | Migration 53 berkas OK, lint, typecheck, **197/197** tes unit/database, build terisolasi EXIT 0 (langkah dijalankan satu per satu). Suite browser penuh **502/502 lulus** (16,9 menit, desktop + ponsel) |
 | Halaman profil per peran (29 November) | Lint, typecheck, **193/193** tes unit/database, build terisolasi EXIT 0 (langkah `npm run check` dijalankan satu per satu karena `check` berantai kehabisan memori di mesin ini). Suite browser penuh **487/492**: 4 kegagalan `audit-session` karena mock ketat belum menjawab `teachers` (diperbaiki, berkas diulang 26/26 bersama `school-documents`), 1 `school-documents` wali ponsel flaky (lulus saat diulang) |
 | `npm run check` | EXIT 0 (26 November, setelah persona ruang peran): lint, typecheck, **183/183** tes unit/database, build terisolasi |
@@ -23,10 +24,10 @@ Mesin ini memakai Node 26. `engines` dan CI memakai Node 24 (`.nvmrc`). Tes brow
 
 Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
-- Lokal: **54 migration**, 57 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **80/80**, `npm test` **198/198** (1 Desember).
-- **Produksi (`rsvoodhdxyrrprqogwop`)**, diperiksa read-only lewat MCP 1 Desember: 53 migration sampai `20261129130000` sudah diterapkan, Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
-- **Belum diterapkan:** ke-54 `20261201090000_schema_documentation_and_tidy` (COMMENT untuk 57 tabel, 485 kolom, dan 20 RPC; trigger `zz_touch_updated_at`; penggabungan 2 kebijakan permissive ganda tanpa mengubah akses). Perlu `supabase db push` oleh pemilik.
-- Advisor 1 Desember. Security: 20 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance: 2 WARN 0006 (ditutup oleh migration ke-54) dan 121 INFO unused index (wajar, produksi belum berisi data).
+- Lokal: **55 migration**, 57 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **81/81**, `npm test` **199/199** (1 Desember).
+- **Produksi (`rsvoodhdxyrrprqogwop`)**, 1 Desember: **55 migration** sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
+- Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
+- Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).
 - Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045`. Bukan target. Belum diputuskan apakah datanya dipindahkan atau project-nya diarsipkan. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan bila data lama dipindahkan.
 
 ## Gate sebelum produksi (urut)
@@ -57,6 +58,8 @@ Sudah ada (lokal, tes API tiruan): autentikasi/profil, dashboard per peran, peng
 Ditambahkan 29 November (lokal, belum diterapkan ke produksi): jumlah notifikasi belum dibaca, notifikasi asesmen terbit, notifikasi 7 Kebiasaan (isi wali -> guru, validasi guru -> murid/wali), lampiran materi/tugas dan laporan wali (migration ke-49 s.d. ke-51 perlu `supabase db push` oleh pemilik), dan token CSS tunggal `src/styles/tokens.css`.
 
 Ditambahkan 29 November (migration `20261129120000_student_data_change_requests.sql` sudah diterapkan ke produksi 29 November): **pengajuan perubahan data oleh murid** di `/perubahan-data`; admin meninjau, persetujuan nama langsung memperbarui registri.
+
+Diperbaiki 1 Desember (migration ke-55 `20261201100000_admin_account_lookup.sql`, **sudah diterapkan** ke produksi 1 Desember): **penautan akun** di `/tautan-akun` sebelumnya selalu gagal di database nyata karena membaca profil akun lain yang ditolak RLS. Kini admin mencari akun lewat email (`find_school_account`), dan halaman Akun sekolah menawarkan tombol penautan setelah aktivasi. Aplikasi live masih perlu deploy ulang dengan kredensial project baru sebelum perbaikan ini terpakai.
 
 Ditambahkan 29 November (tanpa migration): **halaman profil per peran** di `/akun` (identitas guru + penugasan, kartu murid + kelas, ananda terverifikasi + ringkasan kehadiran, ringkasan sekolah untuk admin/kepsek).
 

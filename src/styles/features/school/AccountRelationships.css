@@ -4,3 +4,6 @@
 .account-relationships .announcement-editor { max-width: 760px; }
 .account-relationships .announcement-editor fieldset { gap: 8px; }
 .account-relationships .confirm-panel { max-width: 760px; border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
+.account-relationships .relationship-summary { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 12px; }
+.account-relationships .relationship-summary dt { font-weight: 600; color: var(--ink-soft); }
+.account-relationships .relationship-summary dd { margin: 0; overflow-wrap: anywhere; }

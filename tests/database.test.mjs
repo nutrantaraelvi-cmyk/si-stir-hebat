@@ -234,6 +234,68 @@ test('migrations and database permissions', async t => {
     await db.exec('reset role')
     await db.query('delete from public.students where id = $1', [student.id])
   })
+  await t.test('administrator finds accounts by email and links teacher, student, and parent without reading other profiles', async () => {
+    const accounts = {
+      teacher: ['10000000-0000-4000-8000-ffff00000001', 'guru.contoh@example.test'],
+      student: ['10000000-0000-4000-8000-ffff00000002', 'murid.contoh@example.test'],
+      parent: ['10000000-0000-4000-8000-ffff00000003', 'wali.contoh@example.test'],
+    }
+    await db.exec('reset role')
+    for (const [role, [id, email]] of Object.entries(accounts)) {
+      await db.query('insert into auth.users (id,email,email_confirmed_at,raw_user_meta_data) values ($1,$2,now(),$3)', [id, email, { full_name: `Data Contoh ${role}` }])
+      await db.query('update public.profiles set role=$1 where id=$2', [role, id])
+    }
+    const unconfirmed = '10000000-0000-4000-8000-ffff00000004'
+    await db.query("insert into auth.users (id,email) values ($1,'belum.verifikasi@example.test')", [unconfirmed])
+    const find = email => db.query('select profile_id,full_name,email,role from public.find_school_account($1)', [email])
+    const link = (kind, registry, profile, active = true) => db.query('select public.set_account_relationship($1,$2,$3,$4,$5) as changed', [kind, registry, profile, active, 'Verifikasi data contoh tatap muka'])
+
+    await as('administrator')
+    // RLS profiles tetap membatasi admin pada baris sendiri; pencarian lewat RPC.
+    assert.deepEqual((await db.query('select id from public.profiles')).rows, [{ id: ids.administrator }])
+    assert.equal((await db.query('select role from public.profiles where id=$1', [accounts.teacher[0]])).rows.length, 0)
+    assert.deepEqual((await find('  GURU.Contoh@Example.test ')).rows, [{ profile_id: accounts.teacher[0], full_name: 'Data Contoh teacher', email: 'guru.contoh@example.test', role: 'teacher' }])
+    await assert.rejects(find('guru.contoh'), { code: '22023' })
+    assert.equal((await find('guru@example.test')).rows.length, 0, 'tidak ada pencarian sebagian')
+    assert.equal((await find('belum.verifikasi@example.test')).rows.length, 0, 'email belum terverifikasi tidak muncul')
+
+    const { rows: [teacher] } = await db.query("insert into public.teachers (code,name) values ('LINK_GURU','Data Contoh Guru') returning id")
+    const { rows: [student] } = await db.query("insert into public.students (code,name) values ('LINK_MURID','Data Contoh Murid') returning id")
+    const profileOf = async email => (await find(email)).rows[0].profile_id
+    await assert.rejects(link('teacher', teacher.id, await profileOf('murid.contoh@example.test')), { code: '23514' })
+    assert.equal((await link('teacher', teacher.id, await profileOf('guru.contoh@example.test'))).rows[0].changed, true)
+    assert.equal((await link('student', student.id, await profileOf('murid.contoh@example.test'))).rows[0].changed, true)
+    assert.equal((await link('parent', student.id, await profileOf('wali.contoh@example.test'))).rows[0].changed, true)
+
+    await as('principal')
+    await assert.rejects(find('guru.contoh@example.test'), permissionDenied)
+    await as('teacher')
+    await assert.rejects(find('guru.contoh@example.test'), permissionDenied)
+    await as('anon')
+    await assert.rejects(find('guru.contoh@example.test'), permissionDenied)
+
+    // Akun yang ditautkan sekarang dapat membaca registri miliknya.
+    await db.exec('reset role')
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [accounts.teacher[0]])
+    await db.exec('set role authenticated')
+    assert.deepEqual((await db.query('select code from public.teachers')).rows, [{ code: 'LINK_GURU' }])
+    await db.exec('reset role')
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [accounts.student[0]])
+    await db.exec('set role authenticated')
+    assert.deepEqual((await db.query('select code from public.students')).rows, [{ code: 'LINK_MURID' }])
+
+    await as('administrator')
+    await link('parent', student.id, accounts.parent[0], false)
+    await link('student', student.id, accounts.student[0], false)
+    await link('teacher', teacher.id, accounts.teacher[0], false)
+    await db.exec('reset role')
+    await db.query('delete from public.account_relationship_events where registry_id = any($1)', [[teacher.id, student.id]])
+    await db.query('delete from public.teachers where id=$1', [teacher.id])
+    await db.query('delete from public.students where id=$1', [student.id])
+    const created = [...Object.values(accounts).map(([id]) => id), unconfirmed]
+    await db.query('delete from public.notifications where reference_id = any($1)', [created])
+    await db.query('delete from auth.users where id = any($1)', [created])
+  })
   await t.test('administrator creates a draft, published item, and archive', async () => {
     await as('administrator')
     for (const status of ['draft', 'published', 'archived']) {

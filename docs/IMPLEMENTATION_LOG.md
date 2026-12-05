@@ -1,3 +1,14 @@
+## Pipeline CI/CD tahap 1–5 (Claude) - 5 Desember 2026
+
+- Rancangan di [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md), cara pakai dan penyiapan pemilik di [CI_RUNBOOK.md](CI_RUNBOOK.md).
+- `verify.yml` diganti `ci.yml`: job `static`, `unit`, `db`, `build`, `e2e` (desktop/ponsel) berjalan paralel dengan path filter untuk perubahan dokumen saja. Gerbang `verify` mempertahankan nama status untuk branch protection. Preview kini diikuti smoke. Variabel fixture dipindah ke job CI agar tidak ikut terbaca `vercel build`.
+- Job `db` baru: Supabase lokal (Postgres, Auth, Storage asli), `supabase db lint`, dan `supabase/tests/*.sql`. Sebelumnya migration hanya diuji di PGlite.
+- `security.yml` (gitleaks, dependency review, CodeQL, `npm audit` sebagai peringatan), `dependabot.yml`, dan `CODEOWNERS`. Semua action dipin ke SHA commit versi terbaru.
+- `release.yml` manual di balik environment `production`. Urutannya: gerbang SHA + `verify`, `db push --dry-run`, migration hanya bila dicentang, deploy `--skip-domain`, smoke, promote, smoke domain, rollback frontend otomatis, lalu GitHub Release.
+- `drift.yml` (harian, isi diff tidak dipublikasikan karena repo publik) dan `smoke.yml` (per jam). Keduanya membuka dan menutup issue otomatis.
+- `check-ci.mjs` ditulis ulang: aturan umum untuk semua workflow (pin SHA, permissions, larangan `pull_request_target`, secret hosted wajib di balik environment) dan aturan khusus `ci.yml` yang diturunkan dari skrip `check` di `package.json`. Ada tes baru `tests/check-ci.test.mjs`. `smoke-production.mjs` mengirim header `x-vercel-protection-bypass` bila `VERCEL_AUTOMATION_BYPASS_SECRET` disetel, hanya ke aplikasi dan tidak ke Supabase (ada tesnya).
+- Verifikasi: `npm run check` lulus pada Node 26 dengan 210/210 tes. Workflow belum pernah berjalan di GitHub. Validasi YAML dengan actionlint tidak dilakukan.
+
 ## Audit agen Codex dan sinkronisasi checkout utama (Claude) - 5 Desember 2026
 
 - Automation Codex **Pengembangan SI STIR HEBAT · Tiga Agen** berstatus `ACTIVE` dengan jadwal per jam sejak 3 Desember. Saat audit (sekitar 16.50 WIB) satu putaran sedang berjalan di worktree `codex/si-stir-rekap-terpadu`. Lima worktree Codex di `~/.codex/worktrees/` (branch `codex/si-stir-*`, basis `530f948`) masih berisi perubahan yang belum di-commit pada `AttendanceReport.tsx`, `AccountRelationships.tsx`, dan `tests/browser/app.spec.ts`. Tidak ada yang beririsan dengan berkas 2FA atau notifikasi.

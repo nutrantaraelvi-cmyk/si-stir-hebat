@@ -1,0 +1,262 @@
+# CI utama. Satu-satunya status wajib untuk branch protection adalah job gerbang `verify`.
+# Rancangan dan alasan: docs/ARSITEKTUR_CICD.md. Aturan statis file ini: scripts/check-ci.mjs.
+name: CI
+on:
+  # Push ke semua branch, termasuk branch PR dan Dependabot, sehingga status `verify`
+  # menempel pada SHA yang sama dengan PR. pull_request tidak dipakai agar tidak dobel.
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ github.ref == 'refs/heads/main' || steps.filter.outputs.code == 'true' }}
+      db: ${{ github.ref == 'refs/heads/main' || steps.filter.outputs.db == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!**/*.md'
+            db:
+              - 'supabase/**'
+
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Konfigurasi sintetis; job deploy sengaja tidak memakainya.
+      CI_FIXTURE: '1'
+      VITE_SUPABASE_URL: https://school-ci.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_abcdefghijklmnopqrstuv_12345678
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/guard-env.mjs
+      - run: node scripts/check-migrations.mjs
+      - run: node scripts/check-ci.mjs
+      - run: npm run lint
+      - run: npm run typecheck
+
+  unit:
+    needs: [changes, static]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Konfigurasi sintetis; job deploy sengaja tidak memakainya.
+      CI_FIXTURE: '1'
+      VITE_SUPABASE_URL: https://school-ci.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_abcdefghijklmnopqrstuv_12345678
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # Unit, smoke dengan server sintetis, dan replay migration di PGlite.
+      - run: npm test
+
+  db:
+    needs: [changes, static]
+    if: needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Konfigurasi sintetis; job deploy sengaja tidak memakainya.
+      CI_FIXTURE: '1'
+      VITE_SUPABASE_URL: https://school-ci.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_abcdefghijklmnopqrstuv_12345678
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # Postgres + Auth + Storage asli dari Supabase lokal; semua migration diterapkan saat start.
+      - name: Jalankan Supabase lokal
+        run: npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+      - name: Lint fungsi database
+        run: npx supabase db lint --schema public --level error --fail-on error
+      - name: Tes SQL (supabase/tests)
+        run: |
+          shopt -s nullglob
+          for file in supabase/tests/*.sql; do
+            echo "::group::$file"
+            npx supabase db query -f "$file"
+            echo "::endgroup::"
+          done
+      - name: Hentikan Supabase lokal
+        if: always()
+        run: npx supabase stop --no-backup
+
+  build:
+    needs: [changes, static]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Konfigurasi sintetis; job deploy sengaja tidak memakainya.
+      CI_FIXTURE: '1'
+      VITE_SUPABASE_URL: https://school-ci.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_abcdefghijklmnopqrstuv_12345678
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # Build terisolasi + audit bundel untuk akun demo.
+      - run: npm run build:isolated
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-check-${{ github.sha }}
+          path: dist-check
+          retention-days: 7
+
+  e2e:
+    needs: [changes, static]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      # Konfigurasi sintetis; job deploy sengaja tidak memakainya.
+      CI_FIXTURE: '1'
+      VITE_SUPABASE_URL: https://school-ci.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_abcdefghijklmnopqrstuv_12345678
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # Browser diambil dari cache bila ada; dependensi OS selalu dipasang.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --project=${{ matrix.project }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-${{ matrix.project }}-${{ github.sha }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Gerbang tunggal: gagal bila ada job yang gagal/dibatalkan. Job yang dilewati
+  # karena hanya dokumen yang berubah dianggap lulus.
+  verify:
+    needs: [changes, static, unit, db, build, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ringkas hasil job
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Hasil job: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) echo "::error::Ada job CI yang gagal atau dibatalkan."; exit 1 ;;
+          esac
+
+  # CD: setelah verify lulus pada push ke main, deploy ke Preview Vercel (bukan produksi).
+  # Produksi lewat .github/workflows/release.yml dengan persetujuan pemilik.
+  deploy-preview:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-preview
+      cancel-in-progress: true
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Periksa secret Vercel
+        id: secrets
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Secret VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID belum disetel; deploy Preview dilewati."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+      # VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY diambil dari env Preview proyek Vercel.
+      - name: Ambil konfigurasi Preview
+        if: steps.secrets.outputs.ready == 'true'
+        run: npx --yes vercel@65.14.0 pull --yes --environment=preview --token="$VERCEL_TOKEN"
+      - name: Build
+        if: steps.secrets.outputs.ready == 'true'
+        run: npx --yes vercel@65.14.0 build --token="$VERCEL_TOKEN"
+      - name: Deploy Preview
+        id: deploy
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          url=$(npx --yes vercel@65.14.0 deploy --prebuilt --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+      # Deployment Preview dilindungi Vercel Authentication; smoke butuh secret bypass otomasi.
+      - name: Smoke Preview
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            echo "::notice::VERCEL_AUTOMATION_BYPASS_SECRET belum disetel; smoke Preview dilewati."
+            exit 0
+          fi
+          node --env-file-if-exists=.vercel/.env.preview.local scripts/smoke-production.mjs "${{ steps.deploy.outputs.url }}"

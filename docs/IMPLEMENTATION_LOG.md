@@ -1,3 +1,10 @@
+## Pembacaan peran Materi dan Tugas Kelas (Codex) - 6 Desember 2026
+
+- `ClassMaterials` memakai `useOwnRole` di `/materi` dan `/tugas`. Memindah halaman memakai hasil pembacaan peran yang sama. Tombol **Coba lagi** memuat ulang peran dan data, mengikuti perilaku muat ulang setelah penyimpanan.
+- Pemeriksaan peran di UI tetap memakai `canReadLearningData` dan `isTeacher`. Kontrak Data API dan kebijakan RLS tetap berlaku.
+- Skenario Playwright mencakup pemulihan galat profil, perpindahan halaman tanpa pembacaan ulang peran, keadaan kosong bagi administrator/kepala sekolah/wali, dan penolakan akun pending pada kedua URL.
+- `npm run check` lulus pada Node 24.22.3 setelah membatasi paralelisme proses. Tes Playwright terpilih lulus pada desktop dan ponsel dengan API tiruan, Chromium headless, dan server Vite lokal yang dikelola terpisah untuk mengatasi kendala runner Windows. Tes regresi perpindahan halaman gagal pada versi awal dengan satu permintaan peran tambahan. Angka verifikasi ada di [status proyek](PROJECT_STATUS.md).
+
 ## Pipeline CI/CD tahap 1–5 (Claude) - 5 Desember 2026
 
 - Rancangan di [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md), cara pakai dan penyiapan pemilik di [CI_RUNBOOK.md](CI_RUNBOOK.md).

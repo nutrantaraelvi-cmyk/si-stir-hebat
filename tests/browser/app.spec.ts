@@ -1869,6 +1869,74 @@ for (const role of ['student','parent','pending'] as const) {
   })
 }
 
+test('class materials recover from a profile error and paginate without refetching the role', async ({ page }) => {
+  await mockSchool(page, { role: 'student' })
+  let profileUnavailable = true
+  let profileReads = 0
+  let materialReads = 0
+  await page.route('**/rest/v1/profiles?*', route => {
+    if (new URL(route.request().url()).searchParams.get('select') !== 'role') return route.fallback()
+    profileReads++
+    return profileUnavailable
+      ? route.fulfill({ status: 400, json: { message: 'Profil Data Contoh gagal dimuat' } })
+      : route.fallback()
+  })
+  await page.route('**/rest/v1/class_materials?*', route => {
+    materialReads++
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset'))
+    const length = offset === 0 ? 21 : 1
+    const materials = Array.from({ length }, (_, index) => ({
+      id: `material-example-${offset + index + 1}`,
+      title: `Data Contoh Materi ${offset + index + 1}`,
+      class_name: 'Data Contoh Kelas', subject_name: 'Data Contoh Pelajaran',
+      body: 'Isi materi contoh', status: 'published', revision: 1, due_on: null,
+    }))
+    return route.fulfill({ json: materials })
+  })
+
+  await page.goto('/materi')
+  await expect(page.getByText('Materi Kelas gagal dimuat.')).toBeVisible()
+  expect(materialReads).toBe(0)
+
+  profileUnavailable = false
+  await page.getByRole('button', { name: 'Coba lagi' }).click()
+  await expect(page.getByRole('heading', { name: 'Data Contoh Materi 1', exact: true })).toBeVisible()
+  const readsBeforePagination = profileReads
+
+  await page.getByRole('button', { name: 'Berikutnya' }).click()
+  await expect(page.getByRole('heading', { name: 'Data Contoh Materi 21', exact: true })).toBeVisible()
+  expect(materialReads).toBe(2)
+  expect(profileReads).toBe(readsBeforePagination)
+})
+
+test('pending profile cannot read class materials or tasks through direct URLs', async ({ page }) => {
+  await mockSchool(page, { role: 'pending' })
+  let materialReads = 0
+  await page.route('**/rest/v1/class_materials?*', route => {
+    materialReads++
+    return route.fulfill({ json: [] })
+  })
+
+  for (const kind of ['materi', 'tugas']) {
+    await page.goto(`/${kind}`)
+    await expect(page.getByText(`Akun ini belum memiliki akses ke ${kind} kelas.`)).toBeVisible()
+  }
+  expect(materialReads).toBe(0)
+})
+
+for (const role of ['administrator', 'principal', 'parent']) {
+  test(`${role} can read class materials and tasks without authoring controls`, async ({ page }) => {
+    await mockSchool(page, { role })
+    await page.route('**/rest/v1/class_materials?*', route => route.fulfill({ json: [] }))
+
+    for (const kind of ['materi', 'tugas']) {
+      await page.goto(`/${kind}`)
+      await expect(page.getByText(`Belum ada ${kind} yang dapat ditampilkan.`)).toBeVisible()
+      await expect(page.getByRole('button', { name: `Buat ${kind}` })).toHaveCount(0)
+    }
+  })
+}
+
 test('student reads published material without authoring controls', async ({ page }) => {
   await mockSchool(page, { role: 'student' })
   await page.route('**/rest/v1/class_materials?*', route => {

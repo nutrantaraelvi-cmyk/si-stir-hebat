@@ -7,7 +7,10 @@
 - `release.yml` manual di balik environment `production`. Urutannya: gerbang SHA + `verify`, `db push --dry-run`, migration hanya bila dicentang, deploy `--skip-domain`, smoke, promote, smoke domain, rollback frontend otomatis, lalu GitHub Release.
 - `drift.yml` (harian, isi diff tidak dipublikasikan karena repo publik) dan `smoke.yml` (per jam). Keduanya membuka dan menutup issue otomatis.
 - `check-ci.mjs` ditulis ulang: aturan umum untuk semua workflow (pin SHA, permissions, larangan `pull_request_target`, secret hosted wajib di balik environment) dan aturan khusus `ci.yml` yang diturunkan dari skrip `check` di `package.json`. Ada tes baru `tests/check-ci.test.mjs`. `smoke-production.mjs` mengirim header `x-vercel-protection-bypass` bila `VERCEL_AUTOMATION_BYPASS_SECRET` disetel, hanya ke aplikasi dan tidak ke Supabase (ada tesnya).
-- Verifikasi: `npm run check` lulus pada Node 26 dengan 210/210 tes. Workflow belum pernah berjalan di GitHub. Validasi YAML dengan actionlint tidak dilakukan.
+- Verifikasi: `npm run check` lulus pada Node 26 dengan 210/210 tes. Di GitHub, run pertama memunculkan dua masalah yang langsung diperbaiki:
+  - gitleaks menandai kunci publishable palsu. Solusinya `.gitleaks.toml` yang mengecualikan hanya nilai fixture persis; aturan bawaan tetap aktif.
+  - `supabase db query -f` gagal menjalankan `profiles.sql`, padahal file itu lulus di replay PGlite. Diganti `psql -v ON_ERROR_STOP=1` di container database.
+  Commit `7530c51`: CI dan Security hijau semua. `release`, `drift`, `smoke`, dan Preview menunggu penyiapan pemilik. Validasi YAML dengan actionlint tidak dilakukan.
 
 ## Audit agen Codex dan sinkronisasi checkout utama (Claude) - 5 Desember 2026
 

@@ -129,11 +129,11 @@ Branch protection `main`: wajib PR, status `verify` (dan `security`) wajib lulus
 | --- | --- | --- | --- |
 | 1 | `check-ci.mjs` (aturan umum + khusus `ci.yml`, dengan tes); `verify.yml` → `ci.yml` paralel + gerbang `verify`; smoke Preview | Diterapkan | Tidak |
 | 2 | `security.yml`, Dependabot, pin SHA, CODEOWNERS | Diterapkan | Branch protection, matikan CodeQL default setup bila aktif |
-| 3 | Job `db` dengan Supabase lokal + tes SQL | Diterapkan; belum pernah berjalan (mesin lokal tanpa Docker) | Tidak |
+| 3 | Job `db` dengan Supabase lokal + tes SQL | Diterapkan, lulus di GitHub (`7530c51`) | Tidak |
 | 4 | `release.yml` + environment `production` | Diterapkan | Buat environment, isi secret, tetapkan reviewer |
 | 5 | `drift.yml`, `smoke.yml` | Diterapkan | Environment `production-readonly`, repository variables |
 
-Semua workflow baru belum pernah berjalan di GitHub. Run pertama setelah push adalah verifikasinya; langkah yang paling mungkin butuh penyesuaian adalah job `db` (`db lint` bisa menemukan galat lama) dan deteksi "up to date" pada dry-run migration.
+`ci.yml` dan `security.yml` sudah hijau di GitHub (`7530c51`). `release.yml`, `drift.yml`, dan `smoke.yml` belum pernah berjalan. Langkah yang paling mungkin butuh penyesuaian saat run pertama adalah deteksi "up to date" pada dry-run migration; bila teksnya tidak cocok, rilis berhenti dengan aman.
 
 ## 8. Keputusan terbuka untuk pemilik
 

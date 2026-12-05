@@ -1,3 +1,8 @@
+## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
+
+- `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.
+- `supabase config diff` (baca-saja) tidak menunjukkan perbedaan MFA, artinya TOTP di produksi sudah aktif. Karena itu `config.toml` dengan TOTP aktif di-commit. Diff yang sama menunjukkan `site_url`, redirect, konfirmasi email, dan pooler lokal berbeda dari produksi, jadi `config.toml` repo **tidak boleh** di-`config push` utuh.
+
 ## CAPTCHA Turnstile siap pakai di login, daftar, dan lupa kata sandi (Claude) - 6 Desember 2026
 
 - `src/components/auth/Captcha.tsx` baru: widget Cloudflare Turnstile yang dimuat hanya bila `VITE_TURNSTILE_SITE_KEY` disetel. Bila kosong, komponen tidak merender apa pun dan formulir berjalan seperti sebelumnya. Token dikirim lewat `captchaToken` ke `signInWithPassword`, `signUp`, dan `resetPasswordForEmail`, lalu widget di-reset setelah setiap percobaan karena token hanya sekali pakai.

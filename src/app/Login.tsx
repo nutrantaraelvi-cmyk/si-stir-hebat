@@ -6,6 +6,7 @@ import { clearIdleLogoutReason, hasIdleLogoutReason, markActivity, recordAuthEve
 import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
+import { clearThrottle, formatWait, isRateLimitError, readThrottle, registerFailure, registerServerLimit, remainingLockMs, writeThrottle, type ThrottleState } from '../lib/login-throttle'
 
 export function Login() {
   const navigate = useNavigate()
@@ -20,9 +21,22 @@ export function Login() {
   const RoleIcon = activeRole.icon
   const [idleNotice] = useState(() => searchParams.get('sesi') === 'berakhir' || hasIdleLogoutReason())
   useEffect(() => { if (!session) clearIdleLogoutReason() }, [session])
+  const [throttle, setThrottle] = useState<ThrottleState>(readThrottle)
+  const [now, setNow] = useState(() => Date.now())
+  const lockMs = remainingLockMs(throttle, now)
+  const locked = lockMs > 0
+  useEffect(() => {
+    if (!locked) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [locked])
+  function saveThrottle(next: ThrottleState) { writeThrottle(next); setThrottle(next); setNow(Date.now()) }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    // Baca ulang agar kegagalan di tab lain ikut dihitung.
+    const current = readThrottle()
+    if (remainingLockMs(current, Date.now()) > 0) { setThrottle(current); setNow(Date.now()); return }
     const client = supabase
     if (!client) {
       setError('Konfigurasi Supabase belum tersedia. Periksa pengaturan sekolah.')
@@ -33,8 +47,15 @@ export function Login() {
     setError('')
     try {
       const { error: failure } = await client.auth.signInWithPassword({ email: email.trim(), password })
-      if (failure) setError('Tidak dapat masuk. Periksa email dan kata sandi, lalu coba lagi.')
-      else {
+      if (failure && isRateLimitError(failure)) {
+        saveThrottle(registerServerLimit(current, Date.now()))
+        setError('')
+      } else if (failure) {
+        const next = registerFailure(current, Date.now())
+        saveThrottle(next)
+        setError(next.lockedUntil ? '' : 'Tidak dapat masuk. Periksa email dan kata sandi, lalu coba lagi.')
+      } else {
+        clearThrottle()
         markActivity()
         void recordAuthEvent(client, 'login')
         navigate('/dashboard', { replace: true })
@@ -63,8 +84,10 @@ export function Login() {
     <form onSubmit={submit}>
       <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
       <label htmlFor="password">Kata sandi</label><input id="password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
-      {(error || sessionError) && <p className="error" role="alert">{error || sessionError}</p>}
-      <button className="button" type="submit" disabled={busy}>{busy ? 'Sedang masuk…' : 'Masuk'}</button>
+      {lockMs > 0
+        ? <p className="error" role="alert">Terlalu banyak percobaan masuk. Tunggu {formatWait(lockMs)} sebelum mencoba lagi, atau gunakan "Lupa kata sandi?".</p>
+        : (error || sessionError) && <p className="error" role="alert">{error || sessionError}</p>}
+      <button className="button" type="submit" disabled={busy || lockMs > 0}>{busy ? 'Sedang masuk…' : lockMs > 0 ? 'Tunggu sebentar…' : 'Masuk'}</button>
     </form><p><Link to="/lupa-kata-sandi">Lupa kata sandi?</Link></p><p className="help">Belum punya akun? <Link to={`/daftar?ruang=${activeRole.id}`}>Daftar sebagai {activeRole.label}</Link></p><Link to="/">Kembali ke beranda</Link>
     </div>
   </section>

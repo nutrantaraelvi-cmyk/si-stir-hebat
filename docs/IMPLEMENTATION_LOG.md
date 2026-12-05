@@ -1,3 +1,9 @@
+## Pembacaan peran Modul Ajar (Codex) - 6 Desember 2026
+
+- `/modul-ajar` memakai `useOwnRole`. Perpindahan halaman memakai peran yang sudah dimuat, sementara percobaan ulang dan penyegaran setelah penyimpanan memeriksa peran kembali.
+- Skenario browser mencakup pemulihan galat profil, pagination tanpa pembacaan ulang peran, daftar kosong administrator, serta penolakan URL langsung bagi murid, wali, dan akun pending.
+- `npm run check` lulus pada Node 24.22.3 dengan paralelisme proses dibatasi. Playwright Modul Ajar dan audit responsif lulus di desktop dan ponsel dengan API tiruan. Dengan server Vite baru, tes regresi gagal pada versi awal karena satu permintaan profil tambahan saat berpindah halaman. Angka verifikasi ada di [status proyek](PROJECT_STATUS.md).
+
 ## Checklist keamanan 20 poin sebelum rilis (Claude) - 6 Desember 2026
 
 - Diperiksa terhadap kode: kunci API (hanya publishable, `guard-env.mjs`), secret Git (gitleaks di CI, `.env*` diabaikan, tak ada `.env` di riwayat), RLS dan hak kolom, auth di server (RLS + RPC `SECURITY DEFINER` yang memeriksa pemanggil), hash kata sandi, batas login, kueri berparameter (supabase-js; `format()` di migrasi memakai `%I`/`%L`/`regclass`), validasi input (constraint DB + form), escape konten (tidak ada `innerHTML`/`dangerouslySetInnerHTML`), unggahan (bucket privat dengan batas ukuran/MIME + cek di klien), header keamanan dan HTTPS (`vercel.json`: CSP, HSTS, `upgrade-insecure-requests`), dependensi (`npm audit --omit=dev` 0 kerentanan; CodeQL, dependency review, npm audit di CI).

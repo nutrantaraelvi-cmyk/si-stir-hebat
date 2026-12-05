@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { hitungNotifikasiBelumDibaca, notificationsChangedEvent } from './api'
 
+const REFRESH_GAP_MS = 30_000
+
 export type UnreadState = { state: 'loading' } | { state: 'ready'; count: number } | { state: 'error' }
 
 // Penghitung belum dibaca untuk satu akun. Komponen pemakai di-key dengan
@@ -15,14 +17,25 @@ export function useUnreadNotifications(userId: string, enabled: boolean): Unread
   const owner = useRef(userId)
   owner.current = userId
 
-  const load = useCallback(() => {
+  const lastLoad = useRef(0)
+
+  // Pindah halaman, fokus jendela, dan kembali ke tab memuat ulang paling sering
+  // sekali per REFRESH_GAP_MS agar ribuan pengguna aktif tidak membanjiri database.
+  // Perubahan notifikasi di aplikasi sendiri (force) selalu memuat ulang.
+  const load = useCallback((force = false) => {
     const client = supabase
     if (!client || !enabled) return
+    const now = Date.now()
+    if (!force && now - lastLoad.current < REFRESH_GAP_MS) return
+    lastLoad.current = now
     const ticket = ++sequence.current
     const requestedFor = userId
     hitungNotifikasiBelumDibaca(client).then(
       count => { if (ticket === sequence.current && owner.current === requestedFor) setState({ state: 'ready', count }) },
-      () => { if (ticket === sequence.current && owner.current === requestedFor) setState({ state: 'error' }) },
+      () => {
+        lastLoad.current = 0 // gagal: pemicu berikutnya boleh langsung mencoba lagi
+        if (ticket === sequence.current && owner.current === requestedFor) setState({ state: 'error' })
+      },
     )
   }, [enabled, userId])
 
@@ -30,14 +43,17 @@ export function useUnreadNotifications(userId: string, enabled: boolean): Unread
 
   useEffect(() => {
     if (!enabled) return
+    const onChanged = () => load(true)
+    const onFocus = () => load()
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
-    window.addEventListener(notificationsChangedEvent, load)
-    window.addEventListener('focus', load)
+    window.addEventListener(notificationsChangedEvent, onChanged)
+    window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       sequence.current += 1 // batalkan respons yang masih di jalan
-      window.removeEventListener(notificationsChangedEvent, load)
-      window.removeEventListener('focus', load)
+      lastLoad.current = 0 // respons itu dibuang, jadi pemuatan berikutnya tidak boleh ditahan
+      window.removeEventListener(notificationsChangedEvent, onChanged)
+      window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [enabled, load])

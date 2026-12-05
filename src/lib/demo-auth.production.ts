@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import type { DemoAccount } from './demo-auth-core'
+import type { DemoAccount, DemoProfile } from './demo-auth-core'
 
 export const DEMO_ACCOUNTS: DemoAccount[] = []
 
@@ -7,21 +7,21 @@ export function isDemoModeEnabled() {
   return false
 }
 
-export function getDemoProfiles(): DemoAccount[] {
+export function getDemoProfiles(): DemoProfile[] {
   return []
 }
 
-export function getDemoProfile(userId: string): DemoAccount | null {
+export function getDemoProfile(userId: string): DemoProfile | null {
   void userId
   return null
 }
 
-export function getDemoProfileByEmail(email: string): DemoAccount | null {
+export function getDemoProfileByEmail(email: string): DemoProfile | null {
   void email
   return null
 }
 
-export function signInDemo(email: string, password: string): Session | null {
+export async function signInDemo(email: string, password: string): Promise<Session | null> {
   void email
   void password
   return null
@@ -35,13 +35,13 @@ export function clearDemoSession(): void {
   return
 }
 
-export function updateDemoProfile(userId: string, fullName: string): void {
+export async function updateDemoProfile(userId: string, fullName: string): Promise<void> {
   void userId
   void fullName
   return
 }
 
-export function updateDemoPassword(userId: string, newPassword: string): void {
+export async function updateDemoPassword(userId: string, newPassword: string): Promise<void> {
   void userId
   void newPassword
   return

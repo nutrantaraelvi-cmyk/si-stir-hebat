@@ -1,3 +1,40 @@
+## Checklist keamanan 20 poin sebelum rilis (Claude) - 6 Desember 2026
+
+- Diperiksa terhadap kode: kunci API (hanya publishable, `guard-env.mjs`), secret Git (gitleaks di CI, `.env*` diabaikan, tak ada `.env` di riwayat), RLS dan hak kolom, auth di server (RLS + RPC `SECURITY DEFINER` yang memeriksa pemanggil), hash kata sandi, batas login, kueri berparameter (supabase-js; `format()` di migrasi memakai `%I`/`%L`/`regclass`), validasi input (constraint DB + form), escape konten (tidak ada `innerHTML`/`dangerouslySetInnerHTML`), unggahan (bucket privat dengan batas ukuran/MIME + cek di klien), header keamanan dan HTTPS (`vercel.json`: CSP, HSTS, `upgrade-insecure-requests`), dependensi (`npm audit --omit=dev` 0 kerentanan; CodeQL, dependency review, npm audit di CI).
+- Diperbaiki: dua kueri `select('*')` (`lesson_schedules`, `schedule_proposals`) kini memilih kolom yang dipakai UI saja, sehingga UUID pengguna (`created_by`, `teacher_id`, `author_id`, `decided_by`) tidak lagi dikirim ke browser.
+- Belum ada, butuh keputusan pemilik: CAPTCHA pada daftar/masuk/lupa kata sandi (`[auth.captcha]` masih nonaktif; perlu akun Turnstile/hCaptcha, secret di Supabase, dan pelonggaran CSP). Cookie sesi tidak berlaku: supabase-js menyimpan token di `localStorage`, dimitigasi CSP ketat dan logout saat menganggur 30 menit.
+- Verifikasi: lint dan typecheck lulus; 22/22 tes browser jadwal lulus pada Node 26.
+
+## Penataan perubahan belum di-commit 6 Desember (Claude, koordinator) - 6 Desember 2026
+
+- Meninjau semua perubahan di checkout utama `ai/claude-roadmap-2-7` (tiga entri di bawah, ditambah dua yang belum tercatat):
+  - **Batas percobaan login** (`src/lib/login-throttle.ts`, `src/app/Login.tsx`, `tests/login-throttle.test.mjs`): sesudah 5 kali gagal, tombol Masuk dikunci 30 detik, lalu dua kali lipat sampai 15 menit. Galat 429 dari Supabase mengunci 60 detik. Status disimpan di `localStorage`, sehingga kegagalan di tab lain ikut terhitung. Ini lapisan UX di atas batas server Supabase, bukan penggantinya.
+  - **Kolom eksplisit** pada `select` di `Schedules.tsx` dan `ScheduleProposals.tsx`, menggantikan `*`. Semua kolom dicek ada dan memiliki hak SELECT untuk `authenticated` setelah replay migrasi.
+- Migrasi `20261206090000_explicit_update_with_check.sql` kini dibungkus `begin; … commit;` sesuai aturan. Isi `WITH CHECK` sudah dicocokkan dengan `USING` asalnya, jadi perilakunya tidak berubah.
+- `supabase/tests/rls_invariants.sql` kini juga dijalankan di `npm test` (`tests/schema-guards.test.mjs`) di atas replay PGlite. Stub `public.rls_auto_enable` di `scripts/lib/replay-migrations.mjs` diberi `search_path` seperti fungsi bawaan Supabase. Tes regresi: bila migrasi WITH CHECK dilepas, tes gagal dan menyebut ketiga policy.
+- **Tidak di-commit:** `supabase/config.toml` (TOTP lokal aktif). Perubahan ini masih menunggu keputusan pemilik karena berkasnya bisa sampai ke produksi lewat `supabase config push`.
+- Verifikasi pada **Node 24.22.3**: `check-migrations` dan `check-ci` lulus, lint dan typecheck lulus, `node --test --test-concurrency=1` lulus 218/218, `build:isolated` lulus. Setelah tes invarian ditambahkan, `schema-guards` dan `database` lulus 85/85. `npm test` paralel bawaan gagal karena kehabisan memori (sisa RAM mesin sekitar 1 GB dari 7,5 GB), bukan karena kode. Kegagalan "lulus bila dijalankan sendiri" pada entri di bawah berasal dari penyebab yang sama.
+- Belum diuji: Playwright untuk kunci login dan service worker (desktop dan ponsel), job CI `db` dengan Supabase asli, dan semua tindakan hosted.
+
+## Kata sandi mode demo disimpan sebagai hash (Claude) - 6 Desember 2026
+
+- Login asli sudah lewat Supabase Auth (kata sandi di-hash bcrypt di server). Satu-satunya tempat kata sandi tersimpan polos adalah mode demo (hanya DEV): `src/lib/demo-auth-core.ts` menyimpannya ke `localStorage` dan membandingkannya apa adanya.
+- Kini hanya `password_hash` (PBKDF2-SHA256, 100.000 iterasi, salt acak 16 byte per akun, lewat Web Crypto) yang ditulis ke `localStorage`. Verifikasinya memakai perbandingan waktu-konstan. `getDemoProfiles()` tidak lagi mengembalikan kata sandi maupun hash. Data lama di `localStorage` yang masih berisi kata sandi polos di-hash dan dibersihkan saat pertama dipakai. Pemulihan sesi tidak lagi memerlukan kata sandi.
+- `signInDemo`, `updateDemoProfile`, dan `updateDemoPassword` kini async (stub produksi ikut disesuaikan). Belum ada pemanggil di `src/app`.
+- Verifikasi: `tests/demo-auth.test.mjs` 7/7 lulus (2 tes baru), lint dan typecheck lulus pada Node 26. Pada `npm test` penuh, 214/218 lulus. Empat yang gagal (`database`, `schema-guards`, `school-configuration`, `security-audit`) lulus bila dijalankan sendiri, dan satu tes smoke juga gagal; semuanya tidak menyentuh berkas demo. `build:isolated` tidak dijalankan.
+## Audit dan pengerasan RLS (Claude) - 6 Desember 2026
+
+- Audit baca-saja katalog produksi `rsvoodhdxyrrprqogwop` (advisor keamanan + kueri katalog). Hasilnya: semua tabel `public` ber-RLS, tidak ada hak `anon`, tidak ada hak DELETE/TRUNCATE untuk klien, hak tulis per kolom (kolom `role`, `author_id`, `teacher_id` tidak bisa diubah klien), tidak ada policy `true`/`user_metadata`/`auth.role()`, 21 RPC `SECURITY DEFINER` semuanya ber-`search_path=''` dan memeriksa pemanggil, transisi status dijaga trigger `guard_*`, view `audit_log` ber-`security_invoker`, keempat bucket Storage privat dengan batas ukuran dan MIME.
+- Satu-satunya celah: tiga policy UPDATE (`academic_supervisions_update`, `class_materials_update`, `teaching_modules_update`) tanpa `WITH CHECK`. Bukan kebocoran karena PostgreSQL memakai ulang `USING` dan kolom pemiliknya tidak bisa diubah, tetapi kini ditulis eksplisit di migrasi `20261206090000_explicit_update_with_check.sql` (belum diterapkan ke hosted).
+- `supabase/tests/rls_invariants.sql` baru: 11 invarian keamanan dicek di job CI `db` agar migrasi berikutnya tidak bisa melonggarkannya tanpa ketahuan. Kueri yang sama dijalankan baca-saja ke produksi dan hanya menemukan tiga policy di atas.
+- Verifikasi: 93/93 tes database (replay migrasi di PGlite) lulus pada Node 26. `rls_invariants.sql` sendiri belum dijalankan di Supabase lokal karena CLI/Docker tidak ada di mesin ini; job CI `db` yang akan menjalankannya.
+
+## Cache cangkang aplikasi agar halaman terbuka seketika (Claude) - 6 Desember 2026
+
+- `public/sw.js` (cache `v2`): navigasi kini *stale-while-revalidate*. `index.html` tersimpan langsung ditampilkan, lalu diperbarui di latar belakang, sehingga rilis baru dipakai pada kunjungan berikutnya. Saat `index.html` disimpan, aset entri yang dirujuknya (JS/CSS) ikut di-precache. Font Google (`fonts.googleapis.com`, `fonts.gstatic.com`) di-cache *cache-first* di `si-stir-fonts-v1`. Respons Supabase dan data pribadi tetap tidak pernah di-cache.
+- `src/register-sw.ts`: bila cangkang lama merujuk chunk yang sudah hilang setelah deploy (`vite:preloadError`), halaman dimuat ulang sekali. Ada penjaga 10 detik agar tidak terjadi loop.
+- Verifikasi: `npm run check` lulus pada Node 26. Uji service worker di browser (luring dan rilis baru) belum dijalankan.
+
 ## Pipeline CI/CD tahap 1–5 (Claude) - 5 Desember 2026
 
 - Rancangan di [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md), cara pakai dan penyiapan pemilik di [CI_RUNBOOK.md](CI_RUNBOOK.md).

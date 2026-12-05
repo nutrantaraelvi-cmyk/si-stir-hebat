@@ -1,3 +1,10 @@
+## CAPTCHA Turnstile siap pakai di login, daftar, dan lupa kata sandi (Claude) - 6 Desember 2026
+
+- `src/components/auth/Captcha.tsx` baru: widget Cloudflare Turnstile yang dimuat hanya bila `VITE_TURNSTILE_SITE_KEY` disetel. Bila kosong, komponen tidak merender apa pun dan formulir berjalan seperti sebelumnya. Token dikirim lewat `captchaToken` ke `signInWithPassword`, `signUp`, dan `resetPasswordForEmail`, lalu widget di-reset setelah setiap percobaan karena token hanya sekali pakai.
+- CSP `vercel.json`: `script-src` dan `frame-src` kini mengizinkan `https://challenges.cloudflare.com` (satu-satunya skrip luar). `tests/security-headers.test.mjs` mengunci nilai persisnya.
+- Langkah pemilik (akun Cloudflare, site key di Vercel, secret di Supabase, urutannya) ada di [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md). CAPTCHA di Supabase **belum** diaktifkan.
+- Verifikasi pada Node 26: lint dan typecheck lulus, tes header 3/3 lulus. Tes browser login/daftar/pemulihan 34/34 lulus dengan CAPTCHA nonaktif. Jalur aktif diuji sekali di luar suite: Vite dengan site key uji dan skrip Turnstile tiruan. Ketiga endpoint (`/token`, `/recover`, `/signup`) menerima `captcha_token`, dan widget di-reset 3 kali. Belum diuji dengan Turnstile dan Supabase asli.
+
 ## Checklist keamanan 20 poin sebelum rilis (Claude) - 6 Desember 2026
 
 - Diperiksa terhadap kode: kunci API (hanya publishable, `guard-env.mjs`), secret Git (gitleaks di CI, `.env*` diabaikan, tak ada `.env` di riwayat), RLS dan hak kolom, auth di server (RLS + RPC `SECURITY DEFINER` yang memeriksa pemanggil), hash kata sandi, batas login, kueri berparameter (supabase-js; `format()` di migrasi memakai `%I`/`%L`/`regclass`), validasi input (constraint DB + form), escape konten (tidak ada `innerHTML`/`dangerouslySetInnerHTML`), unggahan (bucket privat dengan batas ukuran/MIME + cek di klien), header keamanan dan HTTPS (`vercel.json`: CSP, HSTS, `upgrade-insecure-requests`), dependensi (`npm audit --omit=dev` 0 kerentanan; CodeQL, dependency review, npm audit di CI).

@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { clearIdleLogoutReason, hasIdleLogoutReason, markActivity, recordAuthEvent } from '../lib/session-security'
+import { Captcha, captchaEnabled, type CaptchaHandle } from '../components/auth/Captcha'
 import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
@@ -16,6 +17,8 @@ export function Login() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const captcha = useRef<CaptchaHandle>(null)
   const [selectedRole, setSelectedRole] = useState(() => initialRole(searchParams.get('ruang'), 'student'))
   const activeRole = loginRoles.find(role => role.id === selectedRole) ?? loginRoles[0]
   const RoleIcon = activeRole.icon
@@ -42,11 +45,12 @@ export function Login() {
       setError('Konfigurasi Supabase belum tersedia. Periksa pengaturan sekolah.')
       return
     }
+    if (captchaEnabled && !captchaToken) { setError('Selesaikan pemeriksaan keamanan terlebih dahulu.'); return }
 
     setBusy(true)
     setError('')
     try {
-      const { error: failure } = await client.auth.signInWithPassword({ email: email.trim(), password })
+      const { error: failure } = await client.auth.signInWithPassword({ email: email.trim(), password, options: captchaEnabled ? { captchaToken } : undefined })
       if (failure && isRateLimitError(failure)) {
         saveThrottle(registerServerLimit(current, Date.now()))
         setError('')
@@ -61,7 +65,7 @@ export function Login() {
         navigate('/dashboard', { replace: true })
       }
     } catch { setError('Koneksi bermasalah. Silakan coba lagi.') }
-    finally { setBusy(false) }
+    finally { setBusy(false); captcha.current?.reset() }
   }
   if (loading) return <section className="login" role="status">Memuat sesi…</section>
   if (session) return <ActiveSessionNotice destination="login" />
@@ -84,6 +88,7 @@ export function Login() {
     <form onSubmit={submit}>
       <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
       <label htmlFor="password">Kata sandi</label><input id="password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
+      <Captcha ref={captcha} action="login" onToken={setCaptchaToken} />
       {lockMs > 0
         ? <p className="error" role="alert">Terlalu banyak percobaan masuk. Tunggu {formatWait(lockMs)} sebelum mencoba lagi, atau gunakan "Lupa kata sandi?".</p>
         : (error || sessionError) && <p className="error" role="alert">{error || sessionError}</p>}

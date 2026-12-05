@@ -1,3 +1,71 @@
+## Audit agen Codex dan sinkronisasi checkout utama (Claude) - 5 Desember 2026
+
+- Automation Codex **Pengembangan SI STIR HEBAT · Tiga Agen** berstatus `ACTIVE` dengan jadwal per jam sejak 3 Desember. Saat audit (sekitar 16.50 WIB) satu putaran sedang berjalan di worktree `codex/si-stir-rekap-terpadu`. Lima worktree Codex di `~/.codex/worktrees/` (branch `codex/si-stir-*`, basis `530f948`) masih berisi perubahan yang belum di-commit pada `AttendanceReport.tsx`, `AccountRelationships.tsx`, dan `tests/browser/app.spec.ts`. Tidak ada yang beririsan dengan berkas 2FA atau notifikasi.
+- Kejanggalan yang ditemukan: papan klaim hanya mencatat satu dari lima worktree Codex. Putaran Codex juga menulis dokumen (`IMPLEMENTATION_LOG.md`, `PROJECT_STATUS.md`, panduan dan checklist UAT, `dokumentasi.md`) langsung di checkout utama yang dipakai Claude. Verifikasi Codex berjalan di Node 26, sedangkan `engines` dan CI memakai Node 24 (mesin ini juga hanya punya Node 26). Fitur 2FA TOTP dari 2 Desember belum tercatat di log maupun status.
+- Keputusan: disinkronkan, tidak dihentikan. Proses Codex tidak dimatikan dan konfigurasi automation tidak diubah. Seluruh pekerjaan di checkout utama di-commit agar tidak tertimpa diam-diam, klaim Claude diperbarui, dan permintaan untuk Codex dicatat di [papan koordinasi](AI_COORDINATION.md). Menjeda automation tetap keputusan pemilik.
+- `supabase/config.toml` (TOTP lokal diaktifkan) sengaja belum di-commit. Berkas ini bisa sampai ke produksi lewat `supabase config push`, jadi menunggu keputusan pemilik.
+
+## Verifikasi dua langkah TOTP dan perbaikan gerbang sesi (Claude) - 5 Desember 2026
+
+- Fitur (berkas bertanggal 2 Desember yang belum pernah di-commit atau dicatat): kartu **Verifikasi dua langkah** di `/akun` untuk aktivasi lewat QR aplikasi autentikator, konfirmasi kode 6 angka, dan mematikan dengan konfirmasi. `TwoFactorGate` menahan halaman terlindungi sampai akun ber-2FA memasukkan kode (sesi `aal1` → `aal2`). Fitur memakai Supabase Auth MFA, dan rahasia TOTP tidak disimpan aplikasi. Gerbang ini lapisan tampilan, sedangkan data tetap dijaga RLS. Tes unit ada di `tests/two-factor.test.mjs`.
+- Perbaikan: gerbang sebelumnya diberi `key` access token. Akibatnya setiap perpanjangan token otomatis (sekitar tiap jam) dan aktivasi 2FA membongkar seluruh halaman terlindungi dan menghapus isian formulir yang belum disimpan. Kini gerbang di-key per akun dan memeriksa ulang tingkat sesi saat token berganti tanpa remount.
+- Tes regresi baru di `audit-session.spec.ts` meniru perpanjangan token dari tab lain lewat storage dan BroadcastChannel, jalur yang sama dengan supabase-js. Tes memastikan halaman tidak di-remount dan layar pemeriksaan 2FA tidak muncul. Tes ini gagal ketika perbaikan dibatalkan sementara dan lulus setelah perbaikan dipulihkan.
+- Belum diperiksa: status TOTP di project produksi (dashboard Supabase → Authentication → Multi-Factor) dan UAT 2FA dengan akun sekolah.
+- Verifikasi lokal dengan Node 26 dan API tiruan: `npm run check` lulus (55 migration, lint, tipe, **203/203** tes, build terisolasi). `npm run build` dengan konfigurasi sintetis lulus. Suite browser penuh **506/506** lulus (16,6 menit, desktop + ponsel). CI `verify` dengan Node 24 berjalan saat push.
+
+## Skenario UAT batas rekap (Codex) - 5 Desember 2026
+
+- Menyelaraskan GR-06 dan G-06 untuk membandingkan tabel, CSV, serta XLSX pada rentang 31 hari inklusif. Skenario juga memeriksa penolakan rentang 32 hari.
+- Tes unit rekap lulus. Skenario dengan akun uji staging belum dijalankan.
+
+## Galat filter rekap absensi (Codex) - 5 Desember 2026
+
+- Perubahan kelas atau tanggal kini membersihkan galat dan hasil rekap dari filter sebelumnya. Validasi dan pemuatan berjalan ketika pengguna memilih **Tampilkan rekap**.
+- Tinjauan independen, `npm run check`, dan tes browser terkait dengan API tiruan lulus pada worktree `codex/si-stir-rekap-filter`. Hasil UAT staging masih terbuka.
+
+## Pasangan rute untuk UAT lima peran (Codex) - 4 Desember 2026
+
+- Skenario SEC-01 dan X-01 kini meminta penguji membuka rute yang diizinkan dan rute yang dibatasi dalam sesi yang sama. Hasil dapat dicatat dengan alias peran, perangkat, rute, dan hasil UI.
+- Tes browser terpilih untuk penautan akun dan rekap akademik lulus dengan API tiruan. Matriks lengkap masih menunggu kandidat staging dan akun uji.
+
+## Skenario UAT aktivasi akun (Codex) - 4 Desember 2026
+
+- Menambahkan skenario aktivasi dua langkah untuk pendaftar sintetis P-AKT, dengan akun P terpisah untuk pemeriksaan akses akun menunggu. Playwright akun sekolah lulus pada desktop dan ponsel dengan API tiruan. UAT staging masih terbuka.
+
+## Regresi status kosong pada rekap (Codex) - 4 Desember 2026
+
+- Memperketat tes browser rekap agar memeriksa nilai di kolom Alpa, Belum diisi, dan Catatan terlihat pada baris dengan status kosong. Perubahan tersedia di worktree `codex/si-stir-rekap-unmarked`.
+- `npm run check` lulus pada worktree terpisah. Playwright desktop dan ponsel dengan API tiruan lulus. Tinjauan independen mencocokkan nilai dan urutan kolom.
+
+## Bukti kesiapan UAT (Codex) - 3 Desember 2026
+
+- Menambah tabel kandidat di checklist UAT untuk mencatat target, revisi, migrasi dan akun sintetis. Membedakan skenario terblokir, hasil gagal, dan bukti API tiruan.
+- Pemeriksaan urutan migrasi lokal lulus. Validasi target staging dan pelaksanaan UAT akun sekolah masih terbuka.
+
+## Regresi ekspor rekap absensi (Codex) - 3 Desember 2026
+
+- Tes Playwright pemuatan rekap yang gagal sebagian kini memeriksa tombol ekspor Excel bersama CSV, di worktree `codex/si-stir-rekap-xlsx`. Pemeriksaan menjaga agar laporan yang belum lengkap tidak bisa diunduh.
+- `npm run check` dan kedua skenario Playwright API tiruan lulus pada Node 26. UAT akun sekolah masih terbuka.
+
+## Jadwal pengembangan dan dokumentasi perawatan (Codex) - 3 Desember 2026
+
+- Mengaktifkan putaran pengembangan per jam untuk tiga profil Codex. Putaran awal mengidentifikasi konsolidasi `useOwnRole` pada Tautan akun dan celah pemeriksaan ekspor Excel saat pemuatan rekap gagal sebagian.
+- Menambahkan `dokumentasi.md` untuk struktur aplikasi, peran agen, perawatan, verifikasi, dan prioritas UAT. Menyelaraskan catatan rilis penautan akun dan mendokumentasikan kontrak pencarian akun. Pemeriksaan urutan migrasi lokal lulus.
+- Halaman Tautan akun pada branch lokal `codex/si-stir-hebat-putaran-awal` memakai `useOwnRole`. Review independen memeriksa akses administrator, galat pemuatan profil, dan reset formulir saat akun berganti. `npm run check` dan skenario Playwright penautan lulus. Detail pemeriksaan dicatat di status proyek.
+
+## Kantor Agen dan persiapan UAT (Codex) - 3 Desember 2026
+
+- `tools/agent-office/` menyajikan panel kantor lokal dengan animasi status dan riwayat pembaruan tiga agen. Profil proyek mengirim pembaruan pada awal, perubahan tahap, dan akhir tugas. Penyimpanan aktivitas bersifat lokal dan diabaikan Git.
+- Tiga agen meninjau alur lima peran, kesiapan akun uji, serta absensi. Panduan dan checklist UAT diselaraskan dengan UI dokumen sekolah dan mencakup ekspor XLSX, sinkronisasi offline, serta lampiran laporan wali.
+- Panel diverifikasi di browser dengan pembaruan riil dan filter per agen. Hasil tes lokal tercatat di `PROJECT_STATUS.md`. UAT akun sekolah masih terbuka.
+
+## Kesiapan trafik 100.000 pengunjung (Claude) - 2 Desember 2026
+
+- Audit: beranda statis (tanpa kueri database); header live terverifikasi dengan `curl` (`/` `max-age=0, must-revalidate` + `X-Vercel-Cache: HIT`; `/assets/*` immutable 1 tahun, Brotli, HIT; `/sw.js` `no-cache`). `vercel.json` tidak diubah.
+- `use-unread-notifications.ts`: muat ulang jumlah belum dibaca dari pindah halaman/fokus/kembali ke tab dibatasi sekali per 30 detik; peristiwa `notificationsChangedEvent` tetap memaksa muat ulang; kegagalan atau pembatalan membuka kembali jeda.
+- `docs/INFRA_SCALING_CACHE_DB.md` ditulis ulang: DNS domain sendiri, batas laju Auth per IP (Wi-Fi sekolah), SMTP, paket Supabase/Vercel. Tidak ada perubahan hosted.
+- Verifikasi: `npm run check` OK; Playwright `notifications`, `assessment-notifications`, `habits`, `app` **300/300**.
+
 ## Deploy ke project Supabase baru (Claude) - 1 Desember 2026
 
 - Vercel (`mario-4053/si-stir-hebat`, tidak terhubung Git, deploy dari CLI): dua variabel Production `VITE_SUPABASE_*` diganti dari `.env.local` (project `rsvoodhdxyrrprqogwop`, diperiksa dulu dengan `npm run check:supabase`) tanpa mencetak nilai; `vercel deploy --prod` dari commit `6466d72`. Bundel live kini berisi `rsvoodhdxyrrprqogwop.supabase.co` (sebelumnya `ysworvoaqqwppwcrnmqk`); `/login`, `/kata-sandi`, `/tautan-akun` HTTP 200.
@@ -273,7 +341,7 @@ Branch `ai/claude-roadmap-2-7`, belum di-commit. Tidak ada perubahan hosted, dep
 - Verifikasi visual 390x844 dan 1280x900 lewat dev server port 5391; tangkapan layar di
   `...\qoder-qa-2026-11-18\palette-390.png` dan `palette-1280.png`.
 - Suite browser penuh pasca-palet: **228/228 lulus** port 5361 (6,3 menit); log
-  `...rowser-palette-5361.log`.
+  `...\browser-palette-5361.log`.
 - Rincian dan rasio kontras: `docs/archive/PALETTE_D8_2026-11-20.md`.
 - Belum: sidebar desktop + navigasi bawah 5 tujuan (Q2 lanjutan), aksen siswa, verifikasi suite
   browser penuh setelah struktur navigasi berubah.

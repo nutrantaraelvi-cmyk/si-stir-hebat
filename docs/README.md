@@ -7,6 +7,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 | Dokumen | Isi |
 | --- | --- |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | Kondisi terkini: yang sudah terverifikasi, yang belum, gate rilis |
+| [dokumentasi.md](../dokumentasi.md) | Struktur aplikasi, pembagian agen, jadwal pengembangan, dan alur perawatan |
 | [DECISIONS.md](DECISIONS.md) | Keputusan pemilik (D1–D8 dan seterusnya); mengalahkan dokumen acuan |
 | [AI_COORDINATION.md](AI_COORDINATION.md) | Aturan kerja bersama antar-agen dan klaim area aktif |
 

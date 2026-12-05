@@ -21,6 +21,12 @@ export const demoAllowed: boolean // import.meta.env.DEV === true && !isConfigur
 
 `getPublicSupabaseConfig(url, publishableKey)` dan `resolvePublicRuntimeConfig(url, publishableKey, dev)` adalah helper validasi/test. Aplikasi memakai `isConfigured` dan `demoAllowed` yang diekspor di atas sebagai satu sumber kebenaran. Hanya `VITE_SUPABASE_URL` dan publishable key `VITE_SUPABASE_PUBLISHABLE_KEY` yang boleh tersedia pada klien; secret/service-role tidak pernah menjadi konfigurasi UI.
 
+## Pencarian akun untuk penautan
+
+Halaman `/tautan-akun` memakai [`cariAkunSekolah`](../src/features/school/accounts-api.ts), yang memanggil `find_school_account(lookup_email)`. Backend memeriksa peran administrator dan mencari alamat email terverifikasi yang cocok persis setelah normalisasi. Hasilnya maksimal satu akun dengan `profile_id`, `full_name`, `email`, dan `role`. Klien mengembalikan `null` jika akun tidak ditemukan.
+
+RPC `set_account_relationship` menegakkan kecocokan peran saat menyimpan relasi. Kontrol pencarian dan penyimpanan tercakup pada [tes database](../tests/database.test.mjs) dan implementasi pencarian didefinisikan di [migrasi pencarian akun](../supabase/migrations/20261201100000_admin_account_lookup.sql).
+
 ## Komunikasi guru–wali
 
 ```ts

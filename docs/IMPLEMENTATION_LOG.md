@@ -5,6 +5,12 @@
 - Belum ada, butuh keputusan pemilik: CAPTCHA pada daftar/masuk/lupa kata sandi (`[auth.captcha]` masih nonaktif; perlu akun Turnstile/hCaptcha, secret di Supabase, dan pelonggaran CSP). Cookie sesi tidak berlaku: supabase-js menyimpan token di `localStorage`, dimitigasi CSP ketat dan logout saat menganggur 30 menit.
 - Verifikasi: lint dan typecheck lulus; 22/22 tes browser jadwal lulus pada Node 26.
 
+## `npm test` hemat memori dan tes browser kunci login (Claude) - 6 Desember 2026
+
+- `package.json`: `npm test` kini memakai `--test-concurrency=2`. Sebelumnya kelima berkas tes PGlite (`database`, `hosted-drift-quarantine`, `schema-guards`, `school-configuration`, `security-audit`) berjalan bersamaan dan kehabisan memori di mesin dengan RAM bebas sekitar 1 GB. Dengan dua sekaligus, tes selesai sekitar 26–29 detik, lebih cepat dari mode berurutan (sekitar 51 detik). Job CI `verify` ikut memakai skrip ini.
+- `tests/browser/app.spec.ts`: dua skenario baru. (1) Gagal masuk 5 kali mengunci formulir, kunci bertahan setelah muat ulang, terbuka setelah 30 detik (`page.clock`), dan login berhasil menghapus status kunci. (2) Galat 429 dari Supabase mengunci formulir sekitar 1 menit tanpa menampilkan pesan mentah dari server.
+- Verifikasi pada Node 24.22.3: `npm run check` lulus (219/219 tes, build lulus). Playwright `app.spec.ts -g login` di desktop dan ponsel lulus 8/8 dengan API tiruan pada port 5391. Uji kunci login dengan Supabase Auth asli belum dijalankan.
+
 ## Penataan perubahan belum di-commit 6 Desember (Claude, koordinator) - 6 Desember 2026
 
 - Meninjau semua perubahan di checkout utama `ai/claude-roadmap-2-7` (tiga entri di bawah, ditambah dua yang belum tercatat):

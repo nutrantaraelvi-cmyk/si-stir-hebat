@@ -506,6 +506,44 @@ test('login failure can be retried, session survives reload, and logout protects
   await expect(page).toHaveURL(/\/login$/)
 })
 
+test('repeated login failures lock the form, survive reload, and unlock after the wait', async ({ page }) => {
+  await page.clock.install()
+  await mockSchool(page, { signedIn: false })
+  await page.goto('/login')
+  const submit = page.getByRole('button', { name: 'Masuk', exact: true })
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('wrong-password')
+  for (let attempt = 1; attempt < 5; attempt++) {
+    await submit.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Tidak dapat masuk' })).toBeVisible()
+  }
+  await submit.click()
+  const lockAlert = page.getByRole('alert').filter({ hasText: 'Terlalu banyak percobaan masuk' })
+  await expect(lockAlert).toContainText(/(30|29|28) detik/)
+  await expect(page.getByRole('button', { name: 'Tunggu sebentar…' })).toBeDisabled()
+  await page.reload()
+  await expect(lockAlert).toBeVisible()
+  await page.clock.fastForward('00:31')
+  await expect(submit).toBeEnabled()
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
+  await submit.click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  expect(await page.evaluate(() => localStorage.getItem('si-stir:login-throttle'))).toBeNull()
+})
+
+test('server rate limit on login locks the form without exposing the raw error', async ({ page }) => {
+  await mockSchool(page, { signedIn: false })
+  await page.route('**/auth/v1/token**', route => route.fulfill({ status: 429, json: { error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' } }))
+  await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Terlalu banyak percobaan masuk' })).toContainText(/1 menit|5\d detik/)
+  await expect(page.getByText('Request rate limit reached')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Tunggu sebentar…' })).toBeDisabled()
+})
+
 test('dashboard shows published news and teacher has no editor', async ({ page }) => {
   await mockSchool(page, { role: 'teacher' })
   await page.goto('/dashboard')

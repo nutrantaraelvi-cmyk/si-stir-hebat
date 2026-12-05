@@ -52,7 +52,7 @@ function Workspace() {
       try {
         if (roleState.state === 'error') throw new Error('role')
         if (!canReadAnnouncements(nextRole)) return
-        let query = client.from('lesson_schedules').select('*').order('weekday').order('start_minute').order('id')
+        let query = client.from('lesson_schedules').select('id,assignment_id,class_name,teacher_name,subject_name,weekday,start_minute,end_minute,effective_from,effective_until,is_active,revision').order('weekday').order('start_minute').order('id')
         if (classId) query = query.eq('class_id', classId)
         if (!(all && canReadScheduleHistory(nextRole))) {
           if (!date) { setRows([]); return }

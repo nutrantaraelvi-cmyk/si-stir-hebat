@@ -23,7 +23,7 @@ export function ScheduleProposals({ role, onApplied }: { role: string; onApplied
     setLoading(true); setFailed(false); setRows([])
     void (async () => {
       try {
-        const result = await supabase!.from('schedule_proposals').select('*').eq('status', status)
+        const result = await supabase!.from('schedule_proposals').select('id,reason,status,decision_reason,original,weekday,start_minute,end_minute,effective_from,effective_until').eq('status', status)
           .order('created_at', { ascending: false }).order('id').range(page * 20, page * 20 + 20).abortSignal(controller.signal)
         if (result.error) throw result.error
         if (!controller.signal.aborted) setRows(result.data as Proposal[])

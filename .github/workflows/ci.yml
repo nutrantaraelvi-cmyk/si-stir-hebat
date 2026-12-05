@@ -104,14 +104,23 @@ jobs:
         run: npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
       - name: Lint fungsi database
         run: npx supabase db lint --schema public --level error --fail-on error
+      # psql di container database (nama: supabase_db_<project_id> dari config.toml).
+      # Galat dikirim sebagai anotasi agar terbaca tanpa membuka log.
       - name: Tes SQL (supabase/tests)
         run: |
           shopt -s nullglob
+          container="supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml)"
+          status=0
           for file in supabase/tests/*.sql; do
             echo "::group::$file"
-            npx supabase db query -f "$file"
+            if ! out=$(docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres < "$file" 2>&1); then
+              status=1
+              echo "::error file=$file,title=Tes SQL gagal::$(echo "$out" | grep -E 'ERROR|FATAL' | head -3 | tr '\n' ' ')"
+            fi
+            echo "$out"
             echo "::endgroup::"
           done
+          exit $status
       - name: Hentikan Supabase lokal
         if: always()
         run: npx supabase stop --no-backup

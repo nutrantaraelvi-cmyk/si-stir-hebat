@@ -18,7 +18,7 @@ Diperbarui 5 Desember 2026. Arsitektur dan alasannya: [ARSITEKTUR_CICD.md](ARSIT
 | `changes` | Path filter: `code` (selain `docs/**` dan `*.md`), `db` (`supabase/**`) | Selalu. Di `main` semua dianggap berubah. |
 | `static` | `guard-env`, `check-migrations`, `check-ci`, lint, typecheck | Selalu |
 | `unit` | `npm test` (unit, smoke sintetis, replay PGlite) | `code` |
-| `db` | `supabase start` (Postgres + Auth + Storage asli, semua migration), `supabase db lint`, setiap `supabase/tests/*.sql` lewat `supabase db query -f` | `db` atau `main` |
+| `db` | `supabase start` (Postgres + Auth + Storage asli, semua migration), `supabase db lint`, setiap `supabase/tests/*.sql` lewat `psql -v ON_ERROR_STOP=1` di container `supabase_db_si-stir-hebat` | `db` atau `main` |
 | `build` | `build:isolated` + audit akun demo, artefak `dist-check` 7 hari | `code` |
 | `e2e` | Playwright, matrix `desktop` dan `mobile`, cache browser; trace diunggah bila gagal | `code` |
 | `verify` | Gagal bila ada job `failure`/`cancelled`. Job yang dilewati dianggap lulus. | Selalu |
@@ -41,7 +41,7 @@ $env:PLAYWRIGHT_PORT = '5191'
 npm run test:browser
 ```
 
-Job `db` butuh Docker: `npx supabase start`, `npx supabase db lint --schema public --level error --fail-on error`, lalu `npx supabase db query -f supabase/tests/profiles.sql`. Playwright memakai Edge sebagai default di Windows jika `PLAYWRIGHT_CHANNEL` kosong.
+Job `db` butuh Docker: `npx supabase start`, `npx supabase db lint --schema public --level error --fail-on error`, lalu `docker exec -i supabase_db_si-stir-hebat psql -X -v ON_ERROR_STOP=1 -U postgres < supabase/tests/profiles.sql`. Playwright memakai Edge sebagai default di Windows jika `PLAYWRIGHT_CHANNEL` kosong.
 
 ## Penyiapan satu kali oleh pemilik (GitHub dan Vercel)
 

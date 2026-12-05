@@ -62,7 +62,7 @@ Sebelum perubahan ini hanya ada satu workflow, `verify.yml`: job `verify` (lint,
 | --- | --- | --- |
 | `static` | `check-migrations`, `check-ci`, `lint`, `typecheck` | ±1 menit; semua job lain `needs: static`. |
 | `unit` | `npm test` (unit, smoke sintetis, PGlite) | Tetap cepat; tidak butuh Docker. |
-| `db` | `supabase start -x <layanan tak terpakai>` (CLI `3.1.0` dari devDependencies; migration diterapkan saat start) → `supabase db lint --fail-on error` → setiap `supabase/tests/*.sql` lewat `supabase db query -f` (tes berupa SQL biasa dengan `raise exception`, bukan pgTAP) | Menutup G1. Satu-satunya tempat migration diuji di Postgres + Auth + Storage asli. Hanya bila `supabase/**` berubah atau di `main`. |
+| `db` | `supabase start -x <layanan tak terpakai>` (CLI `3.1.0` dari devDependencies; migration diterapkan saat start) → `supabase db lint --fail-on error` → setiap `supabase/tests/*.sql` lewat `psql -v ON_ERROR_STOP=1` di container `supabase_db_si-stir-hebat` (tes berupa SQL biasa dengan `raise exception`, bukan pgTAP) | Menutup G1. Satu-satunya tempat migration diuji di Postgres + Auth + Storage asli. Hanya bila `supabase/**` berubah atau di `main`. |
 | `build` | `build:isolated` + audit bundle demo; unggah `dist-check` sebagai artefak 7 hari | Bukti build per SHA. |
 | `e2e` | matrix `project: [desktop, mobile]`, cache `~/.cache/ms-playwright` per versi Playwright; unggah trace/report hanya saat gagal | Dua shard paralel. |
 | `verify` | `needs: [static, unit, db, build, e2e]`, `if: always()`, gagal bila ada yang `failure`/`cancelled` (job `skipped` karena path filter dianggap lulus) | Nama `verify` dipertahankan agar branch protection tidak perlu diubah. |

@@ -21,7 +21,7 @@ export const SUPABASE_STUB_SQL = `
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;
   create function public.rls_auto_enable() returns event_trigger
-    language plpgsql security definer as $$ begin return; end; $$;
+    language plpgsql security definer set search_path = '' as $$ begin return; end; $$;
   grant usage on schema auth, public to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `

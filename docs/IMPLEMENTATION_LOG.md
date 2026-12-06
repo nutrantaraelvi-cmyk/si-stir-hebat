@@ -1,3 +1,9 @@
+## Verifikasi independen Modul Ajar (Antigravity) - 6 Desember 2026
+
+- Memeriksa branch `ai/codex-peran-modul` (commit `19a696e`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-modul`). Verdict: **DITERIMA DENGAN CATATAN**.
+- `npm run check` komponennya lulus pada Node `v26.13.0`: migrasi (56), CI workflow (5), lint, typecheck, `build:isolated` (konfigurasi sintetis, 37 berkas JS tanpa akun demo), dan **219/219** tes unit/database (`--test-concurrency=2` untuk menghindari OOM PGlite, plus `smoke-production.test.mjs` di luar sandbox). Playwright Modul Ajar dan audit responsif pada `PLAYWRIGHT_PORT=5471` lulus **24/24** (cocok dengan laporan Codex).
+- Verifikasi browser pada `127.0.0.1:5470` (API tiruan, data `Data Contoh`) di viewport `1280`, `390`, dan `360` px lulus untuk administrator, kepala sekolah, guru, murid, wali, dan akun `pending` (menu, URL langsung, penyimpanan modul, pemulihan galat profil/jaringan, state kosong, `overflow: 0`, target sentuh `>= 44 px`, drawer `aria-expanded`/`Escape`/fokus, dan label formulir). Temuan: P2 catatan arsitektur `useOwnRole` (pagination tidak refetch peran, tetapi navigasi lintas-rute memicu 1 refetch saat mount ulang) dan P3 titik pemisah `·` menggantung di daftar modul `360`/`390` px. Laporan lengkap di [AUDIT_QA_modul-ajar_2026-12-06.md](qa-logs/AUDIT_QA_modul-ajar_2026-12-06.md).
+
 ## Pembacaan peran Modul Ajar (Codex) - 6 Desember 2026
 
 - `/modul-ajar` memakai `useOwnRole`. Perpindahan halaman memakai peran yang sudah dimuat, sementara percobaan ulang dan penyegaran setelah penyimpanan memeriksa peran kembali.

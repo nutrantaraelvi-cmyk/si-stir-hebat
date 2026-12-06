@@ -1,3 +1,10 @@
+## Audit pemindahan pekerjaan lama Copilot - 6 Desember 2026
+
+- Branch kerja `ai/copilot-pindah-browser-alerts` dibuat dari `origin/main` di worktree Copilot.
+- `tests/demo-auth.test.mjs` dan `src/lib/demo-auth.ts` pada snapshot `_review_sixth/kandidat` ditinggalkan: main kanonis sudah memakai arsitektur demo-auth terpisah, tes produksi/demo, dan fixture terpusat yang lebih baru.
+- Papan koordinasi lama pada `_review_sixth/kandidat/docs/AI_COORDINATION.md` ditinggalkan karena sudah digantikan papan kanonis saat ini.
+- Intruksi `.github/copilot-instructions.md` lama ditinggalkan sebagai versi usang; main kanonis mempertahankan instruksi aktif yang lebih terkini.
+
 ## D14 persetujuan tetap dan papan koordinasi empat agen (Claude) - 6 Desember 2026
 
 - `docs/DECISIONS.md`: D14 mencatat persetujuan tetap pemilik beserta tujuh pengecualian dan gerbang yang tetap berlaku. `AGENTS.md` *Rules of engagement* poin 2 dan 4 merujuk ke D14.

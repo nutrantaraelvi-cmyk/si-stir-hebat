@@ -45,7 +45,7 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
 ## Gate sebelum produksi (urut)
 
-1. Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih.
+1. Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih. **Selesai 6 Des 2026:** Advisor keamanan produksi tidak lagi melaporkan leaked password protection; yang tersisa hanya 21 WARN 0029 yang disengaja dan masing-masing dijaga di badan fungsi ([daftar per fungsi](ARSITEKTUR_DATABASE.md)). Migrasi `20261206090000` (WITH CHECK eksplisit) sudah diterapkan; kueri katalog tidak menemukan policy UPDATE/ALL tanpa `WITH CHECK`.
 2. Backup produksi dan **uji restore** ke project staging ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) langkah 2–3).
 3. `supabase db push` ke staging, `npm run check:supabase` terhadap staging.
 4. UAT lima peran di staging ([PANDUAN_UAT.md](PANDUAN_UAT.md)), termasuk administrator pertama dan redirect URL Auth.
@@ -53,7 +53,7 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
 Status 1 Desember (atas permintaan pemilik): **deploy Vercel sudah memakai project baru**. Variabel Production `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di project Vercel `mario-4053/si-stir-hebat` diganti ke `rsvoodhdxyrrprqogwop`, lalu `vercel deploy --prod` dari commit `6466d72`; bundel live terverifikasi berisi ref baru. Auth project baru: Site URL `https://si-stir-hebat-blue.vercel.app` (sebelumnya `http://localhost:3000`) dan redirect `/login` serta `/kata-sandi` untuk domain Vercel dan server lokal (sebelumnya kosong), diterapkan dengan `supabase config push` dari config minimal sehingga pengaturan Auth lain tidak berubah. Gate 4 (UAT lima peran dengan akun nyata) masih terbuka.
 
-Status 5 Desember: 2FA TOTP membutuhkan MFA TOTP aktif di Auth produksi. Catatan 1 Desember menyebut pengaturan MFA TOTP produksi tidak ikut diubah saat `config push`; pastikan statusnya di dashboard sebelum UAT 2FA. Perubahan `supabase/config.toml` (TOTP lokal diaktifkan) belum di-commit dan menunggu keputusan pemilik, karena berkas ini dapat sampai ke produksi lewat `supabase config push`.
+Status 6 Desember: MFA TOTP **sudah aktif di produksi**. `supabase config diff` tidak menunjukkan perbedaan MFA antara repo dan produksi, dan `supabase/config.toml` (TOTP aktif) sudah di-commit (PR #2). Diff yang sama menunjukkan `site_url`, redirect, dan pengaturan email di `config.toml` masih nilai lokal, jadi berkas ini **tidak boleh** di-`config push` utuh. UAT 2FA dengan akun uji masih terbuka.
 
 Status 25 November: atas keputusan pemilik, migration langsung diterapkan ke produksi baru `rsvoodhdxyrrprqogwop`. Gate 2–3 (backup, uji restore, staging) dilewati karena database-nya masih kosong. Gate 1, 4, dan 5 (Advisor, UAT lima peran, dan deploy Vercel yang memakai URL/anon key project baru) masih terbuka. Sebaiknya UAT dijalankan sebelum data sekolah asli dimasukkan. Agen AI tidak memegang kredensial database.
 

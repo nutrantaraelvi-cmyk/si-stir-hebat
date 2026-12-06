@@ -6,6 +6,13 @@
 - `vercel.json` dipertahankan selama transisi. `tests/security-headers.test.mjs` memastikan isinya sama persis dengan `_headers` dan menguji perilaku Worker.
 - Verifikasi pada Node 26: `wrangler deploy --dry-run` (wrangler 4.171.0) membaca 60 berkas. `wrangler dev` lokal memberi hasil `/`, `/login`, `/dashboard/murid` 200 HTML dengan CSP; chunk ada 200 `immutable`; chunk hilang 404 `no-store`; `sw.js` `no-cache`. Lint, typecheck, cek migrasi/CI, dan `build:isolated` lulus. Dari `npm test`, 130/133 lulus. Tiga yang gagal (`PGlite failed to initialize`, `spawn UNKNOWN`) lulus 13/13 saat dijalankan ulang terpisah; RAM bebas saat itu sekitar 1 GB.
 - Belum: pengaturan build dan variabel di dashboard Cloudflare (pemilik), deploy dan smoke di `*.workers.dev`, pemindahan URL Auth Supabase, serta pelepasan Vercel (`vercel.json`, job `deploy-preview`, `release.yml`).
+## Audit pemindahan pekerjaan lama Copilot - 6 Desember 2026
+
+- Branch kerja `ai/copilot-pindah-browser-alerts` dibuat dari `origin/main` di worktree Copilot.
+- `tests/demo-auth.test.mjs` dan `src/lib/demo-auth.ts` pada snapshot `_review_sixth/kandidat` ditinggalkan: main kanonis sudah memakai arsitektur demo-auth terpisah, tes produksi/demo, dan fixture terpusat yang lebih baru.
+- Papan koordinasi lama pada `_review_sixth/kandidat/docs/AI_COORDINATION.md` ditinggalkan karena sudah digantikan papan kanonis saat ini.
+- Intruksi `.github/copilot-instructions.md` lama ditinggalkan sebagai versi usang; main kanonis mempertahankan instruksi aktif yang lebih terkini.
+
 ## D14 persetujuan tetap dan papan koordinasi empat agen (Claude) - 6 Desember 2026
 
 - `docs/DECISIONS.md`: D14 mencatat persetujuan tetap pemilik beserta tujuh pengecualian dan gerbang yang tetap berlaku. `AGENTS.md` *Rules of engagement* poin 2 dan 4 merujuk ke D14.

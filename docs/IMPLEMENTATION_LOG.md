@@ -1,3 +1,9 @@
+## Workflow terjadwal belum terdaftar karena branch default (Claude) - 6 Desember 2026
+
+- API Actions publik hanya mengenal `CI`, `Security`, dan `Verify application`. `smoke.yml`, `drift.yml`, dan `release.yml` belum pernah berjalan dan tidak bisa dipicu manual, karena branch default repo masih `ai/codex-foundation` (42 commit di belakang `main`, hanya berisi `verify.yml`). GitHub membaca jadwal dan `workflow_dispatch` dari branch default.
+- Tindakan pemilik dicatat di [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md) bagian GitHub: ganti default ke `main`. Tidak ada dokumen atau skrip yang bergantung pada `ai/codex-foundation` (hanya catatan sejarah).
+- PR #4 (Copilot) ditinjau: hanya dokumen, CI dan Security hijau, `dependency-review` lulus. Isinya digabung ke `ai/claude-d14-persetujuan` dan konfliknya diselesaikan di sana. Smoke `scripts/smoke-production.mjs` lulus 4/4 terhadap `wrangler dev` lokal (REST dilewati karena konfigurasi sintetis).
+
 ## Audit pemindahan pekerjaan lama Copilot - 6 Desember 2026
 
 - Branch kerja `ai/copilot-pindah-browser-alerts` dibuat dari `origin/main` di worktree Copilot.

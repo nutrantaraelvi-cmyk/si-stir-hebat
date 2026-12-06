@@ -1,3 +1,10 @@
+## Audit pemindahan pekerjaan lama Copilot - 6 Desember 2026
+
+- Branch kerja `ai/copilot-pindah-browser-alerts` dibuat dari `origin/main` di worktree Copilot.
+- `tests/demo-auth.test.mjs` dan `src/lib/demo-auth.ts` pada snapshot `_review_sixth/kandidat` ditinggalkan: main kanonis sudah memakai arsitektur demo-auth terpisah, tes produksi/demo, dan fixture terpusat yang lebih baru.
+- Papan koordinasi lama pada `_review_sixth/kandidat/docs/AI_COORDINATION.md` ditinggalkan karena sudah digantikan papan kanonis saat ini.
+- Intruksi `.github/copilot-instructions.md` lama ditinggalkan sebagai versi usang; main kanonis mempertahankan instruksi aktif yang lebih terkini.
+
 ## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
 
 - `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.

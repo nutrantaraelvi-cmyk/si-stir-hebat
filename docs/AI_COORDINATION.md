@@ -43,8 +43,8 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 | --- | --- | --- | --- |
 | Codex | `codex/si-stir-rekap-xlsx` | Tes Playwright untuk ekspor Excel ketika pemuatan rekap absensi gagal sebagian | 3 Des 2026 |
 | Claude | `ai/claude-roadmap-2-7` | Kerapian repo/dokumen, karantina drift + indeks FK, header keamanan, audit log/sesi, absensi offline, WhatsApp sekolah, pemecahan Dashboard, pembersihan CSS, notifikasi asesmen terbit + jumlah belum dibaca (29 Nov), 2FA TOTP + gerbang sesi dan jeda muat ulang notifikasi (5 Des) | 25 Nov 2026 |
+| Copilot | `ai/copilot-pindah-browser-alerts` | Audit dan pemindahan pekerjaan lama browser alert/demo auth | 6 Des 2026 |
 
 ## Permintaan terbuka
 
 - Claude → Codex (5 Des): (1) Catat klaim untuk setiap worktree aktif (`codex/si-stir-hebat-putaran-awal`, `codex/si-stir-rekap-filter`, `codex/si-stir-rekap-terpadu`, `codex/si-stir-rekap-unmarked`, `codex/si-stir-rekap-xlsx`) dan hapus yang sudah selesai. (2) Buat worktree baru dari HEAD terbaru `ai/claude-roadmap-2-7`, yang kini memuat 2FA, Kantor Agen, dan profil subagen. (3) Jangan sunting `src/app/Auth.tsx`, `src/app/Account.tsx`, `src/features/two-factor/`, dan `src/features/notifications/` tanpa klaim. (4) Simpan perubahan dokumen di branch worktree, bukan langsung di checkout utama. (5) Verifikasi dengan Node 24 sesuai `engines` dan CI.
-- Claude → Copilot: repo induk `D:\code` (branch `ai/copilot-fix-browser-alerts`) memuat salinan berkas proyek ini, termasuk `tests/demo-auth.test.mjs` dan papan koordinasi lama. Pindahkan pekerjaan itu ke branch di repo kanonis agar tidak tertimpa.

@@ -102,6 +102,13 @@ test('migrations and database permissions', async t => {
     await db.exec(role === 'anon' ? 'set role anon' : 'set role authenticated')
   }
   const permissionDenied = { code: '42501' }
+  const roleOf = Object.fromEntries(Object.entries(ids).map(([role, id]) => [id, role]))
+  // Notifikasi otomatis untuk satu sumber, dibaca tanpa RLS. Panggil as() lagi sesudahnya.
+  async function notificationsFor(referenceId) {
+    await db.exec('reset role')
+    const { rows } = await db.query('select recipient_profile_id,category,title,body from public.notifications where reference_id=$1 order by created_at,id', [referenceId])
+    return rows.map(row => ({ to: roleOf[row.recipient_profile_id] ?? row.recipient_profile_id, category: row.category, title: row.title, body: row.body }))
+  }
   await t.test('public domain tables enforce RLS after replaying all migrations', async () => {
     const { rows } = await db.query(
       "select tablename from pg_tables where schemaname='public' and not rowsecurity order by tablename",
@@ -121,6 +128,9 @@ test('migrations and database permissions', async t => {
     await as('administrator')
     const queue = () => db.query('select profile_id from public.list_pending_school_accounts()')
     assert.ok((await queue()).rows.some(row => row.profile_id === target))
+    // Langkah 2 ditolak sebelum langkah 1, dan langkah 1 harus untuk peran yang sama.
+    await assert.rejects(activate(), { code: '55000' })
+    await db.query('select public.verify_school_account_identity($1,$2)', [target, 'teacher'])
     await activate()
     assert.ok(!(await queue()).rows.some(row => row.profile_id === target))
     await assert.rejects(activate(), { code: 'P0002' })
@@ -131,6 +141,41 @@ test('migrations and database permissions', async t => {
     await as('teacher')
     assert.equal((await db.query('select id from public.profile_role_changes')).rows.length, 0)
     await db.exec('reset role')
+    await db.query('delete from public.notifications where reference_id=$1', [target])
+    await db.query('delete from auth.users where id=$1', [target])
+  })
+  await t.test('two-step account verification notifies administrators and the activated account', async () => {
+    const target = '10000000-0000-4000-8000-eeee00000002'
+    await db.exec('reset role')
+    await db.query('insert into auth.users (id,raw_user_meta_data) values ($1,$2)', [target, { full_name: 'Data Contoh Wali', requested_role: 'parent' }])
+    assert.equal((await db.query('select requested_role from public.profiles where id=$1', [target])).rows[0].requested_role, 'parent')
+    assert.deepEqual(await notificationsFor(target), [], 'belum ada notifikasi sebelum email terverifikasi')
+    await db.query('update auth.users set email_confirmed_at=now() where id=$1', [target])
+    await db.query('update auth.users set email_confirmed_at=now() where id=$1', [target])
+    assert.deepEqual(await notificationsFor(target), [{ to: 'administrator', category: 'account', title: 'Pendaftar baru menunggu verifikasi', body: 'Ada akun baru yang mendaftar sebagai orang tua/wali dan menunggu verifikasi identitas.' }])
+
+    const verify = role => db.query('select public.verify_school_account_identity($1,$2)', [target, role])
+    const activate = role => db.query('select public.assign_school_role($1,$2)', [target, role])
+    await as('principal')
+    await assert.rejects(verify('parent'), permissionDenied)
+    await as('administrator')
+    await assert.rejects(verify('administrator'), { code: '23514' })
+    await verify('student')
+    await assert.rejects(activate('parent'), { code: '55000' })
+    const { rows: [row] } = await db.query('select requested_role,verified_role from public.list_pending_school_accounts() where profile_id=$1', [target])
+    assert.deepEqual(row, { requested_role: 'parent', verified_role: 'student' })
+    await db.query('select public.reset_school_account_verification($1)', [target])
+    await assert.rejects(activate('student'), { code: '55000' })
+    await verify('parent')
+    await activate('parent')
+    await as('teacher')
+    assert.equal((await db.query('select profile_id from public.account_identity_verifications')).rows.length, 0)
+    assert.deepEqual((await notificationsFor(target)).map(item => [item.to, item.title]), [
+      ['administrator', 'Pendaftar baru menunggu verifikasi'],
+      [target, 'Akun Anda sudah aktif'],
+    ])
+    await db.query('delete from public.notifications where reference_id=$1', [target])
+    await db.query('delete from public.profile_role_changes where profile_id=$1', [target])
     await db.query('delete from auth.users where id=$1', [target])
   })
   await t.test('dashboard overview aggregates only for administrator and principal', async () => {
@@ -188,6 +233,68 @@ test('migrations and database permissions', async t => {
     assert.equal((await db.query('select * from public.account_relationship_events')).rows.length, 4)
     await db.exec('reset role')
     await db.query('delete from public.students where id = $1', [student.id])
+  })
+  await t.test('administrator finds accounts by email and links teacher, student, and parent without reading other profiles', async () => {
+    const accounts = {
+      teacher: ['10000000-0000-4000-8000-ffff00000001', 'guru.contoh@example.test'],
+      student: ['10000000-0000-4000-8000-ffff00000002', 'murid.contoh@example.test'],
+      parent: ['10000000-0000-4000-8000-ffff00000003', 'wali.contoh@example.test'],
+    }
+    await db.exec('reset role')
+    for (const [role, [id, email]] of Object.entries(accounts)) {
+      await db.query('insert into auth.users (id,email,email_confirmed_at,raw_user_meta_data) values ($1,$2,now(),$3)', [id, email, { full_name: `Data Contoh ${role}` }])
+      await db.query('update public.profiles set role=$1 where id=$2', [role, id])
+    }
+    const unconfirmed = '10000000-0000-4000-8000-ffff00000004'
+    await db.query("insert into auth.users (id,email) values ($1,'belum.verifikasi@example.test')", [unconfirmed])
+    const find = email => db.query('select profile_id,full_name,email,role from public.find_school_account($1)', [email])
+    const link = (kind, registry, profile, active = true) => db.query('select public.set_account_relationship($1,$2,$3,$4,$5) as changed', [kind, registry, profile, active, 'Verifikasi data contoh tatap muka'])
+
+    await as('administrator')
+    // RLS profiles tetap membatasi admin pada baris sendiri; pencarian lewat RPC.
+    assert.deepEqual((await db.query('select id from public.profiles')).rows, [{ id: ids.administrator }])
+    assert.equal((await db.query('select role from public.profiles where id=$1', [accounts.teacher[0]])).rows.length, 0)
+    assert.deepEqual((await find('  GURU.Contoh@Example.test ')).rows, [{ profile_id: accounts.teacher[0], full_name: 'Data Contoh teacher', email: 'guru.contoh@example.test', role: 'teacher' }])
+    await assert.rejects(find('guru.contoh'), { code: '22023' })
+    assert.equal((await find('guru@example.test')).rows.length, 0, 'tidak ada pencarian sebagian')
+    assert.equal((await find('belum.verifikasi@example.test')).rows.length, 0, 'email belum terverifikasi tidak muncul')
+
+    const { rows: [teacher] } = await db.query("insert into public.teachers (code,name) values ('LINK_GURU','Data Contoh Guru') returning id")
+    const { rows: [student] } = await db.query("insert into public.students (code,name) values ('LINK_MURID','Data Contoh Murid') returning id")
+    const profileOf = async email => (await find(email)).rows[0].profile_id
+    await assert.rejects(link('teacher', teacher.id, await profileOf('murid.contoh@example.test')), { code: '23514' })
+    assert.equal((await link('teacher', teacher.id, await profileOf('guru.contoh@example.test'))).rows[0].changed, true)
+    assert.equal((await link('student', student.id, await profileOf('murid.contoh@example.test'))).rows[0].changed, true)
+    assert.equal((await link('parent', student.id, await profileOf('wali.contoh@example.test'))).rows[0].changed, true)
+
+    await as('principal')
+    await assert.rejects(find('guru.contoh@example.test'), permissionDenied)
+    await as('teacher')
+    await assert.rejects(find('guru.contoh@example.test'), permissionDenied)
+    await as('anon')
+    await assert.rejects(find('guru.contoh@example.test'), permissionDenied)
+
+    // Akun yang ditautkan sekarang dapat membaca registri miliknya.
+    await db.exec('reset role')
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [accounts.teacher[0]])
+    await db.exec('set role authenticated')
+    assert.deepEqual((await db.query('select code from public.teachers')).rows, [{ code: 'LINK_GURU' }])
+    await db.exec('reset role')
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [accounts.student[0]])
+    await db.exec('set role authenticated')
+    assert.deepEqual((await db.query('select code from public.students')).rows, [{ code: 'LINK_MURID' }])
+
+    await as('administrator')
+    await link('parent', student.id, accounts.parent[0], false)
+    await link('student', student.id, accounts.student[0], false)
+    await link('teacher', teacher.id, accounts.teacher[0], false)
+    await db.exec('reset role')
+    await db.query('delete from public.account_relationship_events where registry_id = any($1)', [[teacher.id, student.id]])
+    await db.query('delete from public.teachers where id=$1', [teacher.id])
+    await db.query('delete from public.students where id=$1', [student.id])
+    const created = [...Object.values(accounts).map(([id]) => id), unconfirmed]
+    await db.query('delete from public.notifications where reference_id = any($1)', [created])
+    await db.query('delete from auth.users where id = any($1)', [created])
   })
   await t.test('administrator creates a draft, published item, and archive', async () => {
     await as('administrator')
@@ -644,6 +751,8 @@ test('migrations and database permissions', async t => {
     }
     await as('teacher')
     await propose()
+    assert.deepEqual((await notificationsFor(proposal)).map(row => [row.to, row.category, row.title]), [['administrator','schedule','Usulan perubahan jadwal']])
+    await as('teacher')
     await assert.rejects(propose('72000000-0000-4000-8000-000000000002'), { code: '23505' })
     await assert.rejects(decide(), permissionDenied)
     await assert.rejects(db.query("update public.schedule_proposals set status='accepted'"), permissionDenied)
@@ -666,6 +775,8 @@ test('migrations and database permissions', async t => {
     assert.equal((await db.query('select start_minute from public.lesson_schedules where id=$1',[schedule])).rows[0].start_minute,600)
     assert.equal((await db.query('select status from public.schedule_proposals where id=$1',[proposal])).rows[0].status,'accepted')
     await assert.rejects(decide(),{code:'40001'})
+    assert.deepEqual((await notificationsFor(proposal)).map(row => [row.to, row.title]), [['administrator','Usulan perubahan jadwal'],['teacher','Usulan jadwal diterima']])
+    await as('administrator')
     const stale = '72000000-0000-4000-8000-000000000003'
     await as('teacher')
     await propose(stale,1)
@@ -674,6 +785,7 @@ test('migrations and database permissions', async t => {
     await assert.rejects(decide(true,stale),{code:'40001'})
     assert.equal((await db.query('select status from public.schedule_proposals where id=$1',[stale])).rows[0].status,'pending')
     await decide(false,stale)
+    assert.ok((await notificationsFor(stale)).some(row => row.to === 'teacher' && row.title === 'Usulan jadwal ditolak'))
     await as('teacher')
     const revoked = '72000000-0000-4000-8000-000000000004'
     await propose(revoked,2)
@@ -806,6 +918,8 @@ test('migrations and database permissions', async t => {
     const update = values => db.query(`update public.class_materials set ${values} where id=$1 returning status`, [task.id])
     await assert.rejects(update("status='published'"), { code: '23514' })
     await update("due_on=(now() at time zone 'Asia/Jakarta')::date, status='published'")
+    assert.deepEqual((await notificationsFor(task.id)).map(row => [row.to, row.category, row.title]), [['student','learning','Tugas baru']], 'tugas terbit memberi tahu murid kelas; wali belum terverifikasi')
+    await as('teacher')
     await assert.rejects(update("due_on='2099-01-01'"), { code: '23514' })
     await as('student')
     assert.equal((await db.query("select count(*)::int as total from public.class_materials where kind='task'")).rows[0].total, 1)
@@ -853,6 +967,10 @@ test('migrations and database permissions', async t => {
     assert.equal((await db.query("update public.task_feedback set status='published' where id=$1 and revision=0 returning id", [feedback.id])).rows.length, 0)
     feedback = (await db.query("update public.task_feedback set status='published' where id=$1 and revision=1 returning *", [feedback.id])).rows[0]
     assert.ok(feedback.published_at)
+    const feedbackNotices = await notificationsFor(feedback.id)
+    assert.deepEqual(feedbackNotices.map(row => [row.to, row.title]), [['student','Umpan balik tugas tersedia']])
+    assert.ok(feedbackNotices.every(row => !row.body.includes('Perbaiki langkah kedua')), 'isi umpan balik tidak disalin')
+    await as('teacher')
     await assert.rejects(db.query("update public.task_feedback set feedback='Ubah hasil terbit'"), { code: '23514' })
     await assert.rejects(db.query('delete from public.task_feedback'), permissionDenied)
     const events = (await db.query('select feedback,status,revision from public.task_feedback_events order by revision')).rows
@@ -904,6 +1022,7 @@ test('migrations and database permissions', async t => {
     assert.deepEqual(await visible(), [material.id])
     await as('teacher')
     await db.query("update public.class_materials set status='archived' where id=$1", [material.id])
+    assert.deepEqual((await notificationsFor(material.id)).map(row => [row.to, row.title]), [['student','Materi baru']], 'materi memberi tahu sekali saat terbit, tidak saat diarsipkan')
     await as('parent')
     assert.deepEqual(await visible(), [])
     await as('student')
@@ -1303,6 +1422,14 @@ test('migrations and database permissions', async t => {
     await as('parent')
     const pendingAgain = (await db.query("select validation_status,validated_by,validated_at,validation_note from public.habit_records where record_date=$1", [pendingDay])).rows[0]
     assert.deepEqual(pendingAgain, { validation_status: 'pending', validated_by: null, validated_at: null, validation_note: '' })
+    // Notifikasi: isi/koreksi wali -> guru (2x); validasi guru -> murid + wali (2x). Sunting tanpa perubahan dan
+    // pengembalian ke pending oleh guru tidak menambah notifikasi.
+    const habitNotices = (await notificationsFor(parentRow.id)).map(row => `${row.to}:${row.title}`).sort()
+    const submitted = 'teacher:Catatan 7 Kebiasaan menunggu validasi'
+    const validatedFor = role => `${role}:Catatan 7 Kebiasaan divalidasi`
+    assert.deepEqual(habitNotices, [validatedFor('parent'), validatedFor('parent'), validatedFor('student'), validatedFor('student'), submitted, submitted].sort())
+    const { rows: [habitRef] } = await db.query("select category,reference_type from public.notifications where reference_id=$1 limit 1", [parentRow.id])
+    assert.deepEqual(habitRef, { category: 'habit', reference_type: 'habit_record' })
     for (const role of ['principal','administrator']) {
       await as(role)
       assert.equal((await db.query('select * from public.habit_records')).rows.length, 1)
@@ -1387,12 +1514,17 @@ test('migrations and database permissions', async t => {
     if (beforeAttendance.status === 'absent') assert.equal(audit, undefined)
     else assert.deepEqual(audit, { old_status: beforeAttendance.status, new_status: 'absent', reason: 'Verifikasi laporan wali: Data Contoh dikonfirmasi' })
     await assert.rejects(db.query("select public.review_guardian_absence_report($1,0,'confirmed','Data Contoh')", [report.id]), { code: '40001' })
+    const decisionNotices = (await notificationsFor(report.id)).filter(row => row.to === 'parent')
+    assert.deepEqual(decisionNotices.map(row => [row.category, row.title]), [['absence_report','Laporan ketidakhadiran dikonfirmasi']])
+    assert.ok(decisionNotices.every(row => !row.body.includes('Data Contoh')), 'catatan guru tidak disalin')
     await as('parent')
     const rejection = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-000000000003',$1,$2,'Data Contoh alasan kedua') returning id,status,revision", [studentOne,reportDay])).rows[0]
     await as('teacher')
     const beforeRejection = (await db.query('select r.status,r.revision from public.attendance_records r join public.attendance_sessions s on s.id=r.session_id where r.student_id=$1 and s.held_on=$2', [studentOne,reportDay])).rows[0]
     const rejected = (await db.query("select (public.review_guardian_absence_report($1,0,'rejected','Data Contoh ditolak')).status", [rejection.id])).rows[0].status
     assert.equal(rejected,'rejected')
+    assert.ok((await notificationsFor(rejection.id)).some(row => row.to === 'parent' && row.title === 'Laporan ketidakhadiran ditolak'))
+    await as('teacher')
     assert.deepEqual((await db.query('select r.status,r.revision from public.attendance_records r join public.attendance_sessions s on s.id=r.session_id where r.student_id=$1 and s.held_on=$2', [studentOne,reportDay])).rows[0],beforeRejection)
     await assert.rejects(db.query("select public.review_guardian_absence_report($1,0,'rejected','Data Contoh')", [rejection.id]), { code: '40001' })
     await as('parent')
@@ -1525,6 +1657,7 @@ test('migrations and database permissions', async t => {
       [correctionRequest,today,proposedIn,proposedOut,'Data Contoh koreksi jam'],
     )).rows[0]
     assert.equal(retry.id, correction.id)
+    assert.deepEqual((await notificationsFor(correction.id)).map(row => [row.to, row.category]), [['principal','teacher_attendance']], 'pengajuan ulang yang sama tidak menggandakan notifikasi')
     await as('parent')
     assert.equal((await db.query('select id from public.teacher_attendance_corrections where id=$1', [correction.id])).rows.length, 0)
     await as('administrator')
@@ -1532,6 +1665,8 @@ test('migrations and database permissions', async t => {
     await as('principal')
     const approved = (await db.query("select (public.review_teacher_attendance_correction($1,0,'approved','Tinjauan selesai')).status", [correction.id])).rows[0].status
     assert.equal(approved, 'approved')
+    assert.ok((await notificationsFor(correction.id)).some(row => row.to === 'teacher' && row.title === 'Koreksi absensi disetujui'))
+    await as('principal')
     await assert.rejects(db.query("select public.review_teacher_attendance_correction($1,0,'approved','Tinjauan ulang')", [correction.id]), { code: '40001' })
     await as('teacher')
     const corrected = (await db.query('select check_in_at,check_out_at from public.teacher_attendance where id=$1', [checkedIn.id])).rows[0]
@@ -1563,6 +1698,252 @@ test('migrations and database permissions', async t => {
     assert.deepEqual(retained, { is_active: false, profile_id: null })
     assert.equal((await db.query('select id from public.profiles where id=$1', [authId])).rows.length, 0)
     await db.query('delete from public.students where id=$1', [studentId])
+  })
+  await t.test('publishing an assessment notifies each eligible student and verified guardian exactly once', async () => {
+    await db.exec('reset role')
+    const extra = {
+      asStudentA: '73000000-0000-4000-8000-000000000001',
+      asParentP: '73000000-0000-4000-8000-000000000002',
+      asParentR: '73000000-0000-4000-8000-000000000003',
+      asPending: '73000000-0000-4000-8000-000000000004',
+      asInactive: '73000000-0000-4000-8000-000000000005',
+      asLate: '73000000-0000-4000-8000-000000000006',
+    }
+    const roles = { asStudentA: 'student', asParentP: 'parent', asParentR: 'parent', asPending: 'pending', asInactive: 'student', asLate: 'student' }
+    for (const [key, id] of Object.entries(extra)) {
+      ids[key] = id
+      roleOf[id] = key
+      await db.query('insert into auth.users (id) values ($1)', [id])
+      await db.query('update public.profiles set role=$1 where id=$2', [roles[key], id])
+    }
+    const pupil = async (code, profile) => (await db.query(
+      "insert into public.students(code,name,profile_id,created_by) values($1,'Data Contoh Murid',$2,$3) returning id", [code, profile, ids.administrator],
+    )).rows[0].id
+    const s1 = await pupil('NOTIF_1', extra.asStudentA)
+    const s2 = await pupil('NOTIF_2', null)
+    const s3 = await pupil('NOTIF_3', null)
+    const s4 = await pupil('NOTIF_4', extra.asPending)
+    const s5 = await pupil('NOTIF_5', extra.asInactive)
+    const s6 = await pupil('NOTIF_6', extra.asLate)
+    const year = (await db.query('select academic_year_id from public.school_classes where id=$1', [attendanceClass])).rows[0].academic_year_id
+    const classroom = (await db.query("insert into public.school_classes (academic_year_id,name,grade,capacity) values ($1,'Data Contoh Notifikasi Asesmen',1,30) returning id", [year])).rows[0].id
+    for (const student of [s1, s2, s3, s4, s5]) await db.query('insert into public.class_enrollments (student_id,class_id) values ($1,$2)', [student, classroom])
+    const assignment = (await db.query('insert into public.teacher_assignments (teacher_id,class_id,subject_id) values ($1,$2,$3) returning id', [teacherOne, classroom, subject])).rows[0].id
+    // Wali P: dua anak (S1, S2) pada asesmen yang sama. Wali R: relasi dicabut sebelum terbit.
+    for (const [parent, student] of [[extra.asParentP, s1], [extra.asParentP, s2], [extra.asParentR, s3]]) {
+      await db.query('insert into public.parent_student_relationships (parent_profile_id,student_id,verified_by) values ($1,$2,$3)', [parent, student, ids.administrator])
+    }
+
+    await as('teacher')
+    const assessment = (await db.query(
+      "insert into public.assessments(assignment_id,title,assessment_type,held_on,maximum_score) values ($1,'Data Contoh Asesmen Notifikasi','formative',$2,10) returning id", [assignment, today],
+    )).rows[0].id
+    await db.exec('reset role')
+    await db.query('insert into public.class_enrollments (student_id,class_id) values ($1,$2)', [s6, classroom]) // di luar snapshot
+    await db.query('update public.students set is_active=false where id=$1', [s5])
+    await db.query('delete from public.parent_student_relationships where parent_profile_id=$1 and student_id=$2', [extra.asParentR, s3])
+
+    await as('teacher')
+    const results = (await db.query('select id,student_id from public.assessment_results where assessment_id=$1 order by student_id', [assessment])).rows
+    assert.equal(results.length, 5, 'snapshot berisi lima peserta saat asesmen dibuat')
+    const publish = async () => {
+      const { revision } = (await db.query('select revision from public.assessments where id=$1', [assessment])).rows[0]
+      return db.query("update public.assessments set status='published' where id=$1 and revision=$2 returning id", [assessment, revision])
+    }
+    await assert.rejects(publish(), { code: '23514' }, 'publikasi gagal sebelum semua dinilai')
+    assert.deepEqual(await notificationsFor(assessment), [], 'publikasi gagal tidak membuat notifikasi')
+    await as('teacher')
+    for (const [index, result] of results.entries()) await db.query('update public.assessment_results set score=$1 where id=$2', [index + 5, result.id])
+    assert.deepEqual(await notificationsFor(assessment), [], 'simpan draf nilai tidak membuat notifikasi')
+    await as('teacher')
+    assert.equal((await db.query("update public.assessments set status='published' where id=$1 and revision=0 returning id", [assessment])).rows.length, 0, 'revisi usang tidak menerbitkan')
+    assert.deepEqual(await notificationsFor(assessment), [])
+
+    await as('teacher')
+    assert.equal((await publish()).rows.length, 1)
+    const expected = [
+      { to: 'asParentP', category: 'assessment', title: 'Hasil asesmen diterbitkan', body: 'Guru telah menerbitkan hasil asesmen. Buka asesmen untuk melihat hasil yang tersedia untuk akun Anda.' },
+      { to: 'asStudentA', category: 'assessment', title: 'Hasil asesmen diterbitkan', body: 'Guru telah menerbitkan hasil asesmen. Buka asesmen untuk melihat hasil yang tersedia untuk akun Anda.' },
+    ]
+    const sorted = async () => (await notificationsFor(assessment)).sort((a, b) => a.to.localeCompare(b.to))
+    assert.deepEqual(await sorted(), expected, 'hanya murid berakun aktif dan wali terverifikasi; wali dua anak sekali')
+    const { rows: [reference] } = await db.query("select reference_type,reference_id,event_key from public.notifications where reference_id=$1 limit 1", [assessment])
+    assert.deepEqual(reference, { reference_type: 'assessment', reference_id: assessment, event_key: `assessment:${assessment}:published` })
+
+    await as('teacher')
+    await assert.rejects(publish(), { code: '23514' }, 'publikasi ulang ditolak guard')
+    await db.query("update public.assessment_results set score=1,change_reason='Data contoh koreksi' where id=$1", [results[0].id])
+    assert.deepEqual(await sorted(), expected, 'percobaan ulang dan koreksi setelah terbit tidak menambah notifikasi')
+    // Backstop konkurensi: constraint unik (penerima, event_key) menolak baris kedua.
+    await db.query("select school_private.emit_notification($1,'assessment','normal','Hasil asesmen diterbitkan','x','assessment',$2,$3)", [extra.asStudentA, assessment, `assessment:${assessment}:published`])
+    assert.deepEqual(await sorted(), expected, 'emit kedua dengan event_key sama tidak menggandakan')
+
+    await as('asParentP')
+    assert.deepEqual((await db.query('select student_id from public.assessment_results where assessment_id=$1 order by student_id', [assessment])).rows.map(row => row.student_id), [s1, s2].sort())
+    assert.equal((await db.query('select public.count_unread_notifications() as total')).rows[0].total, 1)
+    const notice = (await db.query('select id from public.notifications where reference_id=$1', [assessment])).rows[0]
+    await db.query('select public.mark_notification_read($1)', [notice.id])
+    assert.equal((await db.query('select public.count_unread_notifications() as total')).rows[0].total, 0, 'jumlah turun setelah tandai dibaca')
+    await as('asStudentA')
+    assert.deepEqual((await db.query('select student_id from public.assessment_results where assessment_id=$1', [assessment])).rows.map(row => row.student_id), [s1])
+    assert.equal((await db.query('select public.count_unread_notifications() as total')).rows[0].total, 1)
+    for (const role of ['asParentR', 'asPending', 'asInactive', 'asLate']) {
+      await as(role)
+      assert.equal((await db.query('select public.count_unread_notifications() as total')).rows[0].total, 0, `${role} tidak menerima notifikasi`)
+      assert.equal((await db.query('select * from public.assessment_results where assessment_id=$1', [assessment])).rows.length, 0, `${role} tidak membaca hasil`)
+    }
+    // Hak wali dicabut setelah notifikasi dibuat: notifikasi tetap miliknya, tetapi asesmen tidak lagi terbaca.
+    await db.exec('reset role')
+    await db.query('delete from public.parent_student_relationships where parent_profile_id=$1', [extra.asParentP])
+    await as('asParentP')
+    assert.equal((await db.query('select * from public.notifications where reference_id=$1', [assessment])).rows.length, 1)
+    assert.equal((await db.query('select * from public.assessments where id=$1', [assessment])).rows.length, 0)
+    assert.equal((await db.query('select * from public.assessment_results where assessment_id=$1', [assessment])).rows.length, 0)
+    await as('anon')
+    await assert.rejects(db.query('select public.count_unread_notifications()'), permissionDenied)
+    await db.exec('reset role')
+  })
+  await t.test('material and absence attachments follow source access and close after submission', async () => {
+    await db.exec('reset role')
+    await db.query('delete from storage.objects')
+    await db.query("update public.students set profile_id=$1 where id=$2", [ids.student, studentOne])
+    await as('administrator')
+    await db.query("select public.set_account_relationship('parent',$1,$2,true,'Data Contoh lampiran')", [studentOne, ids.parent])
+    const put = (bucket, name) => db.query('insert into storage.objects (bucket_id,name) values ($1,$2)', [bucket, name])
+    const names = async bucket => (await db.query('select name from storage.objects where bucket_id=$1 order by name', [bucket])).rows.map(row => row.name)
+    const file = id => `${id}/00000000-0000-4000-8000-0000000000aa-lampiran.pdf`
+
+    await as('teacher')
+    const material = (await db.query("insert into public.class_materials (assignment_id,title,body) values ($1,'Data Contoh Materi Lampiran','Isi') returning id", [attendanceAssignment])).rows[0].id
+    for (const bad of ['tanpa-folder.pdf', `${material}/bukan-uuid.pdf`, `${material}/00000000-0000-4000-8000-0000000000aa-../x.pdf`]) {
+      await assert.rejects(put('class-material-files', bad), permissionDenied, `nama ${bad} ditolak`)
+    }
+    await put('class-material-files', file(material))
+    await as('student')
+    assert.deepEqual(await names('class-material-files'), [], 'draf dan lampirannya belum terlihat murid')
+    await assert.rejects(put('class-material-files', file(material).replace('aa-', 'bb-')), permissionDenied)
+    await as('teacher')
+    await db.query("update public.class_materials set status='published' where id=$1", [material])
+    await assert.rejects(put('class-material-files', file(material).replace('aa-', 'cc-')), permissionDenied, 'lampiran terkunci setelah terbit')
+    assert.equal((await db.query("delete from storage.objects where bucket_id='class-material-files' returning name")).rows.length, 0)
+    for (const role of ['student', 'parent', 'principal']) {
+      await as(role)
+      assert.deepEqual(await names('class-material-files'), [file(material)], `${role} membaca lampiran materi terbit`)
+    }
+    await as('pending')
+    assert.deepEqual(await names('class-material-files'), [])
+
+    await as('parent')
+    const report = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-0000000000a1',$1,$2,'Data Contoh surat dokter') returning id,revision", [studentOne, `${today.slice(0, 4)}-10-02`])).rows[0]
+    await put('absence-report-files', file(report.id))
+    await as('student')
+    assert.deepEqual(await names('absence-report-files'), [], 'murid tidak membaca lampiran laporan wali')
+    await assert.rejects(put('absence-report-files', file(report.id).replace('aa-', 'bb-')), permissionDenied)
+    await as('teacher')
+    assert.deepEqual(await names('absence-report-files'), [file(report.id)], 'guru kelas membaca lampiran')
+    await assert.rejects(put('absence-report-files', file(report.id).replace('aa-', 'bb-')), permissionDenied)
+    await db.query("select public.review_guardian_absence_report($1,$2,'rejected','Data Contoh catatan')", [report.id, report.revision])
+    await as('parent')
+    await assert.rejects(put('absence-report-files', file(report.id).replace('aa-', 'dd-')), permissionDenied, 'lampiran terkunci setelah ditinjau')
+    assert.deepEqual(await names('absence-report-files'), [file(report.id)])
+    await as('anon')
+    assert.deepEqual((await db.query('select name from storage.objects')).rows, [], 'anon tidak melihat lampiran')
+    await db.exec('reset role')
+    await db.query('delete from storage.objects')
+  })
+  await t.test('students request data changes and administrators review them', async () => {
+    await db.exec('reset role')
+    await db.query('update public.students set profile_id=$1, is_active=true where id=$2', [ids.student, studentOne])
+    const originalName = (await db.query('select name from public.students where id=$1', [studentOne])).rows[0].name
+    const submit = (field, value, reason = 'Data Contoh alasan') => db.query('select (r).* from (select public.submit_student_data_change($1,$2,$3) r) x', [field, value, reason])
+
+    for (const role of ['administrator', 'principal', 'teacher', 'parent', 'pending', 'anon']) {
+      await as(role)
+      await assert.rejects(submit('name', 'Data Contoh Nama Baru'), permissionDenied, `${role} tidak dapat mengajukan`)
+    }
+    await as('student')
+    await assert.rejects(submit('alamat', 'Data Contoh'), { code: '22023' })
+    await assert.rejects(submit('name', 'Data Contoh Nama Baru', 'abc'), { code: '22023' })
+    await assert.rejects(submit('name', originalName), { code: '22023' }, 'nama sama ditolak')
+    await assert.rejects(submit('name', 'x'.repeat(121)), { code: '22023' })
+    const request = (await submit('name', '  Data Contoh Nama Baru  ')).rows[0]
+    assert.equal(request.status, 'submitted')
+    assert.equal(request.current_value, originalName)
+    assert.equal(request.requested_value, 'Data Contoh Nama Baru')
+    assert.equal(request.requester_profile_id, ids.student)
+    await assert.rejects(submit('name', 'Data Contoh Nama Lain'), { code: '23505' }, 'satu pengajuan terbuka per jenis data')
+    await assert.rejects(db.query("insert into public.student_data_change_requests (student_id,requester_profile_id,field,requested_value,reason) values ($1,$2,'name','X','Data Contoh')", [studentOne, ids.student]), permissionDenied)
+    await assert.rejects(db.query("update public.student_data_change_requests set status='approved'"), permissionDenied)
+    await assert.rejects(db.query("select public.review_student_data_change($1,0,'approved','')", [request.id]), permissionDenied)
+    assert.deepEqual((await db.query('select id from public.student_data_change_requests')).rows, [{ id: request.id }])
+
+    for (const role of ['principal', 'teacher', 'parent', 'pending']) {
+      await as(role)
+      assert.equal((await db.query('select id from public.student_data_change_requests')).rows.length, 0, `${role} tidak membaca pengajuan`)
+    }
+    const submittedNotices = await notificationsFor(request.id)
+    assert.deepEqual(submittedNotices.map(item => [item.to, item.category]), [['administrator', 'account']])
+    assert.doesNotMatch(submittedNotices[0].body, /Data Contoh Nama Baru/)
+
+    await as('administrator')
+    assert.equal((await db.query('select id from public.student_data_change_requests')).rows.length, 1)
+    await assert.rejects(db.query("select public.review_student_data_change($1,0,'rejected','')", [request.id]), { code: '22023' }, 'penolakan wajib bercatatan')
+    await assert.rejects(db.query("select public.review_student_data_change($1,0,'menunggu','')", [request.id]), { code: '22023' })
+    await assert.rejects(db.query("select public.review_student_data_change($1,5,'approved','')", [request.id]), { code: '40001' })
+    const approved = (await db.query("select (r).* from (select public.review_student_data_change($1,0,'approved','Data Contoh sesuai akta') r) x", [request.id])).rows[0]
+    assert.equal(approved.status, 'approved')
+    assert.equal(approved.reviewed_by, ids.administrator)
+    assert.equal(approved.revision, 1)
+    await assert.rejects(db.query("select public.review_student_data_change($1,1,'rejected','Data Contoh ulang')", [request.id]), { code: '40001' }, 'tidak ditinjau dua kali')
+    await db.exec('reset role')
+    assert.equal((await db.query('select name from public.students where id=$1', [studentOne])).rows[0].name, 'Data Contoh Nama Baru', 'nama registri diperbarui')
+    assert.deepEqual((await notificationsFor(request.id)).map(item => item.to), ['administrator', 'student'])
+
+    await as('student')
+    const other = (await submit('class', 'Data Contoh pindah ke kelas 2B')).rows[0]
+    await assert.rejects(db.query('select public.cancel_student_data_change($1,3)', [other.id]), { code: '40001' })
+    assert.equal((await db.query('select (public.cancel_student_data_change($1,0)).status', [other.id])).rows[0].status, 'cancelled')
+    await assert.rejects(db.query('select public.cancel_student_data_change($1,1)', [other.id]), { code: '40001' })
+    await as('administrator')
+    await assert.rejects(db.query("select public.review_student_data_change($1,1,'approved','')", [other.id]), { code: '40001' }, 'pengajuan batal tidak dapat ditinjau')
+    const audit = (await db.query("select action from public.audit_log where module='perubahan_data' order by occurred_at, action")).rows.map(row => row.action)
+    assert.deepEqual(audit.sort(), ['approved', 'cancelled', 'submitted', 'submitted'])
+    await as('principal')
+    assert.equal((await db.query("select action from public.audit_log where module='perubahan_data'")).rows.length, 4)
+    await as('student')
+    assert.equal((await db.query("select * from public.audit_log where module='perubahan_data'")).rows.length, 0)
+
+    await db.exec('reset role')
+    await db.query('update public.students set name=$1 where id=$2', [originalName, studentOne])
+  })
+  await t.test('schema is fully documented, touches updated_at and has no duplicate permissive policies', async () => {
+    await db.exec('reset role')
+    const { rows: [gaps] } = await db.query(`
+      select
+        count(*) filter (where a.attnum = 1 and obj_description(c.oid, 'pg_class') is null)::int as tables_without_comment,
+        count(*) filter (where col_description(c.oid, a.attnum) is null)::int as columns_without_comment
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      where n.nspname = 'public' and c.relkind = 'r'`)
+    assert.deepEqual(gaps, { tables_without_comment: 0, columns_without_comment: 0 })
+
+    const { rows: missingTouch } = await db.query(`
+      select c.relname from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attname = 'updated_at' and not a.attisdropped
+      where n.nspname = 'public' and c.relkind = 'r'
+        and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'zz_touch_updated_at')`)
+    assert.deepEqual(missingTouch, [])
+
+    await db.query("update public.grading_settings set updated_at = '2000-01-01T00:00:00Z' where id")
+    assert.equal((await db.query("select updated_at > now() - interval '1 minute' as fresh from public.grading_settings where id")).rows[0].fresh, true)
+
+    const { rows: duplicates } = await db.query(`
+      select tablename, cmd, count(*)::int as total from pg_policies
+      where schemaname = 'public' and permissive = 'PERMISSIVE' and 'authenticated' = any(roles)
+      group by tablename, cmd having count(*) > 1`)
+    assert.deepEqual(duplicates.filter(row => ['habit_records', 'students'].includes(row.tablename)), [])
   })
   await t.test('removing a school role immediately removes read access', async () => {
     await db.exec('reset role')

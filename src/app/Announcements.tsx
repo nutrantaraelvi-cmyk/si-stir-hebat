@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
+import { useOwnRole } from '../components/auth/use-own-role'
 import { announcementStatuses, canManageAnnouncements, canReadAnnouncements, validateAnnouncement, type Announcement, type AnnouncementStatus } from '../lib/announcements'
 
 const pageSize = 10
@@ -13,7 +14,9 @@ export function Announcements() {
 }
 
 function AnnouncementBoard({ userId }: { userId: string }) {
-  const [role, setRole] = useState<string | null>(null)
+  const [roleAttempt, setRoleAttempt] = useState(0)
+  const roleState = useOwnRole(roleAttempt)
+  const role = roleState.state === 'ready' ? roleState.role : null
   const [items, setItems] = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -30,26 +33,27 @@ function AnnouncementBoard({ userId }: { userId: string }) {
     let active = true
     setLoading(true)
     setError('')
-    setRole(null)
     setItems([])
 
     const client = supabase
     if (!client) {
-      if (active) {
-        setError('Konfigurasi Supabase belum tersedia. Periksa pengaturan sekolah.')
-        setLoading(false)
-      }
+      setError('Konfigurasi Supabase belum tersedia. Periksa pengaturan sekolah.')
+      setLoading(false)
+      return () => { active = false }
+    }
+    if (roleState.state === 'loading') return () => { active = false }
+    if (roleState.state === 'error') {
+      setError('Pengumuman belum dapat dimuat. Coba lagi atau hubungi administrator sekolah.')
+      setLoading(false)
+      return () => { active = false }
+    }
+    if (!canReadAnnouncements(role)) {
+      setLoading(false)
       return () => { active = false }
     }
 
     const load = async () => {
       try {
-        if (!userId) throw new Error('session')
-        const { data: profile, error: profileError } = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
-        if (profileError) throw profileError
-        if (!active) return
-        setRole(profile?.role ?? null)
-        if (!canReadAnnouncements(profile?.role ?? null)) return
         const { data, error: failure } = await client.from('announcements').select(columns)
           .order('created_at', { ascending: false }).order('id', { ascending: false })
           .range(page * pageSize, page * pageSize + pageSize)
@@ -61,7 +65,7 @@ function AnnouncementBoard({ userId }: { userId: string }) {
     }
     void load()
     return () => { active = false }
-  }, [userId, page, attempt])
+  }, [roleState.state, role, page, attempt])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -96,7 +100,7 @@ function AnnouncementBoard({ userId }: { userId: string }) {
   return <section className="board">
     <div className="board-heading"><div><div className="eyebrow">KABAR SEKOLAH</div><h1>Pengumuman</h1><p>Informasi dan kegiatan SDN 03 Wonosari.</p></div><Link to="/akun">Akun saya</Link></div>
     {message && <p className="status" role="status">{message}</p>}
-    {loading ? <p role="status">Memuat pengumuman…</p> : error ? <div><p className="error" role="alert">{error}</p><button className="button" onClick={() => setAttempt(value => value + 1)}>Coba lagi</button></div>
+    {loading ? <p role="status">Memuat pengumuman…</p> : error ? <div><p className="error" role="alert">{error}</p><button className="button" onClick={() => { if (roleState.state === 'error') setRoleAttempt(value => value + 1); setAttempt(value => value + 1) }}>Coba lagi</button></div>
       : !canReadAnnouncements(role) ? <div className="status">Peran sekolah Anda belum ditetapkan. Hubungi administrator untuk mendapatkan akses pengumuman.</div> : <>
         {canManage && !editor && <button className="button" onClick={() => { setSaveError(''); setEditor({ id: null, title: '', body: '', status: 'draft' }) }}>Tulis pengumuman</button>}
         {canManage && editor && <form className="announcement-editor" onSubmit={save}>

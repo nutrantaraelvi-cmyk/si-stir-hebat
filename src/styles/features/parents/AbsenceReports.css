@@ -1,0 +1,6 @@
+/* Gaya khusus AbsenceReports.tsx. Gaya bersama ada di src/styles/. */
+
+.absence-report-page > section[aria-labelledby="absence-list"] { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+.absence-report-page > section[aria-labelledby="absence-list"] > h2 { margin-top: 0; color: var(--brand); }
+.absence-report-page .announcement-list > .announcement { border-left: 3px solid var(--pink); }
+.absence-report-page .announcement > h3 { color: var(--ink); }

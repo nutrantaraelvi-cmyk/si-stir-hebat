@@ -1,0 +1,17 @@
+/* Gaya khusus Schedules.tsx. Gaya bersama ada di src/styles/. */
+
+.schedule-page > fieldset { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
+.schedule-page > fieldset > p { grid-column: 1 / -1; }
+.schedule-page > fieldset > button { grid-column: 2; justify-self: start; }
+.schedule-page > form { margin-block: 20px; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
+.schedule-page > form > h2 { margin-top: 0; color: var(--brand); }
+.schedule-page > article.tile { border-left: 3px solid var(--brand-accent); }
+.schedule-page > article.tile h2, .schedule-page > section > h2 { color: var(--brand); }
+.schedule-page > section { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line); }
+.schedule-page > section > article.tile { border-left-color: #2563EB; }
+.schedule-page [aria-label="Riwayat perubahan jadwal"] { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.schedule-page [aria-label="Riwayat perubahan jadwal"] article { margin: 0; border-color: var(--line); }
+@media (max-width: 600px) {
+  .schedule-page > fieldset { grid-template-columns: minmax(0, 1fr); }
+  .schedule-page > fieldset > p, .schedule-page > fieldset > button { grid-column: 1; }
+}

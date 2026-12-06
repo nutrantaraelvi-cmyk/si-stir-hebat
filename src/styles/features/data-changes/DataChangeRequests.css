@@ -1,0 +1,28 @@
+/* Gaya khusus features/data-changes/DataChangeRequests.tsx. */
+.data-change-page{max-width:860px}
+.data-change-form{display:grid;gap:8px;margin:0 0 28px;padding:clamp(16px,3vw,22px);border:2.5px solid var(--outline);border-radius:var(--radius-pop);background:linear-gradient(135deg,var(--pink-soft),var(--paper) 70%);box-shadow:var(--pop-1)}
+.data-change-form label,.data-change-review label{font-size:13px;font-weight:800}
+.data-change-form select,.data-change-form input,.data-change-form textarea,.data-change-review textarea{width:100%;min-width:0;min-height:var(--touch);padding:10px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit}
+.data-change-form small,.data-change-review small{margin-top:-2px;color:var(--ink-soft);font-size:12px;line-height:1.5}
+.data-change-form .button{justify-self:start;margin-top:6px}
+.data-change-success{margin:4px 0;padding:10px 12px;border-radius:10px;background:#dcfce7;color:#14532d;font-size:13px;font-weight:600}
+.data-change-list-title{margin:0 0 12px;font-size:18px}
+.data-change-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.data-change-card{min-width:0;padding:16px 18px;border:2px solid var(--outline);border-radius:18px;background:var(--paper);box-shadow:var(--pop-1)}
+.data-change-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.data-change-card-head h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+.data-change-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:0}
+.data-change-values div{min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface)}
+.data-change-values .data-change-wide{grid-column:1 / -1}
+.data-change-values dt{font-size:11px;font-weight:800;color:var(--muted)}
+.data-change-values dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.data-change-time{margin:10px 0 0;color:var(--muted);font-size:12px}
+.data-change-note{margin:10px 0 0;padding:10px 12px;border-left:4px solid var(--brand);border-radius:8px;background:var(--lilac);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.data-change-card .text-button{margin-top:10px;min-height:var(--touch)}
+.data-change-review{display:grid;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.data-change-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.data-change-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.data-change-back{margin-top:20px}
+@media (max-width:640px){
+  .data-change-form .button,.data-change-actions .button{width:100%;justify-content:center}
+}

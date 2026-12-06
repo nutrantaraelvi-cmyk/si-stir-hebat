@@ -21,6 +21,12 @@ export const demoAllowed: boolean // import.meta.env.DEV === true && !isConfigur
 
 `getPublicSupabaseConfig(url, publishableKey)` dan `resolvePublicRuntimeConfig(url, publishableKey, dev)` adalah helper validasi/test. Aplikasi memakai `isConfigured` dan `demoAllowed` yang diekspor di atas sebagai satu sumber kebenaran. Hanya `VITE_SUPABASE_URL` dan publishable key `VITE_SUPABASE_PUBLISHABLE_KEY` yang boleh tersedia pada klien; secret/service-role tidak pernah menjadi konfigurasi UI.
 
+## Pencarian akun untuk penautan
+
+Halaman `/tautan-akun` memakai [`cariAkunSekolah`](../src/features/school/accounts-api.ts), yang memanggil `find_school_account(lookup_email)`. Backend memeriksa peran administrator dan mencari alamat email terverifikasi yang cocok persis setelah normalisasi. Hasilnya maksimal satu akun dengan `profile_id`, `full_name`, `email`, dan `role`. Klien mengembalikan `null` jika akun tidak ditemukan.
+
+RPC `set_account_relationship` menegakkan kecocokan peran saat menyimpan relasi. Kontrol pencarian dan penyimpanan tercakup pada [tes database](../tests/database.test.mjs) dan implementasi pencarian didefinisikan di [migrasi pencarian akun](../supabase/migrations/20261201100000_admin_account_lookup.sql).
+
 ## Komunikasi guru–wali
 
 ```ts
@@ -97,9 +103,43 @@ type Notification = {
 function daftarNotifikasi(client: SupabaseClient, page?: number): Promise<Page<Notification>>
 function tandaiNotifikasiDibaca(client: SupabaseClient, id: string): Promise<Notification>
 function validateNotificationPage(page: number): void
+// RPC public.count_unread_notifications() (SECURITY INVOKER, RLS berlaku): jumlah belum dibaca milik auth.uid()
+function hitungNotifikasiBelumDibaca(client: SupabaseClient): Promise<number>
+// Tautan tujuan; reference_id asesmen harus UUID. Tujuan memeriksa izin terkini saat dibuka.
+function tautanNotifikasi(item): { to: string; label: string } | null // assessment -> /asesmen?asesmen=<id> "Lihat asesmen"
 ```
 
-Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, dan pesan baru.
+**Asesmen terbit** (migration `20261129090000`): transisi `draft -> published` tetap lewat `UPDATE assessments set status='published'` dengan kunci `revision`. Trigger `assessment_published_notification` (AFTER UPDATE OF status, satu transaksi dengan publikasi) memberi tahu `distinct` penerima dari snapshot `assessment_results` x `student_audience` saat terbit: murid aktif berakun `student` dan wali terverifikasi berperan `parent`. Akun pending, siswa nonaktif, relasi yang dicabut, murid di luar snapshot, dan guru penulis tidak diberi tahu. `event_key = assessment:<id>:published`; constraint unik `(recipient_profile_id, event_key)` + `ON CONFLICT DO NOTHING` menjamin paling banyak satu notifikasi per penerima. Simpan draf, publikasi gagal, dan koreksi nilai setelah terbit tidak membuat notifikasi. Judul/isi umum: "Hasil asesmen diterbitkan".
+
+Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, pesan baru, materi/tugas, umpan balik tugas, koreksi absensi guru, usulan jadwal, akun, dan asesmen terbit.
+
+## Pengajuan perubahan data murid
+
+Migration `20261129120000_student_data_change_requests.sql` (diterapkan ke produksi 29 November 2026). Halaman `/perubahan-data`.
+
+```ts
+// src/features/data-changes/api
+type DataChangeField = 'name' | 'class' | 'other'
+type DataChangeStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled'
+type DataChangeRequest = {
+  id: string; student_id: string; field: DataChangeField
+  current_value: string; requested_value: string; reason: string
+  status: DataChangeStatus; review_note: string; reviewed_at: string | null
+  revision: number; created_at: string; student?: { name: string; code: string } | null
+}
+function daftarPengajuanData(client, { withStudent?, openOnly?, page? }, signal?): Promise<Page<DataChangeRequest>>
+function ajukanPerubahanData(client, field, requested, reason): Promise<DataChangeRequest>   // rpc submit_student_data_change
+function batalkanPerubahanData(client, { id, revision }): Promise<DataChangeRequest>          // rpc cancel_student_data_change
+function tinjauPerubahanData(client, { id, revision }, 'approved' | 'rejected', note)          // rpc review_student_data_change
+```
+
+- `submit_student_data_change(target_field, requested, reason)`: hanya akun `student` yang tertaut ke registri murid aktif. Nilai 1–300 karakter (nama 1–120 dan harus berbeda dari nama sekarang), alasan 5–500. `current_value` diisi server (nama registri atau kelas aktif). Satu pengajuan `submitted` per murid per jenis data (`23505`).
+- `cancel_student_data_change(target_id, expected_revision)`: murid pengaju, selama `submitted`.
+- `review_student_data_change(target_id, expected_revision, decision, note)`: hanya administrator. Penolakan wajib bercatatan 5–500. Persetujuan `name` memperbarui `students.name` dalam transaksi yang sama (`55000` bila registri nonaktif). Kelas/data lain diubah manual di Data Sekolah.
+- Kode galat: `42501` peran salah, `22023` isian tidak valid, `40001` revisi berubah atau sudah ditinjau.
+- Baca (RLS): administrator semua; murid miliknya sendiri. Kepala sekolah, guru, wali, dan pending tidak membaca. Tidak ada grant insert/update/delete ke klien.
+- Notifikasi kategori `account`, `reference_type = 'student_data_change'`: pengajuan -> semua administrator; keputusan -> murid. Isi umum tanpa nama/nilai. Tautan klien: `/perubahan-data`.
+- Audit: `student_data_change_events` (baca admin/kepsek) masuk `audit_log` dengan modul `perubahan_data`.
 
 ## Laporan ketidakhadiran wali
 

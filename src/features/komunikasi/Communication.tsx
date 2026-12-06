@@ -5,6 +5,7 @@ import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
 import { cariPesan, daftarPesan, daftarPenerima, kirimPesan, type PesanBaru, type PesanKomunikasi, type PenerimaKomunikasi } from './api'
 import { isParent, isTeacher } from '../../utils/permissions'
+import { MessageHistoryTable } from './MessageHistoryTable'
 
 type ReadyState = {
   state: 'ready'
@@ -194,29 +195,7 @@ export function Communication() {
     <section className="announcement-editor">
       <h2>{teacher ? 'Riwayat pesan Anda' : 'Pesan yang diterima'}</h2>
       {visibleMessages.length === 0 && <EmptyState>{teacher ? 'Belum ada pesan yang dikirim.' : 'Belum ada pesan yang diterima.'}</EmptyState>}
-      {visibleMessages.length > 0 && <div className="table-scroll" role="region" aria-label="Tabel riwayat komunikasi yang dapat digeser" tabIndex={0}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{teacher ? 'Wali' : 'Guru'}</th>
-              <th scope="col">{teacher ? 'Murid' : 'Murid'}</th>
-              <th scope="col">Pesan</th>
-              <th scope="col">Waktu</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleMessages.map((message) => {
-              const meta = recipientIndex.get(`${message.assignment_id}:${message.student_id}:${message.parent_profile_id}`)
-              return <tr key={message.id}>
-                <td>{teacher ? meta?.parent_name ?? 'Wali terhubung' : meta?.teacher_name ?? 'Guru terhubung'}</td>
-                <td>{meta?.student_name ?? 'Murid terhubung'}</td>
-                <td>{message.body}</td>
-                <td><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</time></td>
-              </tr>
-            })}
-          </tbody>
-        </table>
-      </div>}
+      {visibleMessages.length > 0 && <MessageHistoryTable teacher={teacher} messages={visibleMessages} recipientIndex={recipientIndex} />}
       <TruncationNotice hasMore={hasMoreMessages}/>
       {(messagePage > 0 || hasMoreMessages) && <div className="button-row">
         <button type="button" className="button secondary" disabled={messagePage === 0} onClick={() => { setPageState({ state: 'loading' }); setMessagePage(value => value - 1) }}>Sebelumnya</button>

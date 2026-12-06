@@ -12,7 +12,7 @@ Folder ini adalah root utama SI STIR HEBAT. Aplikasi utamanya tetap React/Vite; 
 
 Laporan rinci: [Status proyek](docs/PROJECT_STATUS.md), [Log implementasi](docs/IMPLEMENTATION_LOG.md), [Keputusan sementara](docs/DECISIONS.md), [Telaah keamanan migration](docs/SECURITY_REVIEW.md), dan [Panduan UAT](docs/PANDUAN_UAT.md). Tujuh dokumen acuan tersedia sebagai Markdown di [`docs/references/`](docs/references/README.md), lengkap dengan hash dan hierarki otoritas; salinan tersebut belum disahkan sebagai acuan resmi. Skema nilai maksimum per asesmen dan publikasi manual guru merupakan keputusan sementara; skema resmi akan diberikan pengguna. Tidak ada perhitungan rapor otomatis.
 
-Koneksi Supabase sudah dikonfigurasi di workspace ini. Email login aktif. Read-only terakhir mengonfirmasi 23 migration hosted hingga 13 November 2026; repository kini memuat **42 berkas migration lokal** menurut `node scripts/check-migrations.mjs`, sehingga 19 berkas belum hosted. Jangan menganggap berkas lokal sudah diterapkan:
+Koneksi Supabase sudah dikonfigurasi di workspace ini. Email login aktif. Read-only terakhir mengonfirmasi 23 migration hosted hingga 13 November 2026; repository kini memuat **46 berkas migration lokal** menurut `node scripts/check-migrations.mjs`, sehingga 23 berkas belum hosted (urutan penerapan: [runbook staging dan migrasi](docs/RUNBOOK_STAGING_DAN_MIGRASI.md)). Jangan menganggap berkas lokal sudah diterapkan:
 
 | Versi | Migration |
 | --- | --- |
@@ -193,7 +193,7 @@ npx playwright install chromium
 
 Pada Windows, gunakan `$env:PLAYWRIGHT_CHANNEL='chromium'` untuk memilih Chromium yang dipasang Playwright. Pada CI Linux, browser dipasang otomatis. Pengujian browser tiruan tidak menggantikan pengujian email dan login Supabase sungguhan.
 
-Baseline 20 November 2026: `npm run check` pada Node v24.22.3 EXIT 0 dengan **140/140 tes unit/database**, lint, typecheck, build 1.787 modul, dan audit bundel 29 JavaScript tanpa akun demo. Suite browser penuh terakhir yang tercatat Qoder **312/312 lulus** (port 5401, 8,8 menit) dengan API tiruan, tetapi run Codex pada tree ini **308/312** dengan empat kegagalan yang belum ditriase; angka 312 karena itu historis sampai ada run ulang yang hijau. Rincian di [cakupan uji](docs/QA_COVERAGE.md). Angka 109 tes, 137/137, 194/216, 228/228, dan 306/306 adalah riwayat, bukan status terkini. Build masih memperingatkan chunk PDF besar. `npm run check:supabase` pada 14 November 2026 mengonfirmasi Auth aktif dan penolakan akses anonim pada tabel yang diperiksa, tanpa membaca baris. Pengujian akun sekolah nyata belum dilakukan. Workflow GitHub Actions tersedia di `.github/workflows/verify.yml`; workflow hosted belum diverifikasi.
+Baseline 20 November 2026: `npm run check` pada Node v24.22.3 EXIT 0 dengan **140/140 tes unit/database**, lint, typecheck, build 1.787 modul, dan audit bundel 29 JavaScript tanpa akun demo. Suite browser penuh terakhir yang tercatat Qoder **312/312 lulus** (port 5401, 8,8 menit) dengan API tiruan, tetapi run Codex pada tree ini **308/312** dengan empat kegagalan yang belum ditriase; angka 312 karena itu historis sampai ada run ulang yang hijau. Rincian di [cakupan uji](docs/QA_COVERAGE.md). Angka 109 tes, 137/137, 194/216, 228/228, dan 306/306 adalah riwayat, bukan status terkini. Build masih memperingatkan chunk PDF besar. `npm run check:supabase` pada 14 November 2026 mengonfirmasi Auth aktif dan penolakan akses anonim pada tabel yang diperiksa, tanpa membaca baris. Pengujian akun sekolah nyata belum dilakukan. Workflow GitHub Actions ada di `.github/workflows/` (lihat [CI_RUNBOOK](docs/CI_RUNBOOK.md)).
 
 ## Deployment
 
@@ -209,7 +209,7 @@ Daftar dan jumlah migration hosted ada pada bagian [Status saat ini](#status-saa
 
 Jadwal pelajaran dan usulan perubahan guru tersedia di `/jadwal`. Admin dapat menyetujui/menerapkan atau menolak dengan alasan; lihat pembaruan 13 November 2026 dalam [status proyek](docs/PROJECT_STATUS.md).
 
-Panduan aktivasi administrator dan deployment: [Aktivasi dan rilis](docs/AKTIVASI_DAN_RILIS.md). Workflow pada .github/workflows/verify.yml ditujukan untuk repository aplikasi mandiri.
+Panduan aktivasi administrator dan deployment: [Aktivasi dan rilis](docs/AKTIVASI_DAN_RILIS.md). Workflow pada .github/workflows/ (CI, keamanan, rilis, drift, smoke) ditujukan untuk repository aplikasi mandiri; lihat [CI_RUNBOOK](docs/CI_RUNBOOK.md).
 
 ## Status terbaru backend — 20 November 2026
 

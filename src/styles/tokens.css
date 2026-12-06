@@ -1,0 +1,84 @@
+/*
+ * Token desain SI STIR HEBAT: satu-satunya tempat variabel :root.
+ * Sebelumnya tersebar di global.css, theme-playful.css, dan motion-modern.css;
+ * nilai di bawah ini adalah nilai akhir cascade lama, jadi tampilan tidak berubah.
+ * Palet mengikuti keputusan D8 (ungu tua, lilac, biru muda, pink).
+ */
+:root {
+  /* Warna dasar */
+  --ink: #1F1B2E;
+  --ink-soft: #514D63;
+  --muted: #6B6880;
+  --paper: #fff;
+  --mist: #FAF9FF;
+  --bg: #FAF9FF;
+  --surface: #F6F3FC;
+  --line: #E5E0ED;
+  --outline: #23124a;
+  --night: #2e0f6b;
+
+  /* Merek */
+  --accent: #4C1D95;
+  --brand: #4C1D95;
+  --brand-accent: #7C3AED;
+  --brand-soft: #C4B5FD;
+  --lilac: #EDE9FE;
+  --sky: #93C5FD;
+  --sky-soft: #E0F2FE;
+  --pink: #F9A8D4;
+  --pink-soft: #FCE7F3;
+  --sand: #FEF3C7;
+  --dot: rgb(124 58 237 / 11%);
+
+  /* Status */
+  --info: #1D4ED8;
+  --info-bg: #DBEAFE;
+  --success: #15803D;
+  --success-bg: #DCFCE7;
+  --danger: #B91C1C;
+  --danger-bg: #FCE7F3;
+  --warning: #92400E;
+  --warning-bg: #FEF3C7;
+
+  /* Tipografi */
+  --font-body: 'Inter', 'Nunito Sans', Arial, sans-serif;
+  --font-heading: 'Poppins', 'Plus Jakarta Sans', Arial, sans-serif;
+  --font-ui: 'Montserrat', 'Inter', Arial, sans-serif;
+  --font-student: 'Fredoka', 'Plus Jakarta Sans', Arial, sans-serif;
+
+  /* Spasi, radius, sentuhan */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pop: 20px;
+  --touch: 44px;
+
+  /* Bayangan */
+  --shadow-card: 0 8px 24px rgb(48 29 76 / 7%);
+  --am-card-border: rgb(76 29 149 / 14%);
+  --am-card-shadow: 0 1px 0 rgb(255 255 255 / 70%) inset, 0 10px 30px -12px rgb(46 15 107 / 22%);
+  --am-card-shadow-hover: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 22px 48px -18px rgb(76 29 149 / 38%);
+  --pop-1: var(--am-card-shadow);
+  --pop-2: var(--am-card-shadow);
+  --pop-3: 7px 7px 0 var(--outline);
+
+  /* Gerak dan gradien */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --ease-standard: cubic-bezier(.2, .7, .2, 1);
+  --am-ease: cubic-bezier(.16, 1, .3, 1);
+  --am-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --am-night: #0f0a1f;
+  --am-night-2: #1a1033;
+  --am-glow: #a78bfa;
+  --am-grad: linear-gradient(100deg, #c4b5fd 0%, #f9a8d4 45%, #93c5fd 100%);
+  --am-grad-strong: linear-gradient(100deg, #7c3aed 0%, #db2777 50%, #2563eb 100%);
+
+  color-scheme: light;
+}

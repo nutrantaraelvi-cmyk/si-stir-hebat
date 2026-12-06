@@ -3,12 +3,14 @@ import { canReadJournals, isTeacher } from '../../utils/permissions'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
+import { useOwnRole } from '../../components/auth/use-own-role'
 import { supabase } from '../../lib/supabase'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { schoolToday } from '../../utils/date'
 import { journalPayload, validateJournal, validateJournalRange, type JournalDraft } from './journal-model'
+import '../../styles/features/journals/Journals.css'
 
 type Journal = JournalDraft & { id:string; held_on:string; class_name:string; subject_name:string; teacher_name:string; academic_year_name:string; created_at:string }
 type Choice = { id:string; label:string }
@@ -21,7 +23,9 @@ export function Journals() {
   return session ? <JournalWorkspace key={session.user.id} userId={session.user.id}/> : null
 }
 function JournalWorkspace({userId}:{userId:string}) {
-  const [role,setRole]=useState<string|null>(null)
+  const [roleAttempt,setRoleAttempt]=useState(0)
+  const roleState=useOwnRole(roleAttempt)
+  const role=roleState.state==='ready' ? roleState.role : null
   const [rows,setRows]=useState<Journal[]>([])
   const [choices,setChoices]=useState<Choice[]>([])
   const [loading,setLoading]=useState(true)
@@ -44,15 +48,13 @@ function JournalWorkspace({userId}:{userId:string}) {
   useEffect(()=>{
     let active=true
     setLoading(true);setError('');setRows([]);setChoices([]);setChoicesTruncated(false)
+    if(roleState.state==='loading') return ()=>{active=false}
+    const nextRole=role
     async function load() {
       try {
         if(!supabase) throw new Error('configuration')
+        if(roleState.state==='error') throw new Error('role')
         const client=supabase
-        const profile=await client.from('profiles').select('role').eq('id',userId).maybeSingle()
-        if(profile.error) throw profile.error
-        if(!active) return
-        const nextRole=profile.data?.role??null
-        setRole(nextRole)
         if(!canReadJournals(nextRole)) return
         let query=client.from('teaching_journals').select(columns).order('held_on',{ascending:false}).order('created_at',{ascending:false}).order('id').range(page*pageSize,page*pageSize+pageSize)
         if(range.start && range.end) query=query.gte('held_on',range.start).lte('held_on',range.end)
@@ -83,7 +85,7 @@ function JournalWorkspace({userId}:{userId:string}) {
     }
     void load()
     return ()=>{active=false}
-  },[userId,page,attempt,range.start,range.end])
+  },[userId,roleState.state,role,page,attempt,range.start,range.end])
 
   function applyRange(nextStart:string,nextEnd:string) {
     const invalid=validateJournalRange(nextStart,nextEnd)
@@ -124,7 +126,7 @@ function JournalWorkspace({userId}:{userId:string}) {
   return <section className="board journals-page"><div className="board-heading"><div><div className="eyebrow">KEGIATAN PEMBELAJARAN</div><h1>Jurnal mengajar</h1><p>Catatan kegiatan guru pada penugasan yang berwenang.</p></div><Link to="/dashboard">Dashboard</Link></div>
     {message && <p className="status" role="status">{message}</p>}
     {allowed && <form className="announcement-editor" aria-label="Filter tanggal jurnal" onSubmit={event=>{event.preventDefault();applyRange(start,end)}}><fieldset className="journal-fields" disabled={loading || saving || Boolean(editor)}><legend>Filter tanggal jurnal</legend><p>Tanggal awal dan akhir ikut dihitung. Kosongkan keduanya untuk semua tanggal. CSV hanya memuat halaman hasil yang ditampilkan.</p><label htmlFor="journal-start">Tanggal awal jurnal</label><input id="journal-start" type="date" value={start} onChange={event=>{setStart(event.target.value);setFilterError('')}}/><label htmlFor="journal-end">Tanggal akhir jurnal</label><input id="journal-end" type="date" value={end} onChange={event=>{setEnd(event.target.value);setFilterError('')}}/><div className="actions"><button className="button" type="submit">Terapkan filter jurnal</button><button className="button secondary" type="button" onClick={()=>applyRange('','')}>Semua tanggal</button></div></fieldset>{filterError && <ErrorNotice>{filterError}</ErrorNotice>}{filterDirty && <p className="help">Perubahan filter belum diterapkan. Ekspor dinonaktifkan sampai filter diterapkan atau dikembalikan ke nilai sebelumnya.</p>}</form>}
-    {loading ? <LoadingState/> : error ? <ErrorNotice onRetry={()=>setAttempt(value=>value+1)}>{error}</ErrorNotice> : !allowed ? <EmptyState>Jurnal mengajar hanya tersedia bagi guru bertugas, kepala sekolah, dan administrator.</EmptyState> : <>
+    {loading ? <LoadingState/> : error ? <ErrorNotice onRetry={()=>{if(roleState.state==='error') setRoleAttempt(value=>value+1);setAttempt(value=>value+1)}}>{error}</ErrorNotice> : !allowed ? <EmptyState>Jurnal mengajar hanya tersedia bagi guru bertugas, kepala sekolah, dan administrator.</EmptyState> : <>
       <p className="help">Guru membuat catatan hari ini (Asia/Jakarta) sesuai kalender kelas. Catatan tersimpan tidak dapat diedit atau dihapus pada tahap ini. Administrator dan kepala sekolah membaca tanpa menyetujui atau mengubah isi. Nama guru/kelas/mapel/tahun disalin saat pencatatan.</p>
       {isTeacher(role) && <ReferenceNotice truncated={choicesTruncated}/>}
       {isTeacher(role) && !editor && <><button className="button" onClick={openEditor}>Catat jurnal hari ini</button>{!choices.length && <EmptyState>Belum ada penugasan aktif. Minta administrator menautkan akun dan menambahkan penugasan sebelum menyimpan jurnal.</EmptyState>}</>}

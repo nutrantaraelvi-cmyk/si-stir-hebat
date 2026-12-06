@@ -8,6 +8,7 @@ import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { canReadMasterData, masterDefinitions, masterPayload, validateMaster, type MasterKind, type MasterRow, type ReferenceTable } from './master'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { isAdministrator, isPending, isPrincipal, isTeacher } from '../../utils/permissions'
+import '../../styles/features/school/MasterData.css'
 
 const pageSize = 20
 

@@ -60,7 +60,9 @@ async function mockSchool(page: Page, { role = 'administrator', signedIn = true,
     if (url.pathname.endsWith('/user')) return json({ user })
     if (url.pathname.endsWith('/profiles')) {
       if (method === 'PATCH') { profile = { ...profile, ...request.postDataJSON() }; return json(profile) }
-      return json([profile])
+      // Sama seperti RLS profiles_read_self: profil akun lain tidak pernah terbaca.
+      const filter = url.searchParams.get('id')
+      return json(!filter || filter === `eq.${userId}` ? [profile] : [])
     }
     if (url.pathname.endsWith('/rpc/dashboard_overview')) {
       if (failNews) return json({ message: 'Unavailable' }, 503)
@@ -118,58 +120,88 @@ async function mockSchool(page: Page, { role = 'administrator', signedIn = true,
       const limit = Number(url.searchParams.get('limit') ?? visible.length)
       return json(visible.slice(offset, offset + limit))
     }
+    if (url.pathname.endsWith('/rpc/record_auth_event')) return route.fulfill({ status: 204 })
+    if (url.pathname.endsWith('/rpc/guardian_attendance')) return json([])
+    if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
     throw new Error(`Unexpected mocked request: ${method} ${url.pathname}`)
   })
 }
 
-test('administrator reviews a verified guardian link before saving', async ({ page }) => {
-  await mockSchool(page)
-  const registryId = '20000000-0000-4000-8000-000000000010'
-  const accountId = '20000000-0000-4000-8000-000000000099'
+async function mockAccountLink(page: Page, account: { profile_id: string; full_name: string; email: string; role: string }, registryId: string) {
+  const lookups: unknown[] = []
+  const writes: unknown[] = []
+  let profileReads = 0
   await page.route('**/rest/v1/profiles?*', route => {
-    const target = new URL(route.request().url()).searchParams.get('id')
-    if (target === `eq.${accountId}`) return route.fulfill({ json: [{ role: 'parent' }] })
+    if (new URL(route.request().url()).searchParams.get('id') !== `eq.${userId}`) profileReads++
     return route.fallback()
+  })
+  await page.route('**/rest/v1/rpc/find_school_account', route => {
+    const body = route.request().postDataJSON()
+    lookups.push(body)
+    return route.fulfill({ json: body.lookup_email === account.email ? [account] : [] })
   })
   await page.route('**/rest/v1/students?*', route => route.fulfill({
     json: [{ id: registryId, name: 'Data Contoh Siswa', is_active: true }],
   }))
-  let writes = 0
   await page.route('**/rest/v1/rpc/set_account_relationship', route => {
-    writes++
-    expect(route.request().postDataJSON()).toEqual({
-      relationship_kind: 'parent', registry_id: registryId,
-      profile_id: accountId, active: true, reason: 'Verifikasi data contoh',
-    })
+    const body = route.request().postDataJSON()
+    writes.push(body)
+    // Server memvalidasi peran (school_private.set_account_relationship).
+    if (body.active && body.relationship_kind !== account.role) return route.fulfill({ status: 400, json: { code: '23514', message: 'Account role does not match the relationship' } })
     return route.fulfill({ json: true })
   })
-  await page.goto('/')
-  await clickNavLink(page, 'Tautan akun')
+  return { lookups, writes, profileReads: () => profileReads }
+}
+
+async function fillGuardianLink(page: Page, email: string) {
   await page.getByLabel('Jenis tautan').selectOption('parent')
   await page.getByLabel('Kode siswa').fill('SISWA_01')
-  await page.getByLabel('ID akun').fill(accountId)
+  await page.getByLabel('Email akun').fill(email)
   await page.getByLabel('Alasan verifikasi atau pencabutan').fill('Verifikasi data contoh')
   await page.getByRole('button', { name: 'Tinjau tautan' }).click()
-  await expect(page.getByRole('alertdialog')).toContainText('Data Contoh Siswa')
-  expect(writes).toBe(0)
+}
+
+test('administrator finds a guardian by email and reviews name and email before saving', async ({ page }) => {
+  await mockSchool(page)
+  const registryId = '20000000-0000-4000-8000-000000000010'
+  const account = { profile_id: '20000000-0000-4000-8000-000000000099', full_name: 'Data Contoh Wali', email: 'wali.contoh@example.test', role: 'parent' }
+  const mock = await mockAccountLink(page, account, registryId)
+  await page.goto('/')
+  await clickNavLink(page, 'Tautan akun')
+  await fillGuardianLink(page, 'tidak.ada@example.test')
+  await expect(page.getByRole('alert')).toContainText('tidak ditemukan atau emailnya belum diverifikasi')
+  await page.getByLabel('Email akun').fill(account.email)
+  await page.getByRole('button', { name: 'Tinjau tautan' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('Data Contoh Siswa')
+  await expect(dialog).toContainText('Data Contoh Wali')
+  await expect(dialog).toContainText(account.email)
+  await expect(dialog).toContainText('wali siswa')
+  expect(mock.writes).toEqual([])
   await page.getByRole('button', { name: 'Ya, simpan' }).click()
   await expect(page.getByRole('status')).toHaveText('Perubahan tersimpan dan tercatat.')
-  expect(writes).toBe(1)
+  expect(mock.lookups).toEqual([{ lookup_email: 'tidak.ada@example.test' }, { lookup_email: account.email }])
+  expect(mock.writes).toEqual([{
+    relationship_kind: 'parent', registry_id: registryId,
+    profile_id: account.profile_id, active: true, reason: 'Verifikasi data contoh',
+  }])
+  expect(mock.profileReads()).toBe(0)
 })
 
-test('administrator is blocked from linking a parent account to a non-parent profile', async ({ page }) => {
+test('server rejects linking a guardian relationship to a non-parent account', async ({ page }) => {
   await mockSchool(page)
-  await page.route('**/rest/v1/students?*', route => route.fulfill({
-    json: [{ id: '20000000-0000-4000-8000-000000000011', name: 'Data Contoh Siswa', is_active: true }],
-  }))
+  const account = { profile_id: '20000000-0000-4000-8000-000000000098', full_name: 'Data Contoh Guru', email: 'guru.contoh@example.test', role: 'teacher' }
+  const mock = await mockAccountLink(page, account, '20000000-0000-4000-8000-000000000011')
   await page.goto('/')
   await clickNavLink(page, 'Tautan akun')
-  await page.getByLabel('Jenis tautan').selectOption('parent')
-  await page.getByLabel('Kode siswa').fill('SISWA_01')
-  await page.getByLabel('ID akun').fill(userId)
-  await page.getByLabel('Alasan verifikasi atau pencabutan').fill('Verifikasi data contoh')
-  await page.getByRole('button', { name: 'Tinjau tautan' }).click()
-  await expect(page.getByRole('alert')).toContainText('wali siswa')
+  await fillGuardianLink(page, account.email)
+  await expect(page.getByRole('alertdialog')).toContainText('Peran akun ini bukan wali siswa')
+  await page.getByRole('button', { name: 'Ya, simpan' }).click()
+  await expect(page.getByRole('alert')).toContainText('akun harus aktif sebagai wali siswa')
+  expect(mock.writes).toHaveLength(1)
+  expect(mock.profileReads()).toBe(0)
 })
 
 test('guardian portal renders attendance and clears it when the link is revoked', async ({ page }) => {
@@ -474,6 +506,44 @@ test('login failure can be retried, session survives reload, and logout protects
   await expect(page).toHaveURL(/\/login$/)
 })
 
+test('repeated login failures lock the form, survive reload, and unlock after the wait', async ({ page }) => {
+  await page.clock.install()
+  await mockSchool(page, { signedIn: false })
+  await page.goto('/login')
+  const submit = page.getByRole('button', { name: 'Masuk', exact: true })
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('wrong-password')
+  for (let attempt = 1; attempt < 5; attempt++) {
+    await submit.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Tidak dapat masuk' })).toBeVisible()
+  }
+  await submit.click()
+  const lockAlert = page.getByRole('alert').filter({ hasText: 'Terlalu banyak percobaan masuk' })
+  await expect(lockAlert).toContainText(/(30|29|28) detik/)
+  await expect(page.getByRole('button', { name: 'Tunggu sebentar…' })).toBeDisabled()
+  await page.reload()
+  await expect(lockAlert).toBeVisible()
+  await page.clock.fastForward('00:31')
+  await expect(submit).toBeEnabled()
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
+  await submit.click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  expect(await page.evaluate(() => localStorage.getItem('si-stir:login-throttle'))).toBeNull()
+})
+
+test('server rate limit on login locks the form without exposing the raw error', async ({ page }) => {
+  await mockSchool(page, { signedIn: false })
+  await page.route('**/auth/v1/token**', route => route.fulfill({ status: 429, json: { error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' } }))
+  await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Terlalu banyak percobaan masuk' })).toContainText(/1 menit|5\d detik/)
+  await expect(page.getByText('Request rate limit reached')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Tunggu sebentar…' })).toBeDisabled()
+})
+
 test('dashboard shows published news and teacher has no editor', async ({ page }) => {
   await mockSchool(page, { role: 'teacher' })
   await page.goto('/dashboard')
@@ -561,6 +631,72 @@ test('pending account can edit its profile without school announcements', async 
   await expect(page.getByRole('status')).toContainText('Nama berhasil disimpan')
   await page.reload()
   await expect(page.getByLabel('Nama lengkap')).toHaveValue('Nama Baru')
+})
+
+test('teacher profile shows registry identity, assignments, and teacher shortcuts', async ({ page }) => {
+  await mockSchool(page, { role: 'teacher' })
+  await page.route('**/rest/v1/teacher_assignments?*', route => route.fulfill({ json: [
+    { id: 'assignment-profile', school_classes: { name: 'Data Contoh Kelas 1A' }, subjects: { name: 'Data Contoh Matematika' } },
+  ] }))
+  await page.goto('/akun')
+  await expect(page.getByRole('heading', { level: 1, name: 'Pengguna Uji' })).toBeVisible()
+  await expect(page.getByText('Si Penggerak', { exact: true })).toBeVisible()
+  const card = page.getByRole('region', { name: 'Identitas guru' })
+  await expect(card.getByText('GURU_01', { exact: true })).toBeVisible()
+  await expect(card.getByText('Data Contoh Kelas 1A', { exact: true })).toBeVisible()
+  const shortcuts = card.getByRole('navigation', { name: 'Pintasan sesuai peran' })
+  await expect(shortcuts.getByRole('link', { name: /Absensi mandiri/ })).toHaveAttribute('href', '/absensi-guru')
+  await expect(shortcuts.getByRole('link', { name: /Akun sekolah/ })).toHaveCount(0)
+})
+
+test('student profile shows own class card in student voice', async ({ page }) => {
+  await mockSchool(page, { role: 'student' })
+  await page.route('**/rest/v1/students?*', route => route.fulfill({ json: [{ id: 'student-profile', code: 'SISWA_07', name: 'Data Contoh Murid' }] }))
+  await page.route('**/rest/v1/class_enrollments?*', route => route.fulfill({ json: [
+    { id: 'enrollment-profile', school_classes: { name: 'Data Contoh Kelas 2B', grade: 2 }, academic_years: { name: 'Data Contoh 2026/2027' } },
+  ] }))
+  await page.goto('/akun')
+  const card = page.getByRole('region', { name: 'Kartu muridku' })
+  await expect(card.getByText('SISWA_07', { exact: true })).toBeVisible()
+  await expect(card.getByText('Data Contoh Kelas 2B · Kelas 2', { exact: true })).toBeVisible()
+  await expect(card.getByText(/wali kelasmu/)).toBeVisible()
+  await expect(card.getByRole('link', { name: /Nilaiku/ })).toHaveAttribute('href', '/asesmen')
+  await expect(page.getByRole('link', { name: /Log audit/ })).toHaveCount(0)
+})
+
+test('parent profile lists verified children with attendance summary', async ({ page }) => {
+  await mockSchool(page, { role: 'parent' })
+  await page.route('**/rest/v1/rpc/guardian_attendance', route => route.fulfill({ json: [{
+    id: 'child-profile', name: 'Data Contoh Ananda',
+    attendance: [{ id: 'a', date: '2026-11-10', status: 'present' }, { id: 'b', date: '2026-11-09', status: 'present' }, { id: 'c', date: '2026-11-08', status: 'sick' }],
+  }] }))
+  await page.goto('/akun')
+  const card = page.getByRole('region', { name: 'Ananda yang terhubung' })
+  await expect(card.getByText('Data Contoh Ananda', { exact: true })).toBeVisible()
+  await expect(card.getByText('Hadir 2 dari 3 catatan terbaru · sakit 1, izin 0, alpa 0')).toBeVisible()
+  await expect(card.getByRole('link', { name: /Komunikasi/ })).toBeVisible()
+})
+
+test('administrator profile shows school totals and stays within a phone viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await mockSchool(page)
+  await page.goto('/akun')
+  const card = page.getByRole('region', { name: 'Ringkasan pengelolaan' })
+  await expect(card.getByText('Murid aktif', { exact: true })).toBeVisible()
+  await expect(card.getByRole('link', { name: /Tautan akun/ })).toHaveAttribute('href', '/tautan-akun')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('role data failure keeps the identity form usable', async ({ page }) => {
+  await mockSchool(page, { role: 'teacher' })
+  // 500, bukan 503: klien PostgREST mencoba ulang 503 sehingga tes menjadi lambat.
+  await page.route('**/rest/v1/teachers?*', route => route.fulfill({ status: 500, json: { code: 'XX000', message: 'Unavailable' } }))
+  await page.goto('/akun')
+  await expect(page.getByRole('alert').filter({ hasText: 'Data peran belum dapat dimuat' })).toBeVisible()
+  await page.getByLabel('Nama lengkap').fill('Nama Guru Baru')
+  await page.getByRole('button', { name: 'Simpan nama' }).click()
+  await expect(page.getByText('Nama berhasil disimpan.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Nama Guru Baru' })).toBeVisible()
 })
 
 test('manager publishes plain text announcement', async ({ page }) => {
@@ -1023,6 +1159,38 @@ test('attendance teacher records unmarked pupils then corrects with a reason',as
   await page.getByRole('button',{name:'Simpan absensi',exact:true}).click()
   await page.getByRole('button',{name:'Ya, simpan absensi'}).click()
   await expect(page.getByText('Data Contoh Koreksi',{exact:true})).toBeVisible()
+})
+
+test('attendance saved offline is queued on the device and synced when the connection returns',async({page,context})=>{
+  await mockAttendance(page)
+  await page.goto('/absensi')
+  await page.getByLabel('Status Data Contoh Satu',{exact:true}).selectOption('present')
+  await context.setOffline(true)
+  await page.getByRole('button',{name:'Simpan absensi',exact:true}).click()
+  await page.getByRole('button',{name:'Ya, simpan absensi'}).click()
+  await expect(page.getByRole('status').filter({hasText:'disimpan di perangkat dan belum tersinkron'})).toBeVisible()
+  const queue=page.getByRole('region',{name:'Absensi di perangkat ini'})
+  await expect(queue).toContainText('1 perubahan · Belum tersinkron')
+  await context.setOffline(false)
+  await expect(page.getByRole('status').filter({hasText:'1 antrean absensi berhasil dikirim'})).toBeVisible()
+  await expect(queue.getByText('Belum tersinkron')).toHaveCount(0)
+  await expect(page.getByLabel('Status Data Contoh Satu',{exact:true})).toHaveValue('present')
+})
+
+test('offline attendance that conflicts with a newer change is kept for review instead of resent',async({page,context})=>{
+  await mockAttendance(page,'teacher',{conflict:true})
+  await page.goto('/absensi')
+  await page.getByLabel('Status Data Contoh Satu',{exact:true}).selectOption('sick')
+  await context.setOffline(true)
+  await page.getByRole('button',{name:'Simpan absensi',exact:true}).click()
+  await page.getByRole('button',{name:'Ya, simpan absensi'}).click()
+  await context.setOffline(false)
+  const queue=page.getByRole('region',{name:'Absensi di perangkat ini'})
+  await expect(queue).toContainText('Konflik: data sudah diubah di perangkat lain')
+  await expect(queue.getByRole('button',{name:'Kirim sekarang'})).toHaveCount(0)
+  page.once('dialog',dialog=>void dialog.accept())
+  await queue.getByRole('button',{name:'Buang antrean'}).click()
+  await expect(queue).toHaveCount(0)
 })
 
 test('attendance student sees own record without editors or staff history',async({page})=>{
@@ -1679,6 +1847,23 @@ for (const role of ['administrator', 'principal', 'teacher', 'student', 'parent'
   })
 }
 
+for (const [role, character, trait, voice] of [
+  ['student', 'Si Penjelajah', 'Ceria', 'ruang belajarmu'],
+  ['teacher', 'Si Penggerak', 'Tekun', 'kelas Anda'],
+  ['parent', 'Si Pendamping', 'Hangat', 'Bapak/Ibu'],
+  ['principal', 'Si Nakhoda', 'Bijak', 'tindak lanjut'],
+  ['administrator', 'Si Penjaga Sistem', 'Teliti', 'Periksa status'],
+] as const) test(`${role} space shows its own character and voice`, async ({ page }) => {
+  await mockSchool(page, { role })
+  await page.goto('/dashboard')
+  const space = page.locator(`.role-space--${role}`)
+  await expect(space.getByText(`${character} di SDN 03 Wonosari`)).toBeVisible()
+  await expect(space.getByRole('list', { name: 'Karakter ruang' }).getByRole('listitem')).toHaveCount(3)
+  await expect(space.getByRole('listitem').filter({ hasText: trait })).toBeVisible()
+  await expect(space.locator('.role-persona-emblem svg')).toHaveCount(1)
+  await expect(page.locator('.board-heading').first()).toContainText(voice)
+})
+
 test('school overview renders active registry counts from the overview call', async ({ page }) => {
   await mockSchool(page)
   await page.route('**/rpc/dashboard_overview', route => route.fulfill({ json: {
@@ -1854,4 +2039,69 @@ test('assessment result shows the KKM label next to the score', async ({ page })
   await page.goto('/asesmen')
   await page.getByRole('button', { name: 'Buka asesmen' }).click()
   await expect(page.getByText('CONTOH01 · Nilai 10 / 20 · Belum tuntas')).toBeVisible()
+})
+
+for (const [role, defaults] of [
+  ['teacher', ['Absensi kelas', 'Jurnal mengajar', 'Materi kelas', 'Tugas kelas']],
+  ['principal', ['Supervisi akademik', 'Peninjauan modul ajar', 'Kehadiran guru', 'Dokumen sekolah']],
+  ['parent', ['Kehadiran anak', 'Laporan ketidakhadiran', 'Tugas kelas', 'Komunikasi dengan guru']],
+  ['administrator', ['Akun sekolah', 'Tautan akun', 'Data sekolah', 'Pengumuman']],
+] as const) {
+  test(`${role} can personalize workspace shortcuts`, async ({ page }) => {
+    await mockSchool(page, { role })
+    await page.goto('/dashboard')
+    const panel = page.getByRole('region', { name: 'Pintasan saya' })
+    await expect(panel).toBeVisible()
+    await expect(panel.getByText(/^Selamat (pagi|siang|sore|malam)/)).toBeVisible()
+    const pinned = panel.getByRole('list', { name: 'Layanan yang disematkan' })
+    await expect(pinned.getByRole('link')).toHaveText(defaults.map(title => new RegExp(title)))
+
+    await panel.getByRole('button', { name: 'Atur pintasan' }).click()
+    await panel.getByRole('checkbox', { name: defaults[0], exact: true }).uncheck()
+    await panel.getByRole('button', { name: `Majukan ${defaults[2]}` }).click()
+    await expect(pinned.getByRole('link')).toHaveText([defaults[2], defaults[1], defaults[3]].map(title => new RegExp(title)))
+    await panel.getByRole('button', { name: 'Selesai mengatur' }).click()
+
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'Layanan yang disematkan' }).getByRole('link')).toHaveText([defaults[2], defaults[1], defaults[3]].map(title => new RegExp(title)))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
+
+test('workspace remembers recently opened services and ignores tampered shortcuts', async ({ page }) => {
+  await mockSchool(page, { role: 'teacher' })
+  await page.goto('/dashboard')
+  await page.locator('.teacher-service-card[href="/jadwal"]').click()
+  await expect(page).toHaveURL(/\/jadwal$/)
+  await page.goto('/dashboard')
+  const panel = page.getByRole('region', { name: 'Pintasan saya' })
+  await expect(panel.getByText('Terakhir dibuka')).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Jadwal mengajar' })).toBeVisible()
+
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(item => item.startsWith('si-stir:ruang:teacher:'))
+    if (key) localStorage.setItem(key, JSON.stringify({ pinned: ['/sekolah', 'https://contoh.invalid', '/jurnal'], recent: [], custom: true }))
+  })
+  await page.reload()
+  const pinned = page.getByRole('list', { name: 'Layanan yang disematkan' })
+  await expect(pinned.getByRole('link')).toHaveText([/Jurnal mengajar/])
+  await expect(page.locator('.ws-shortcuts a[href="/sekolah"]')).toHaveCount(0)
+})
+
+test('student can personalize shortcuts in friendly language', async ({ page }) => {
+  await mockSchool(page, { role: 'student' })
+  await page.goto('/dashboard')
+  const panel = page.getByRole('region', { name: 'Pintasanku' })
+  await expect(panel).toBeVisible()
+  await expect(panel.getByText('Pilih kegiatan favoritmu')).toBeVisible()
+  const pinned = panel.getByRole('list', { name: 'Layanan yang disematkan' })
+  await expect(pinned.getByRole('link')).toHaveText([/Materi kelas/, /Tugas kelas/, /Jadwal pelajaran/, /Asesmen dan hasil/])
+  await panel.getByRole('button', { name: 'Atur pintasanku' }).click()
+  await panel.getByRole('checkbox', { name: 'Kehadiranku', exact: true }).check()
+  await panel.getByRole('checkbox', { name: 'Jadwal pelajaran', exact: true }).uncheck()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Pintasanku' }).getByRole('list', { name: 'Layanan yang disematkan' }).getByRole('link'))
+    .toHaveText([/Materi kelas/, /Tugas kelas/, /Asesmen dan hasil/, /Kehadiranku/])
+  await expect(page.locator('.ws-shortcuts a[href="/sekolah"], .ws-shortcuts a[href="/absensi-guru"]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

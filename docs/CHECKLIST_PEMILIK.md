@@ -11,15 +11,24 @@ Checklist ini menyiapkan langkah yang perlu dilakukan langsung oleh pemilik/oper
 - [ ] Tetapkan administrator pertama lewat prosedur operator tepercaya; jangan mengubah peran akun melalui UI aplikasi.
 - [ ] Jalankan UAT dengan akun uji untuk seluruh peran. UAT akun sekolah nyata tetap memerlukan jadwal, persetujuan, dan operator sekolah.
 
+## CAPTCHA (Cloudflare Turnstile)
+
+Kode sudah siap dan nonaktif selama site key kosong. Urutan wajib diikuti. Bila CAPTCHA dinyalakan di Supabase sebelum frontend membawa site key, semua login gagal.
+
+- [ ] Buat widget Turnstile di dashboard Cloudflare (gratis) untuk domain produksi, plus `localhost` bila perlu uji lokal. Catat **site key** (publik) dan **secret key** (rahasia).
+- [ ] Vercel: setel `VITE_TURNSTILE_SITE_KEY` = site key di Production/Preview, lalu deploy ulang. Pastikan widget tampil di /login, /daftar, dan /lupa-kata-sandi.
+- [ ] Baru setelah itu: Supabase Dashboard → Authentication → Attack Protection → aktifkan CAPTCHA, penyedia Turnstile, tempel **secret key** di sana (jangan di repo atau `VITE_*`).
+- [ ] Uji login, daftar, dan lupa kata sandi dengan akun uji. Bila ada masalah, matikan CAPTCHA di Supabase terlebih dahulu, baru kosongkan site key.
+
 ## Migration hosted
 
 - [ ] Perbaiki resolusi DNS/jaringan lokal untuk URL project Supabase di `.env.local`; `check:supabase` 21 November 2026 gagal `ENOTFOUND` sebelum mencapai Auth. URL terverifikasi cocok dengan project tersambung; jangan kirim key/kredensial. Ringkasan diagnostik aman: `docs/logs/check-supabase-diagnostic-2026-11-21.log`.
 
-- [ ] Verifikasi 23 versi hosted terhadap daftar berkas lokal dan `docs/MIGRATION_REVIEW_2026-11-20.md`.
+- [ ] Verifikasi 23 versi hosted terhadap daftar berkas lokal dan `docs/archive/MIGRATION_REVIEW_2026-11-20.md`.
 - [ ] Pastikan backup dan uji restore ke lingkungan terisolasi berhasil.
 - [ ] Selesaikan Security Advisor baseline (saat ini ada WARN perlindungan kata sandi bocor nonaktif) sebelum penerapan; jangan meminta agen melewati syarat Advisor bersih.
 - [ ] Setelah tiap tahap, jalankan `npm run check:supabase` dan tinjau Security Advisor. Berhenti bila ada temuan baru/tidak bersih.
-- [ ] Sebelum UAT modul baru, setujui dan terapkan migration yang masih tercatat belum hosted di `docs/MIGRATION_REVIEW_2026-11-20.md` (notifikasi, laporan ketidakhadiran, 7 Kebiasaan, dokumen sekolah, absensi guru); catat versi yang diterapkan.
+- [ ] Sebelum UAT modul baru, setujui dan terapkan migration yang masih tercatat belum hosted di `docs/archive/MIGRATION_REVIEW_2026-11-20.md` (notifikasi, laporan ketidakhadiran, 7 Kebiasaan, dokumen sekolah, absensi guru); catat versi yang diterapkan.
 - [ ] Setelah migration diterapkan, jalankan baris UAT bagian 9 di `docs/UAT_CHECKLIST.md` dengan akun uji sintetis tiap peran; jangan memakai data siswa nyata.
 
 ## Vercel

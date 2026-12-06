@@ -74,6 +74,10 @@ async function setupTeacher(page: Page, initialMessages: Record<string, unknown>
       return json(messages.slice(start, start + limit))
     }
 
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
+
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
@@ -122,10 +126,13 @@ for (const role of ['principal', 'administrator', 'student', 'pending'] as const
       const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
       if (url.pathname.endsWith('/user')) return json({ user })
       if (url.pathname.endsWith('/profiles')) return json([{ role }])
+      if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
       if (url.pathname.endsWith('/rpc/communication_recipients') || url.pathname.endsWith('/communication_messages')) {
         contacted.push(url.pathname)
         return json([])
       }
+      // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+      if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
       throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
     })
 

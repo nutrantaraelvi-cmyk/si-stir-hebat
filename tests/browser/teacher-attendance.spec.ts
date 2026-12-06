@@ -144,6 +144,10 @@ async function mockSupabase(page: Page, role: string, initial: Attendance[], cor
       return json(updated)
     }
 
+    // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
+
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 

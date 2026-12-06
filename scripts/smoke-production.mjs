@@ -16,8 +16,13 @@ function record(name, ok, detail) {
   console.log(`${ok ? 'LULUS' : 'GAGAL'} ${name}${detail ? ` — ${detail}` : ''}`)
 }
 
+// Deployment Vercel yang dilindungi (Preview, atau produksi sebelum dipromosikan) hanya
+// bisa dibuka otomasi dengan secret "Protection Bypass for Automation".
+const bypassSecret = (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? '').trim()
+const appHeaders = bypassSecret ? { 'x-vercel-protection-bypass': bypassSecret } : {}
+
 async function get(path, init) {
-  return fetch(new URL(path, baseUrl), { ...init, signal: AbortSignal.timeout(20000), redirect: 'manual' })
+  return fetch(new URL(path, baseUrl), { ...init, headers: { ...appHeaders, ...init?.headers }, signal: AbortSignal.timeout(20000), redirect: 'manual' })
 }
 
 let page = null

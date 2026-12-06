@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kantor Agen · SI STIR HEBAT</title>
+  <link rel="stylesheet" href="/office.css">
+  <script src="/office.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div><p class="project">SI STIR HEBAT</p><h1>Kantor Agen</h1></div>
+      <div class="connection" id="connection" role="status">Menyambungkan…</div>
+    </header>
+    <section class="office" aria-label="Kantor bersama tiga subagen">
+      <div class="wall" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="desks" class="desks"></div>
+    </section>
+    <section class="feed" aria-labelledby="activity-title">
+      <div class="feed-heading"><h2 id="activity-title">Aktivitas agen</h2><span id="feed-filter"></span></div>
+      <ol id="activity" aria-live="polite"></ol>
+    </section>
+  </main>
+  <template id="desk-template">
+    <article class="desk" data-status="idle">
+      <button class="select-desk" type="button" aria-pressed="false">
+        <span class="workstation" aria-hidden="true">
+          <span class="tabletop"></span><span class="monitor"><i></i><i></i><i></i></span>
+          <span class="person"><i class="head"></i><i class="body"></i><i class="hand left"></i><i class="hand right"></i></span>
+          <span class="mug"></span>
+        </span>
+        <span class="desk-name"></span><span class="desk-status"></span>
+      </button>
+      <div class="assignment"><p class="task"></p><p class="detail"></p><time class="updated"></time></div>
+    </article>
+  </template>
+</body>
+</html>

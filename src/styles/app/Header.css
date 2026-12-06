@@ -1,0 +1,154 @@
+/* Gaya khusus Header.tsx. Gaya bersama ada di src/styles/. */
+
+.main-nav{display:flex;gap:8px;flex-wrap:wrap}
+.main-nav a{padding:10px 12px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:700}
+.main-nav a:hover{background:var(--ink);color:white}
+@media (max-width:600px) {
+  .main-nav{width:100%}
+}
+
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:800;font-size:19px}
+.brand small{display:block;font-size:10px;letter-spacing:1.5px;margin-top:3px}
+.logo{display:grid;place-items:center;width:47px;height:47px;background:var(--brand);color:white;border-radius:14px}
+.brand{flex:0 0 auto;white-space:nowrap;min-height:48px}
+.brand small{white-space:nowrap}
+.main-nav{flex:1 1 620px;justify-content:flex-end;gap:4px;max-height:none;overflow:visible;padding-bottom:6px}
+.main-nav a{display:inline-flex;align-items:center;min-height:44px;padding:10px 12px;line-height:1.2;color:var(--ink-soft)}
+.main-nav a:hover{background:var(--brand);color:var(--paper)}
+.main-nav a[aria-current=page]{background:var(--brand);color:var(--paper)}
+@media (max-width:760px) {
+  .main-nav{flex-basis:100%;justify-content:flex-start;gap:2px;padding:6px 0 0;border-top:1px solid var(--line);max-height:none;overflow:visible}
+  .main-nav a{padding:10px;font-size:13px}
+}
+
+.guest-nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+/* Navigation layouts: desktop sidebar, mobile bottom bar + drawer (Q2/D8). */
+.guest-nav a{display:inline-flex;align-items:center;min-height:44px;padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:600}
+.guest-nav a[aria-current=page]{background:var(--brand);color:var(--paper)}
+.bottom-nav{display:none}
+.nav-drawer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:inherit;background:transparent}
+.nav-drawer[open]{display:flex;justify-content:flex-end}
+.nav-drawer::backdrop{background:rgba(30,41,59,.45)}
+.nav-drawer-panel{background:var(--paper);width:min(380px,100vw);height:100%;padding:20px;overflow:auto;box-shadow:-8px 0 24px rgba(30,41,59,.18);display:flex;flex-direction:column;gap:14px}
+.nav-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nav-drawer-head h2{font-size:18px;margin:0}
+.nav-drawer-head button{min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700}
+.nav-drawer-panel nav{display:grid;gap:4px}
+.nav-drawer-panel a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border-radius:10px;text-decoration:none}
+.nav-drawer-panel a:hover{background:var(--surface)}
+.nav-drawer-panel a[aria-current=page]{background:var(--lilac);color:var(--brand);font-weight:800}
+@media (max-width:999px) {
+  .main-nav{display:none}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--paper);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:4px;justify-content:space-around}
+  .bottom-nav a, .bottom-nav button{min-height:48px;min-width:44px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.2;text-align:center;border-radius:10px;padding:4px 2px;border:0;background:none;color:var(--ink-soft);text-decoration:none;font-family:inherit}
+  .bottom-nav a[aria-current=page], .bottom-nav button[aria-expanded=true]{background:var(--lilac);color:var(--brand);font-weight:800}
+  .nav-drawer-panel{width:100%}
+}
+
+@media (min-width:1000px) {
+  .header .brand{white-space:normal}
+  .header .main-nav{flex:1 1 auto;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;gap:2px;max-height:none;overflow:visible}
+  .main-nav a{width:100%;justify-content:flex-start}
+  .guest-nav{margin:0}
+}
+
+.brand .logo { background: var(--brand); color: var(--paper); }
+.main-nav a, .guest-nav a { transition: background-color .15s, color .15s; }
+.main-nav a:hover, .main-nav a.active, .guest-nav a:hover, .guest-nav a.active { background: var(--lilac); color: var(--brand); }
+.nav-drawer-panel { background: var(--paper); }
+.nav-drawer nav a.active, .bottom-nav a.active { color: var(--brand); background: var(--lilac); }
+@media (max-width: 640px) {
+  .bottom-nav { background: var(--paper); border-top: 1px solid var(--line); }
+  .nav-drawer-panel { max-height: min(85dvh, 42rem); overflow-y: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-nav a, .guest-nav a { transition: none; animation: none; }
+}
+
+.nav-drawer { animation: drawer-backdrop-in var(--motion-base) var(--ease-standard) both; }
+.nav-drawer-panel { animation: drawer-panel-in var(--motion-base) var(--ease-standard) both; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-drawer, .nav-drawer-panel { animation: none; }
+}
+
+.main-nav a, .guest-nav a, .bottom-nav a, .bottom-nav button, .nav-drawer-panel a { font-family: var(--font-ui); }
+.brand { font-family: var(--font-heading); }
+.brand .logo, .logo { border: 2.5px solid var(--outline); border-radius: 14px; box-shadow: var(--pop-1); font-family: var(--font-heading); font-weight: 800; }
+.main-nav a, .guest-nav a { border-radius: 999px; font-weight: 700; }
+.main-nav a:hover, .guest-nav a:hover { background: var(--lilac); color: var(--brand); }
+.main-nav a.active, .main-nav a[aria-current=page], .guest-nav a.active, .guest-nav a[aria-current=page] {
+  background: var(--info-bg); color: var(--brand); box-shadow: inset 0 0 0 2px var(--outline);
+}
+@media (max-width: 999px) {
+  .bottom-nav {
+    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 6px; border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
+  }
+  .bottom-nav a, .bottom-nav button { border-radius: 16px; font-weight: 700; }
+  .bottom-nav a[aria-current=page], .bottom-nav a.active, .bottom-nav button[aria-expanded=true] {
+    background: var(--info-bg); color: var(--brand); box-shadow: inset 0 0 0 2px var(--outline);
+  }
+  body:not(:has(.bottom-nav)) { padding-bottom: 0; }
+  /* Tamu tidak punya bottom-nav, jadi tidak perlu ruang cadangan di bawah footer. */
+}
+
+@media (min-width: 1000px) {
+  .header .main-nav { flex: 0 0 auto; }
+  body:not(:has(.main-nav)) { padding-left: 0; }
+  /* Halaman publik (belum ada menu sesi): header kapsul di atas, tanpa sidebar. */
+  .header:not(:has(.main-nav)) {
+    position: static; width: min(1180px, calc(100% - 32px)); height: auto; margin: 16px auto 0;
+    flex-direction: row; align-items: center; justify-content: space-between;
+    padding: 10px 12px 10px 18px; border: 3px solid var(--outline); border-radius: 999px; box-shadow: var(--pop-2); overflow: visible;
+  }
+  .header:not(:has(.main-nav)) .guest-nav { display: flex; gap: 6px; }
+}
+
+.nav-drawer-panel { border-left: 3px solid var(--outline); }
+.nav-drawer-panel a { border-radius: 999px; font-weight: 700; }
+.nav-drawer-panel a[aria-current=page], .nav-drawer-panel a.active { background: var(--info-bg); color: var(--brand); box-shadow: inset 0 0 0 2px var(--outline); }
+
+/* Jumlah notifikasi belum dibaca pada navigasi desktop dan ponsel. */
+.nav-notification-link { position: relative; display: inline-flex; align-items: center; gap: .35rem; }
+.nav-unread-count { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; border-radius: 999px; background: #b4235a; color: #fff; font-size: .72rem; font-weight: 800; line-height: 1; }
+.nav-unread-count.is-error { background: #6b4b00; }
+
+/* ---------- Navigasi ponsel: ikon + label ringkas ---------- */
+.nav-icon { flex: none; }
+.nav-drawer-panel a { gap: 12px; }
+.nav-drawer-panel a .nav-icon { color: var(--brand); }
+@media (max-width: 999px) {
+  .bottom-nav { gap: 2px; }
+  .bottom-nav a, .bottom-nav button { position: relative; min-width: 0; min-height: 56px; gap: 3px; padding: 6px 2px; font-size: 11px; letter-spacing: -.01em; cursor: pointer; }
+  .bottom-nav .nav-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bottom-nav .nav-unread-count { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 1.15rem; height: 1.15rem; font-size: .65rem; }
+  .bottom-nav a:active, .bottom-nav button:active { transform: scale(.96); }
+}
+@media (max-width: 999px) and (prefers-reduced-motion: reduce) {
+  .bottom-nav a:active, .bottom-nav button:active { transform: none; }
+}
+@media (max-width: 999px) {
+  /* Menu "Lainnya" muncul sebagai lembar bawah yang mudah dijangkau jempol. */
+  .nav-drawer[open] { align-items: flex-end; justify-content: center; }
+  .nav-drawer-panel {
+    width: 100%; height: auto; max-height: min(85dvh, 44rem); overflow-y: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    border: 3px solid var(--outline); border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 24px rgb(30 41 59 / 18%);
+    animation-name: drawer-sheet-in;
+  }
+  .nav-drawer-panel::before { content: ''; align-self: center; width: 44px; height: 5px; border-radius: 999px; background: var(--line); }
+  .nav-drawer-head { position: sticky; top: -18px; z-index: 1; margin: -6px -4px 0; padding: 6px 4px 8px; background: var(--paper); }
+  .nav-drawer-panel nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .nav-drawer-panel a { min-width: 0; min-height: 52px; padding: 10px; border: 1.5px solid var(--line); border-radius: 16px; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+}
+@keyframes drawer-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 359px) {
+  /* HP sangat sempit (320 px): label tetap utuh tanpa elipsis. */
+  .bottom-nav { left: 6px; right: 6px; padding: 4px; }
+  .bottom-nav a, .bottom-nav button { font-size: 10px; padding-inline: 1px; }
+}
+@media (max-width: 374px) {
+  /* Dua kolom terlalu sempit di HP kecil dan memotong kata; pakai satu kolom. */
+  .nav-drawer-panel nav { grid-template-columns: 1fr; }
+  .nav-drawer-panel a { min-height: 48px; }
+}

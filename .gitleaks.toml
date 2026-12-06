@@ -1,0 +1,13 @@
+# Konfigurasi gitleaks (dibaca otomatis oleh gitleaks-action di security.yml).
+# Aturan bawaan tetap aktif; hanya nilai fixture SINTETIS yang persis di bawah ini dikecualikan.
+# Jangan menambah pola umum di sini: setiap pengecualian harus nilai palsu yang spesifik.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fixture sintetis untuk tes dan CI, bukan kredensial"
+regexes = [
+  '''sb_publishable_abcdefghijklmnopqrstuv_12345678''',
+  '''sb_publishable_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789''',
+  '''bypass-secret-123''',
+]

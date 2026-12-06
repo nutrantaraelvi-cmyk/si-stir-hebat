@@ -9,12 +9,25 @@ Berkas ini adalah daftar periksa yang dapat dicetak/diisi. `PANDUAN_UAT.md` teta
 
 ## Cara pakai
 
-1. Siapkan akun uji A/K/G/S/W/P sesuai [PANDUAN_UAT.md](PANDUAN_UAT.md) bagian 1 beserta data sintetis minimum.
-2. Jalankan pada build produksi (`npm run build` + `npm run preview`) atau deployment Vercel dengan konfigurasi Supabase valid. Jika panel "Mode demo aktif" muncul, hentikan UAT dan perbaiki konfigurasi.
+1. Siapkan akun uji A/K/G/S/W beserta data sintetis minimum sesuai [PANDUAN_UAT.md](PANDUAN_UAT.md) bagian 1. Gunakan P untuk skenario akun menunggu dan pendaftar sintetis terpisah P-AKT untuk aktivasi.
+2. Sebelum mulai, lengkapi tabel kandidat di bawah. Gunakan build produksi (`npm run build` + `npm run preview`) atau Preview Vercel yang terhubung ke target staging yang disetujui. Jika panel "Mode demo aktif" muncul, catat penghalangnya dan hentikan UAT.
 3. Uji tiap skenario pada desktop 1280×900 dan ponsel 390×844 bila kolom Layar tidak menentukan lain.
 4. Isi kolom **L/G** dengan `L` (lulus), `G` (gagal), atau `B` (terblokir). Tulis tanggal + inisial pada kolom Catatan, mis. `G 2026-11-20/AR: modal tidak muncul`.
-5. Untuk setiap `G`, lampirkan langkah yang gagal, pesan di layar, dan tangkapan layar (simpan di luar repo).
-6. Jangan mengubah kode, migration, atau data hosted selama sesi UAT. Jangan mencatat kata sandi/token di berkas ini.
+5. Gunakan `B` jika skenario belum bisa dijalankan dan catat prasyarat yang kurang, misalnya `B 2026-12-03/QA: relasi wali uji belum terverifikasi`. Gunakan `G` jika skenario dijalankan dan hasilnya menyimpang. Lampirkan langkah, pesan di layar, dan bukti yang sudah disamarkan untuk setiap `G` (simpan di luar repo).
+6. Gunakan data sintetis untuk tindakan pengujian melalui UI. Jadwalkan perubahan kode, migrasi, dan perbaikan langsung pada database secara terpisah. Catat hasil Playwright dengan API tiruan sebagai bukti lokal. Gunakan alias akun dan simpan kredensial di luar checklist.
+
+### Kandidat pengujian
+
+Isi sebelum mencatat hasil UAT. Gunakan [runbook staging](RUNBOOK_STAGING_DAN_MIGRASI.md) untuk mencocokkan target dan migrasi.
+
+| Yang dicatat | Nilai untuk sesi ini |
+| --- | --- |
+| Target staging yang disetujui | Belum ditetapkan |
+| Revisi frontend yang diuji (commit dan ID build/Preview jika ada) | Belum ditetapkan |
+| Migrasi terakhir yang dibutuhkan kandidat | Belum ditetapkan |
+| Migrasi terakhir yang terverifikasi pada staging | Belum diverifikasi |
+| Kesiapan akun A/K/G/S/W dan P serta data sintetis sesuai panduan | Belum diverifikasi |
+| Tanggal dan inisial pemeriksa | — |
 
 ## Legenda
 
@@ -71,6 +84,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 | A-11 | `/absensi` buka sesi dan rekap. | A hanya membaca; tidak ada tombol isi/impor status. | D+M | | |
 | A-12 | Buka `/jurnal`, `/modul-ajar`, `/materi`, `/tugas`, `/asesmen`. | A hanya membaca data yang diizinkan; tidak dapat menulis nilai/absensi. | D+M | | |
 | A-13 | Buka `/supervisi` dan `/ruang-orang-tua`. | Tidak tersedia untuk A; akses URL langsung ditolak. | D+M | | |
+| A-14 | Jalankan AD-14 pada panduan. Cocokkan identitas P-AKT sebagai Kepala Sekolah, periksa statusnya, lalu konfirmasi aktivasi. | P-AKT tetap menunggu setelah langkah 1 dan mendapat peran setelah aktivasi. P tetap tersedia untuk tes akun menunggu. | D+M | | P-AKT perlu email uji terkonfirmasi. |
 
 ## 4. Kepala sekolah (K)
 
@@ -96,7 +110,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 | G-03 | Simpan dari dua tab pada sesi sama. | Konflik revisi terdeteksi; UI minta muat ulang; tidak ada penimpaan diam-diam. | D | | |
 | G-04 | Unduh template XLSX, isi, unggah, periksa preview, konfirmasi. | Preview wajib; kode asing/ganda memblokir; status kosong tidak mengubah catatan. | D+M | | |
 | G-05 | Ulangi impor yang sama setelah respons tidak pasti. | Request ID sama; tidak ada duplikasi. | D | | |
-| G-06 | Rekap rentang ≤31 hari lalu ekspor CSV. | Termasuk "Belum diisi"; >31 hari ditolak; ekspor hanya setelah semua query berhasil. | D+M | | |
+| G-06 | Jalankan GR-06 pada [Panduan UAT](PANDUAN_UAT.md) dengan data sintetis. Bandingkan tabel, CSV, dan XLSX untuk rentang 31 hari, lalu uji 32 hari. | Untuk 31 hari, kode berawalan nol terjaga, status kosong masuk Belum diisi, dan hari tanpa sesi tidak menambah Alpa. Untuk 32 hari, status galat tampil dan kedua ekspor tidak tersedia. | D+M | | Periksa CSV sebagai teks. Catat rentang dan angka hasil tanpa menyalin data akun sekolah. |
 | G-07 | `/jurnal` buat jurnal hari ini. | Tersimpan dengan snapshot server; tidak dapat diedit/dihapus. | D+M | | |
 | G-08 | `/modul-ajar` buat draf lalu kirim. | Draf dapat diubah sebelum dikirim; setelah dikirim menunggu keputusan. | D+M | | |
 | G-09 | `/materi` buat draf lalu terbitkan. | S hanya melihat setelah terbit. | D+M | | |
@@ -106,6 +120,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 | G-13 | `/supervisi` buka supervisi milik G. | G melihat miliknya; supervisi guru lain tidak tampil. | D+M | | |
 | G-14 | `/sekolah/teachers` dan `/sekolah/students`. | Hanya profil sendiri dan siswa kelas penugasan. | D+M | | |
 | G-15 | Buka `/tautan-akun`. | Ditolak. | D+M | | |
+| G-16 | Buka absensi saat online, putuskan koneksi, simpan, lalu sambungkan kembali. Ulangi setelah catatan yang sama diubah dari perangkat kedua. | Perubahan offline masuk antrean dan tersinkron sekali. Pada percobaan kedua, konflik meminta muat ulang dan revisi terbaru tetap tersimpan. | D+M | | Sinkronisasi dan konflik tercakup di Playwright dengan API tiruan. |
 
 ## 6. Siswa (S)
 
@@ -135,7 +150,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 
 | ID | Langkah | Hasil diharapkan | Layar | L/G | Catatan |
 | --- | --- | --- | --- | --- | --- |
-| X-01 | Untuk tiap peran, buka URL yang tidak ada di menunya. | UI menolak dan permintaan data tidak mengembalikan baris (periksa tab Network). | D | | |
+| X-01 | Jalankan pasangan rute SEC-01 pada [Panduan UAT](PANDUAN_UAT.md#pasangan-rute-sec-01) untuk A/K/G/S/W. | Rute pertama terbuka dan rute kedua menunjukkan pembatasan peran dalam sesi yang sama. | D+M | | Catat alias peran, rute, perangkat, dan hasil UI. |
 | X-02 | Sebagai G, coba baca siswa di luar kelas penugasan via Data API dengan sesi G. | Tidak ada baris; penolakan dari database. | D | | |
 | X-03 | Sebagai G, coba unduh URL bukti supervisi G lain. | Ditolak; bucket tetap privat. | D | | |
 | X-04 | Jalankan `npm run check:supabase` dengan `.env.local` benar. | Auth aktif; seluruh tabel pada daftar menolak anonim; tidak membaca baris data. | D | | |
@@ -144,7 +159,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 
 ## 9. Modul baru — 20 November 2026
 
-Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Migration `20261118000100`–`20261118000400` juga belum diterapkan hosted, sehingga skenario yang membutuhkan tabel tersebut baru dapat dijalankan setelah persetujuan dan penerapan migration. Baris DOC dan TA juga bergantung pada `20261120040847`, `20261120043317` (dokumen) dan `20261120042600` (absensi guru) yang belum hosted menurut papan koordinasi.
+Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revisi frontend dan versi migrasi pada kandidat staging sebelum mulai. Riwayat migrasi produksi tercatat di [status proyek](PROJECT_STATUS.md).
 
 | ID | Langkah | Hasil diharapkan | Layar | L/G | Catatan |
 | --- | --- | --- | --- | --- | --- |
@@ -168,17 +183,18 @@ Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Migration `
 | AR-07 | G memutuskan saat laporan sudah diubah wali di waktu yang sama (konflik revisi 40001). | Pesan meminta muat ulang; setelah muat ulang keputusan dapat dikonfirmasi dengan data terbaru. | D+M | | Diuji browser dengan API tiruan. |
 | AR-08 | S atau akun menunggu membuka `/laporan-ketidakhadiran` lewat URL. | Ditolak "Halaman ini tersedia untuk wali terverifikasi dan guru kelas."; daftar laporan dan roster tidak diminta; tautan Laporan ketidakhadiran tidak tampil. | D+M | | Diuji browser dengan API tiruan (desktop + ponsel). |
 | AR-09 | Wali dengan 26 laporan membuka `/laporan-ketidakhadiran`, tekan "Berikutnya", lalu "Sebelumnya". | Halaman 1 menampilkan 25 laporan dan indikator "Daftar terpotong; muat halaman berikutnya."; halaman 2 menampilkan laporan ke-26 tanpa indikator; penanda "Halaman N" berubah. | D+M | | Diuji browser dengan API tiruan (2/2, desktop + ponsel, 7,2 dtk, port 5191). |
+| AR-10 | W menambah lampiran sintetis saat laporan menunggu pemeriksaan. G kelas penugasan dan akun di luar cakupan mencoba membukanya. Setelah keputusan, W mencoba mengubah lampiran. | W pemilik dan G yang berwenang dapat melihat lampiran. Akun di luar cakupan tidak dapat membaca. Setelah diputuskan, lampiran tidak bisa diubah oleh W. | D+M | | |
 | MK-01 | G menerbitkan materi lalu mengarsipkannya lewat dialog konfirmasi; S membuka materi terbit. | Arsip baru berubah setelah "Ya, lanjutkan"; S melihat materi terbit tanpa tombol tulis/arsip. | D+M | | Diuji browser dengan API tiruan (desktop + ponsel). |
 | MJ-01 | K menyetujui modul ajar berstatus Diajukan dengan catatan, lalu mengarsipkannya. | Status berpindah Disetujui → Diarsipkan setelah konfirmasi; catatan pemeriksaan terkirim bersama persetujuan dan tampil di detail modul. | D+M | | Diuji browser dengan API tiruan (desktop + ponsel); tampilan pihak guru belum diuji pada alur ini. |
 | KM-01 | G kirim pesan di `/komunikasi` saat koneksi terputus lalu coba lagi. | Pesan tidak ganda; konfirmasi tampil setelah respons diterima; halaman berikutnya memakai sentinel 25 baris. | D+M | | Diuji browser dengan API tiruan. |
-| DOC-01 | G unggah draf dokumen (kategori, judul ≤160 karakter, berkas PDF/JPEG/PNG/DOCX/XLSX ≤10 MB), lalu klik "Ajukan persetujuan". | Draf hanya tampil di "Dokumen Anda"; setelah diajukan status menjadi "Menunggu persetujuan". | D+M | | Diuji browser dengan API tiruan; `school_documents` belum hosted. |
+| DOC-01 | G unggah draf dokumen (kategori, judul ≤160 karakter, berkas PDF/JPEG/PNG/DOCX/XLSX ≤10 MB), lalu klik "Ajukan persetujuan". | Draf hanya tampil di "Dokumen Anda"; setelah diajukan status menjadi "Menunggu persetujuan". | D+M | | Diuji browser dengan API tiruan. |
 | DOC-02 | K buka "Dokumen masuk", klik "Kembalikan dengan catatan" dengan catatan kosong atau <5 karakter. | Aksi ditolak dengan pesan "Catatan revisi … wajib diisi minimal 5 karakter"; status tidak berubah dan tidak ada permintaan tulis terkirim. | D+M | | Diuji browser dengan API tiruan. |
 | DOC-03 | K mengembalikan dokumen dengan catatan ≥5 karakter. | Status "Perlu revisi"; catatan tampil sebagai "Catatan pemeriksa" bagi G; G dapat mengunggah versi baru lalu mengajukan ulang. | D+M | | |
 | DOC-04 | K menyetujui lalu mengarsipkan dokumen yang diajukan. | Status "Disetujui" → "Diarsipkan"; klik "Arsipkan dokumen" memunculkan dialog konfirmasi (fokus di tombol konfirmasi, Escape membatalkan), dan hanya "Ya, arsipkan" yang mengirim perubahan; riwayat versi & tinjauan mencatat setiap perpindahan beserta catatannya. | D+M | | Diuji browser dengan API tiruan, termasuk fokus dialog, jebakan Tab, dan Escape. |
 | DOC-05 | A membuka `/dokumen`. | Hanya metadata teknis; tidak ada tombol unggah/setujui/kembalikan/arsip; teks menjelaskan persetujuan milik kepala sekolah. | D+M | | |
 | DOC-06 | S atau W membuka `/dokumen` lewat URL; G mencoba membuka dokumen guru lain. | Halaman menolak dengan "Halaman ini tersedia untuk guru, kepala sekolah, dan administrator."; daftar dokumen guru lain tidak tampil; penegakan tetap dari RLS. | D+M | | Penolakan S, W, dan akun menunggu diuji browser dengan API tiruan tanpa pembacaan `school_documents` (6/6, desktop + ponsel); G lintas guru tetap mengandalkan RLS. |
 | DOC-07 | Guru dengan 26 dokumen membuka `/dokumen`, tekan "Berikutnya", lalu "Sebelumnya". | Halaman 1 menampilkan 25 dokumen dan indikator "Daftar terpotong; muat halaman berikutnya."; halaman 2 menampilkan dokumen ke-26 tanpa indikator; judul dokumen tidak terduplikasi. | D+M | | Diuji browser dengan API tiruan (2/2, desktop + ponsel, 11,4 dtk bersama absensi guru, port 5191). |
-| TA-01 | G klik "Absen masuk" lalu "Absen keluar" pada hari berjalan. | Waktu tampil di "Absensi hari ini" pada zona Asia/Jakarta; riwayat bertambah satu baris untuk tanggal tersebut. | D+M | | Diuji browser dengan API tiruan; `teacher_attendance` belum hosted. |
+| TA-01 | G klik "Absen masuk" lalu "Absen keluar" pada hari berjalan. | Waktu tampil di "Absensi hari ini" pada zona Asia/Jakarta; riwayat bertambah satu baris untuk tanggal tersebut. | D+M | | Diuji browser dengan API tiruan. |
 | TA-02 | Putuskan koneksi tepat saat "Absen masuk", lalu klik "Kirim ulang absen masuk". | Tombol berubah jadi kirim ulang; permintaan memakai ID permintaan yang sama sehingga tidak ada baris ganda setelah berhasil. | D+M | | Diuji browser dengan respons pertama digagalkan. |
 | TA-03 | G mengajukan koreksi dengan alasan <5 karakter, lalu dengan alasan valid. | Alasan pendek ditolak "minimal 5 karakter"; koreksi valid berstatus "Menunggu persetujuan" dan muncul di "Koreksi saya". | D+M | | |
 | TA-04 | K menyetujui satu koreksi dan menolak koreksi lain dengan catatan. | Status menjadi "Disetujui"/"Ditolak"; catatan kepala sekolah tampil; saringan status koreksi memfilter daftar. | D+M | | |

@@ -82,7 +82,7 @@ returning id, role;
 
 Vercel meng-host frontend; Supabase melayani Auth, database dan berkas privat. Pantau keduanya. Pilih kapasitas/backup Supabase sesuai penggunaan, uji pemulihan backup, dan evaluasi kuota serta email sebelum peluncuran. Rollback frontend tidak membatalkan migration database. Simpan perubahan database sebagai migration baru dan uji sebelum diterapkan.
 
-Workflow `.github/workflows/verify.yml` berada di root repository mandiri ini. Workflow memakai Node 24, menjalankan `npm ci`, `npm run check`, memasang Chromium, lalu menjalankan `npm run test:browser` dengan endpoint dan kunci publishable tiruan khusus tes. Hasil CI tidak membuktikan login/email produksi berhasil. Status siap pakai penuh membutuhkan deployment terverifikasi dan UAT operator sekolah.
+Workflow `.github/workflows/ci.yml` berada di root repository mandiri ini (rincian di [CI_RUNBOOK.md](CI_RUNBOOK.md)). Workflow memakai Node 24, menjalankan `npm ci`, setiap langkah `npm run check` sebagai job paralel, Supabase lokal untuk migration, lalu `npm run test:browser` dengan endpoint dan kunci publishable tiruan khusus tes. Hasil CI tidak membuktikan login/email produksi berhasil. Status siap pakai penuh membutuhkan deployment terverifikasi dan UAT operator sekolah.
 
 ## Riwayat verifikasi deployment pada 14 November 2026
 

@@ -1,0 +1,6 @@
+/* Gaya khusus Assessments.tsx. Gaya bersama ada di src/styles/. */
+
+.assessments-page > details { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.assessments-page > details > summary { display: flex; min-height: var(--touch); align-items: center; color: var(--brand); font-weight: 800; text-underline-offset: .2em; }
+.assessments-page > details[open] { padding-bottom: 18px; }
+.assessments-page > article.announcement-editor { border-top: 3px solid var(--brand-accent); }

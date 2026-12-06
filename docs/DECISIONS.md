@@ -1,5 +1,16 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)
+
+- **D9 — Pendaftaran mandiri diizinkan (menggantikan PRD 6.2):** pengguna boleh mendaftar sendiri di `/daftar`. Akun baru berstatus `pending` tanpa akses layanan. Pengguna wajib memverifikasi email, lalu **administrator** memeriksa identitas dan menetapkan peran di halaman Akun sekolah (RPC `assign_school_role` menolak email yang belum terverifikasi). Metadata peran dari pendaftar tetap diabaikan. Pembuatan akun oleh admin tetap boleh dilakukan.
+- **D10 — Login memakai email (menggantikan PRD 6.1):** identitas login adalah email dan kata sandi untuk semua peran. NISN/NIP tetap menjadi data registri, bukan identitas login.
+- **D11 — Remote Git resmi `origin`** (`nutrantaraelvi-cmyk/si-stir-hebat`, CI `verify`). Push hanya ke remote ini (`git config remote.pushDefault origin`). Nama remote diubah 25 November 2026 (sebelumnya `nutrantaraelvi`). Remote `mariomagfii` (`mariomagfii-sys/si-stir-hebat`) (rilis Vercel 14 November) tidak menerima push baru dan hanya menjadi arsip.
+- **D12 — Data drift hosted di `drift_archive`:**
+  - Retensi mengikuti definisi lokal D5 dengan masa **1 tahun ajaran** untuk komunikasi dan bukti supervisi (`retention_policies` lokal). Baris retensi hosted dengan kategori lama (`assessment`, `learning`, `habits`, `teacher_documents`, aksi `anonymize`) tidak dipindahkan.
+  - Permintaan penghapusan dari `drift_archive.deletion_requests` dipindahkan dengan `subject_type` `guardian` diganti menjadi **`parent`**.
+  - Prosedur operator ada di [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md).
+- **D13 — Produksi baru `rsvoodhdxyrrprqogwop`** (menggantikan `ysworvoaqqwppwcrnmqk` sebagai target): pemilik menerapkan ke-46 migration dari database kosong pada 25 November 2026. Gate backup, uji restore, dan staging dilewati karena database-nya masih kosong. Advisor, UAT, dan deploy Vercel dengan kredensial project baru tetap wajib. Belum diputuskan apa yang terjadi pada data dan project lama. D12 hanya berlaku kalau data lama dipindahkan.
+
 ## Keputusan pemilik terbaru — 20 November 2026 (menggantikan keputusan yang bertentangan)
 
 Keputusan berikut disampaikan kembali langsung oleh pemilik untuk tugas backend SI STIR HEBAT. Jika isi lama di bawah berbeda, bagian ini yang berlaku. Catatan lama dipertahankan sebagai riwayat.
@@ -247,4 +258,4 @@ Konsekuensi:
 - Perubahan arsitektur, dependency, atau struktur repo memerlukan ADR baru dan persetujuan pemilik.
 - ADR ini belum memutuskan identitas login (email atau NISN/NIP), pemulihan sandi, peran operator teknis, retensi data, atau kebijakan backup.
 
-Bukti: `package.json`, `vite.config.ts`, `vercel.json`, `docs/AUDIT_KESESUAIAN_ACUAN.md` bagian 4, dan master prompt bagian 1.
+Bukti: `package.json`, `vite.config.ts`, `vercel.json`, `docs/archive/AUDIT_KESESUAIAN_ACUAN.md` bagian 4, dan master prompt bagian 1.

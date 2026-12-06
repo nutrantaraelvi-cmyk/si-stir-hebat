@@ -3,7 +3,7 @@
 .workspace { overflow-wrap: anywhere; }
 .board-heading { min-width: 0; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .board-heading > div { min-width: 0; }
-.board-heading .eyebrow, .page-header .eyebrow { display: block; margin: 0 0 6px; color: var(--brand-accent); font-size: .72rem; font-weight: 800; letter-spacing: .1em; }
+.board-heading .eyebrow { display: block; margin: 0 0 6px; color: var(--brand-accent); font-size: .72rem; font-weight: 800; letter-spacing: .1em; }
 .board h1, .workspace > h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.15; overflow-wrap: anywhere; }
 .board-heading > a:not(.button) { display: inline-flex; min-height: var(--touch); align-items: center; color: var(--brand); font-weight: 700; text-underline-offset: .25em; }
 .workspace > p:first-of-type { color: var(--ink-soft); }
@@ -29,115 +29,20 @@
 .workspace fieldset { min-width: 0; border-color: var(--line); border-radius: var(--radius-md); background: var(--paper); }
 .workspace legend { padding-inline: 8px; color: var(--brand); font-weight: 800; }
 .workspace > :is(section, article), .board > :is(section, article) { min-width: 0; }
-
-/* Data sekolah: clear navigation between the existing master registries. */
-.master-data .master-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 20px 0 24px; }
-.master-data .master-tabs a { display: flex; min-width: 0; min-height: var(--touch); align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink-soft); font-weight: 700; line-height: 1.35; }
-.master-data .master-tabs a:hover { border-color: var(--brand-soft); background: var(--lilac); color: var(--brand); }
-.master-data .master-tabs a.active, .master-data .master-tabs a[aria-current=page] { border-color: var(--brand); background: var(--brand); color: #fff; }
-.master-data .master-field { min-width: 0; gap: 6px; }
-.master-data .master-field label { color: var(--ink); }
-.master-data .confirm-panel { border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.master-data .table-scroll { margin-top: 20px; }
-.account-relationships > p:first-of-type { max-width: 68ch; padding: 14px 16px; border-left: 3px solid var(--brand-accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--sky-soft); color: var(--ink-soft); line-height: 1.7; }
-.account-relationships .announcement-editor { max-width: 760px; }
-.account-relationships .announcement-editor fieldset { gap: 8px; }
-.account-relationships .confirm-panel { max-width: 760px; border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.attendance .attendance-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
-.attendance .attendance-summary > span { display: flex; min-width: 0; min-height: 60px; flex-direction: column; justify-content: space-between; gap: 6px; border: 1px solid var(--line); color: var(--ink-soft); }
-.attendance .attendance-summary > span strong { color: var(--ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-.attendance .attendance-summary > span:nth-child(1) { border-color: #86C99A; background: var(--success-bg); }
-.attendance .attendance-summary > span:nth-child(2) { border-color: #D6A547; background: var(--warning-bg); }
-.attendance .attendance-summary > span:nth-child(3) { border-color: #93BDF0; background: var(--info-bg); }
-.attendance .attendance-summary > span:nth-child(4) { border-color: #F0A4B2; background: var(--danger-bg); }
-.attendance .attendance-summary > span:last-child { border-color: var(--line); background: var(--surface); }
-.attendance .session-picker { min-height: var(--touch); border-color: var(--line); background: var(--paper); }
 .attendance .attendance-history li { border-color: var(--line); border-left: 3px solid var(--brand-soft); border-radius: var(--radius-sm); box-shadow: var(--shadow-card); }
-.attendance .attendance-import { margin-block: 24px; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); box-shadow: var(--shadow-card); }
-.attendance-import h2 { margin-top: 0; color: var(--brand); }
-.attendance-import .file-label { min-width: min(100%, 260px); color: var(--ink); }
-.attendance-import .file-label input { min-height: var(--touch); padding: 8px; border: 1px dashed var(--brand-soft); border-radius: var(--radius-sm); background: var(--lilac); }
-.attendance-import .import-preview { min-width: 0; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
-.attendance-import .confirm-panel { border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.attendance .attendance-report { border-top: 3px solid var(--brand-accent)!important; }
-.attendance .attendance-report > h2 { margin-top: 0; color: var(--brand); }
-.attendance .attendance-report fieldset { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
-.attendance .attendance-report fieldset legend { grid-column: 1 / -1; }
-.attendance .attendance-report fieldset button { grid-column: 2; justify-self: start; }
 .teacher-attendance .announcement-list > .announcement { border-left: 3px solid var(--brand-soft); }
 .teacher-attendance .announcement-meta .badge { white-space: nowrap; }
 .teacher-attendance .announcement-editor { border-top: 3px solid var(--brand-accent); }
 .teacher-attendance .board-heading p { max-width: 62ch; }
-.journals-page .journal-fields { grid-template-columns: max-content minmax(0, 1fr); align-items: center; border-color: var(--line); border-radius: var(--radius-md); background: var(--paper); }
-.journals-page .journal-fields legend, .journals-page .journal-fields > p { grid-column: 1 / -1; }
-.journals-page .journal-fields label { margin-block: 4px; }
-.journals-page .journal-fields :is(input, select, textarea) { min-width: 0; }
-.journals-page .journal-fields textarea { grid-column: 1 / -1; }
-.journals-page .journal-fields .actions { grid-column: 1 / -1; }
-.journals-page .announcement > time { color: var(--brand); font-size: .8rem; font-weight: 800; }
-.journals-page .announcement h3 { margin: 18px 0 6px; color: var(--brand); font-size: .95rem; }
-.class-materials > article.announcement-editor { border-top: 3px solid var(--brand-accent); }
 .class-materials--task > article.announcement-editor { border-top-color: #DB2777; }
 .class-materials--task > article.announcement-editor time { color: #9D174D; font-weight: 800; }
-.class-materials > article.announcement-editor > p:first-of-type { color: var(--muted); font-size: .85rem; font-weight: 700; }
-.class-materials .confirm-panel { border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.teaching-modules > ul { display: grid; gap: 6px; margin: 16px 0; padding: 0; list-style: none; }
-.teaching-modules > ul li { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink-soft); overflow-wrap: anywhere; }
-.teaching-modules > ul li:has([aria-pressed=true]) { border-color: var(--brand-soft); background: var(--lilac); }
-.teaching-modules > h2 { margin-top: 28px; color: var(--brand); }
-.teaching-modules > article.announcement-editor h3 { margin: 18px 0 6px; color: var(--brand); font-size: .95rem; }
-.assessments-page > details { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-.assessments-page > details > summary { display: flex; min-height: var(--touch); align-items: center; color: var(--brand); font-weight: 800; text-underline-offset: .2em; }
-.assessments-page > details[open] { padding-bottom: 18px; }
-.assessments-page > article.announcement-editor, .assessment-detail > article.announcement-editor { border-top: 3px solid var(--brand-accent); }
-.assessment-detail > h1 { margin-top: 18px; }
-.assessment-detail > article.announcement-editor > h2 { margin-top: 0; }
-.assessment-detail > article.announcement-editor > p:first-of-type { color: var(--muted); font-size: .85rem; font-weight: 700; }
-.assessment-detail [aria-label="Riwayat perubahan nilai"] { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
-.assessment-detail [aria-label="Riwayat perubahan nilai"] article { padding-block: 10px; border-bottom: 1px solid var(--line); }
-.schedule-page > fieldset { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
-.schedule-page > fieldset > p, .schedule-page > fieldset > .reference-notice { grid-column: 1 / -1; }
-.schedule-page > fieldset > button { grid-column: 2; justify-self: start; }
-.schedule-page > form { margin-block: 20px; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.schedule-page > form > h2 { margin-top: 0; color: var(--brand); }
-.schedule-page > article.tile { border-left: 3px solid var(--brand-accent); }
-.schedule-page > article.tile h2, .schedule-page > section > h2 { color: var(--brand); }
-.schedule-page > section { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line); }
-.schedule-page > section > article.tile { border-left-color: #2563EB; }
-.schedule-page [aria-label="Riwayat perubahan jadwal"] { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
-.schedule-page [aria-label="Riwayat perubahan jadwal"] article { margin: 0; border-color: var(--line); }
-.supervision-page > details { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-.supervision-page > details > summary { display: flex; min-height: var(--touch); align-items: center; color: var(--brand); font-weight: 800; }
-.supervision-page > details[open] { padding-bottom: 18px; }
-.supervision-page > ul { display: grid; gap: 6px; margin: 16px 0; padding: 0; list-style: none; }
-.supervision-page > ul li { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--brand-soft); border-radius: var(--radius-sm); background: var(--paper); color: var(--muted); overflow-wrap: anywhere; }
-.supervision-page > ul li:has([aria-pressed=true]) { border-color: var(--brand-soft); background: var(--lilac); }
-.supervision-page .announcement-editor { border-top: 3px solid var(--brand); }
-.supervision-page .announcement-editor > h2 { margin-top: 0; color: var(--brand); }
-.supervision-page .announcement-editor .confirm-panel { border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
-.guardian-page > section.announcement-editor { border-top: 3px solid #2563EB; }
-.guardian-page > section.announcement-editor > h2 { margin-top: 0; color: #1E40AF; }
-.guardian-page > section.announcement-editor .empty { margin-top: 12px; }
-.absence-report-page > section[aria-labelledby="absence-list"] { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
-.absence-report-page > section[aria-labelledby="absence-list"] > h2 { margin-top: 0; color: var(--brand); }
-.absence-report-page .announcement-list > .announcement { border-left: 3px solid var(--pink); }
-.absence-report-page .announcement > h3 { color: var(--ink); }
-.notification-page .help[role=status] { display: inline-flex; min-height: 40px; align-items: center; margin: 16px 0; padding: 8px 12px; border-radius: 999px; background: var(--lilac); color: var(--brand); font-weight: 700; }
-.notification-page .announcement-list > .announcement { border-left: 3px solid var(--sky); }
-.notification-page .announcement .text-button { margin-top: 8px; }
-.notification-page .pagination { margin-top: 18px; }
+/* Tetap di sini: aturan seluler di bawah sengaja menimpanya. */
+.master-data .table-scroll { margin-top: 20px; }
+
 @media (max-width: 600px) {
   .board-heading { padding-bottom: 14px; }
   .board .announcement-editor, .board .announcement, .workspace .announcement-editor, .workspace .announcement { padding: 16px; }
   .board .actions, .workspace .actions, .button-row { align-items: stretch; }
   .board .table-scroll, .workspace .table-scroll { margin-block: 18px; }
   .board .table-scroll th, .board .table-scroll td, .workspace .table-scroll th, .workspace .table-scroll td { padding: 10px; }
-  .master-data .master-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .attendance .attendance-report fieldset { grid-template-columns: minmax(0, 1fr); }
-  .attendance .attendance-report fieldset legend, .attendance .attendance-report fieldset button { grid-column: 1; }
-  .attendance .attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .journals-page .journal-fields { grid-template-columns: minmax(0, 1fr); }
-  .journals-page .journal-fields legend, .journals-page .journal-fields > p, .journals-page .journal-fields textarea, .journals-page .journal-fields .actions { grid-column: 1; }
-  .schedule-page > fieldset { grid-template-columns: minmax(0, 1fr); }
-  .schedule-page > fieldset > p, .schedule-page > fieldset > .reference-notice, .schedule-page > fieldset > button { grid-column: 1; }
 }

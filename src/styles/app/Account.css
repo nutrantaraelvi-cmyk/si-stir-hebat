@@ -1,0 +1,187 @@
+/* Gaya khusus Account.tsx. Gaya bersama ada di src/styles/. */
+
+.account-page{max-width:760px}
+.account-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:24px}
+.account-heading h1{margin:2px 0 8px}
+.account-heading>div>p:last-child{margin:0;max-width:54ch;line-height:1.7;color:var(--ink-soft)}
+.account-kicker{margin:0;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.account-avatar{display:grid;place-items:center;flex:none;width:64px;height:64px;border:1px solid var(--line);border-radius:50%;background:var(--sand);color:var(--ink)}
+.account-avatar svg{width:28px;height:28px}
+.account-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:16px}
+.account-card{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:22px}
+.account-card-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
+.account-card-heading h2{margin:0 0 4px;font-size:18px}
+.account-card-heading p{margin:0;color:var(--ink-soft);font-size:13px;line-height:1.55}
+.account-card-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--surface);color:var(--ink)}
+.account-card-icon svg{width:18px;height:18px}
+.account-meta{display:grid;gap:10px;margin:0 0 18px;padding:14px;border-radius:12px;background:var(--surface)}
+.account-meta div{min-width:0}
+.account-meta dt{font-size:11px;font-weight:800;color:var(--muted)}
+.account-meta dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:13px}
+.account-meta code{font-size:12px}
+.account-profile form{display:grid;gap:8px;margin-top:12px}
+.account-profile form label{font-size:13px;font-weight:800}
+.account-profile form input{width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink)}
+.account-profile form .button{justify-self:start;margin-top:4px}
+.account-profile [role=status]:not(.account-card){margin:12px 0 0}
+.account-links{display:grid;border-top:1px solid var(--line)}
+.account-links a{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none}
+.account-links a>svg{flex:none;width:20px;height:20px;color:var(--accent)}
+.account-links a span{min-width:0}
+.account-links a strong, .account-links a small{display:block}
+.account-links a strong{font-size:13px}
+.account-links a small{margin-top:3px;color:var(--muted);line-height:1.4}
+.account-links a:hover strong{text-decoration:underline;text-underline-offset:3px}
+.account-sign-out{width:100%;justify-content:center;margin-top:18px}
+@media (max-width:760px) {
+  .account-page a:not(.button){display:inline-flex;align-items:center;min-height:44px}
+  .account-heading{align-items:flex-start}
+  .account-avatar{width:52px;height:52px}
+  .account-grid{grid-template-columns:1fr}
+  .account-card{padding:18px}
+  .account-profile form .button{width:100%;justify-content:center}
+}
+
+.login-page { max-width: 960px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); padding: clamp(1.5rem, 4vw, 3rem); }
+.login-intro { padding: clamp(1.25rem, 3vw, 2rem); border-radius: 1rem; background: #f2ecfa; }
+.login-kicker { margin: 0 0 .75rem; color: #5b3a86; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.login-page .login-intro h1 { color: var(--ink); font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.15; }
+.login-role-note { color: #50445e; font-size: .875rem; }
+.login-panel { align-self: center; min-width: 0; }
+.login-panel h2 { margin: 0; color: var(--ink); font-size: 1.35rem; }
+.login-panel > p { color: #51495d; }
+.login-panel .button { background: var(--brand); border-color: var(--brand); box-shadow: none; }
+@media (max-width: 640px) {
+  .login-page { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+
+.login-page { align-items: stretch; }
+/* Role picker themes the login welcome panel; account profiles remain authoritative. */
+.login-intro { position: relative; min-width: 0; overflow: hidden; transition: background-color .2s ease; }
+.login-role-student .login-intro { background: linear-gradient(145deg, #f0eaff, #e7f5ff 72%, #ffeaf5); }
+.login-role-parent .login-intro { background: #eaf5ff; }
+.login-role-teacher .login-intro { background: #eee8fb; }
+.login-role-principal .login-intro { background: #eeeaf6; }
+.login-role-administrator .login-intro { background: #f1eff6; }
+.login-page .login-intro h1 { min-height: 2.3em; }
+.login-role-picker { min-width: 0; margin: 1.25rem 0 .75rem; padding: 0; border: 0; }
+.login-role-picker legend { margin-bottom: .6rem; color: var(--ink); font-size: .85rem; font-weight: 800; }
+.login-role-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.login-role-option { display: flex; min-width: 0; min-height: 52px; align-items: center; justify-content: flex-start; gap: .45rem; padding: .5rem .6rem; border: 1px solid #d8cde7; border-radius: .8rem; background: rgb(255 255 255 / 80%); color: var(--ink); cursor: pointer; font-size: .78rem; font-weight: 700; text-align: left; transition: border-color .15s ease, background-color .15s ease, transform .15s ease; }
+.login-role-option svg { width: 18px; height: 18px; flex: none; color: var(--brand-accent); }
+.login-role-option[aria-pressed="true"] { border-color: #654098; background: #654098; color: var(--paper); }
+.login-role-option[aria-pressed="true"] svg { color: var(--paper); }
+.login-role-option:hover { transform: translateY(-1px); }
+.login-role-option:focus-visible { outline: 3px solid #7650b5; outline-offset: 2px; }
+.login-role-note { max-width: 38ch; margin-bottom: 0; line-height: 1.55; }
+.login-role-art { position: relative; display: grid; width: min(100%, 280px); min-height: 136px; place-items: center; margin: .75rem auto .25rem; color: #5d3d8a; }
+.login-art-orbit { position: absolute; width: 112px; height: 112px; border: 1px solid currentColor; border-radius: 46% 54% 55% 45%; opacity: .24; transform: rotate(-18deg); }
+.login-art-icon { display: grid; width: 78px; height: 78px; place-items: center; border: 1px solid rgb(101 64 152 / 18%); border-radius: 28px 22px 30px 22px; background: var(--paper); box-shadow: 0 10px 28px rgb(58 36 86 / 10%); transform: rotate(-5deg); }
+.login-art-icon svg { width: 38px; height: 38px; stroke-width: 1.7; }
+.login-art-spark { position: absolute; color: #b52c79; font-size: 1.65rem; }
+.login-art-spark-one { top: 15px; right: 29%; }
+.login-art-spark-two { bottom: 12px; left: 27%; color: #7545b2; }
+.login-art-doodle { position: absolute; right: 4%; bottom: 22px; padding: .45rem .75rem; border-radius: 999px; background: var(--paper); color: #633b91; font-size: .75rem; font-weight: 800; transform: rotate(4deg); }
+.login-role-student .login-art-icon { color: var(--brand-accent); }
+.login-role-parent .login-art-icon { color: #176aa0; }
+.login-role-teacher .login-art-icon { color: var(--brand-accent); }
+.login-role-principal .login-art-icon { color: #56416e; }
+.login-role-administrator .login-art-icon { color: #50445e; }
+@media (max-width: 640px) {
+  .login-page .login-intro h1 { min-height: 0; }
+  .login-role-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .login-role-option { min-height: 48px; }
+  .login-role-art { min-height: 112px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-intro, .login-role-option { transition: none; }
+  .login-role-option:hover { transform: none; }
+}
+
+.account-sign-out-all{display:block;margin-top:var(--space-3);min-height:var(--touch)}
+.login-role-option span { min-width: 0; }
+/* Pilihan peran di login tetap memakai Inter: kolomnya sempit dan "Administrator" harus muat. */
+.login-role-option { border-radius: 16px !important; padding-inline: .5rem; }
+.login-role-options { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.login-panel .button {
+  border: 2.5px solid var(--outline); border-radius: 999px; box-shadow: var(--pop-1);
+  font-family: var(--font-ui); font-weight: 700;
+}
+.account-card, .login-panel {
+  border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
+}
+.login-panel { padding: clamp(1.1rem, 3vw, 1.75rem); background: var(--paper); }
+.login-role-option {
+  border: 2px solid var(--outline); border-radius: 999px; font-weight: 700;
+}
+.login-role-option[aria-pressed="true"] {
+  border-color: var(--outline); background: var(--brand); color: var(--paper); box-shadow: var(--pop-1);
+}
+
+/* Profil per peran (Account.tsx + profile/RoleProfile.tsx). */
+.account-page{max-width:980px;--role-tint:var(--lilac);--role-ink:var(--brand)}
+.account-page-student{--role-tint:var(--pink-soft);--role-ink:#9d174d}
+.account-page-parent{--role-tint:var(--sky-soft);--role-ink:#1e4f86}
+.account-page-teacher{--role-tint:var(--lilac);--role-ink:var(--brand)}
+.account-page-principal,.account-page-administrator{--role-tint:var(--surface);--role-ink:#3b2a5a}
+.account-heading{justify-content:flex-start;padding:clamp(16px,3vw,24px);border:2.5px solid var(--outline);border-radius:var(--radius-pop);background:linear-gradient(135deg,var(--role-tint),var(--paper) 78%);box-shadow:var(--pop-1)}
+.account-heading-text{min-width:0}
+.account-heading h1{overflow-wrap:anywhere}
+.account-avatar{width:72px;height:72px;border:2.5px solid var(--outline);background:var(--paper);color:var(--role-ink);font-family:var(--font-heading);font-size:24px;font-weight:800;letter-spacing:.02em}
+.account-kicker{color:var(--role-ink)}
+.account-persona{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0 !important}
+.account-persona-badge,.account-persona-trait{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.account-persona-badge{border:2px solid var(--outline);background:var(--paper);color:var(--role-ink)}
+.account-persona-badge svg{width:15px;height:15px}
+.account-persona-trait{background:var(--paper);color:var(--ink-soft);border:1px solid var(--line)}
+.account-grid{grid-template-columns:minmax(0,1.4fr) minmax(260px,.6fr);align-items:start}
+.account-profile{grid-column:1}
+.account-role{grid-column:1}
+.account-actions{grid-column:2;grid-row:1 / span 2}
+.account-field-help{color:var(--muted);font-size:12px;line-height:1.5}
+.account-role .account-card-icon{background:var(--role-tint);color:var(--role-ink)}
+.account-facts,.account-stats{display:grid;gap:10px;margin:0 0 16px}
+.account-facts{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.account-facts div,.account-stats div{min-width:0;padding:12px 14px;border-radius:12px;background:var(--surface)}
+.account-facts dt,.account-stats dt{font-size:11px;font-weight:800;color:var(--muted)}
+.account-facts dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+.account-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.account-stats dd{margin:4px 0 0;color:var(--role-ink);font-size:26px;font-weight:800;line-height:1.1}
+.account-subheading{margin:4px 0 10px;font-size:14px}
+.account-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.account-chips li{display:grid;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--role-tint)}
+.account-chips strong{font-size:13px}
+.account-chips span{color:var(--ink-soft);font-size:12px}
+.account-children{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none}
+.account-children li{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border-radius:14px;background:var(--surface)}
+.account-children li>div{min-width:0}
+.account-children strong,.account-children small{display:block;overflow-wrap:anywhere}
+.account-children small{margin-top:3px;color:var(--ink-soft);font-size:12px;line-height:1.45}
+.account-child-avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border:2px solid var(--outline);border-radius:50%;background:var(--role-tint);color:var(--role-ink);font-weight:800}
+.account-role-note{margin:0 0 14px;padding:10px 12px;border-left:4px solid var(--role-ink);border-radius:8px;background:var(--role-tint);color:var(--ink);font-size:13px;line-height:1.55}
+.account-role-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.account-role-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;transition:border-color .15s ease,transform .15s ease}
+.account-role-links a span{min-width:0}
+.account-role-links a strong,.account-role-links a small{display:block}
+.account-role-links a strong{font-size:13px}
+.account-role-links a small{margin-top:2px;color:var(--muted);font-size:12px;line-height:1.4}
+.account-role-links a svg{flex:none;width:18px;height:18px;color:var(--role-ink)}
+.account-role-links a:hover{border-color:var(--role-ink);transform:translateY(-1px)}
+.account-role-links a:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
+.account-role-skeleton{display:grid;gap:8px;margin-bottom:16px}
+.account-role-skeleton span{height:44px;border-radius:12px;background:linear-gradient(90deg,var(--surface),var(--lilac),var(--surface));background-size:200% 100%;animation:account-shimmer 1.2s ease-in-out infinite}
+@keyframes account-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (max-width:760px){
+  .account-heading{flex-direction:column;align-items:flex-start;gap:14px}
+  .account-avatar{width:60px;height:60px;font-size:20px}
+  .account-profile,.account-role,.account-actions{grid-column:auto;grid-row:auto}
+  .account-stats dd{font-size:22px}
+  .account-role-links a{min-height:var(--touch)}
+}
+@media (prefers-reduced-motion:reduce){
+  .account-role-skeleton span{animation:none}
+  .account-role-links a{transition:none}
+  .account-role-links a:hover{transform:none}
+}
+.account-page-student .account-avatar,.account-page-student .account-persona-badge{font-family:var(--font-student)}

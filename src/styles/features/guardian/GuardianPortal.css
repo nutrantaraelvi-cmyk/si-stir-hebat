@@ -1,0 +1,5 @@
+/* Gaya khusus GuardianPortal.tsx. Gaya bersama ada di src/styles/. */
+
+.guardian-page > section.announcement-editor { border-top: 3px solid #2563EB; }
+.guardian-page > section.announcement-editor > h2 { margin-top: 0; color: #1E40AF; }
+.guardian-page > section.announcement-editor .empty { margin-top: 12px; }

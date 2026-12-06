@@ -1,0 +1,19 @@
+/* Gaya khusus AttendanceImport.tsx. Gaya bersama ada di src/styles/. */
+
+.attendance-import{margin:36px 0;padding:24px;border:2px solid var(--ink);border-radius:20px;background:var(--surface)}
+.attendance-import>p{line-height:1.7}
+.file-label{display:grid;gap:10px;font-size:13px;font-weight:700;max-width:100%}
+.file-label input{font:inherit;max-width:100%}
+.import-preview{margin-top:24px;overflow-wrap:anywhere}
+.attendance-import .error p{margin-top:0}
+.attendance-import .error li{line-height:1.8}
+.attendance-import { border-color: #e3dfeb; box-shadow: 0 3px 14px rgb(36 22 52 / 5%); }
+.attendance .attendance-import { margin-block: 24px; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); box-shadow: var(--shadow-card); }
+.attendance-import h2 { margin-top: 0; color: var(--brand); }
+.attendance-import .file-label { min-width: min(100%, 260px); color: var(--ink); }
+.attendance-import .file-label input { min-height: var(--touch); padding: 8px; border: 1px dashed var(--brand-soft); border-radius: var(--radius-sm); background: var(--lilac); }
+.attendance-import .import-preview { min-width: 0; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.attendance-import .confirm-panel { border: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--lilac); }
+.attendance-import {
+  border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
+}

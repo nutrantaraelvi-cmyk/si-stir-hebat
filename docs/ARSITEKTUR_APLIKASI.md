@@ -44,7 +44,7 @@ Antarmuka mobile-first memakai token warna ungu tua, lilac, biru muda dan pink, 
 
 ## CI/CD dan operasi
 
-Workflow [verify.yml](../.github/workflows/verify.yml) menjalankan Node 24, instalasi lockfile, guard environment, \`npm run check\`, instalasi browser dan suite Playwright. \`npm run build\` menolak konfigurasi Supabase yang kosong atau tidak valid, kemudian pemeriksaan bundle memastikan akun demo tidak masuk build produksi. Vercel hanya menerima artefak SPA setelah gate lokal/CI, rekonsiliasi hosted, backup/restore, Security Advisor dan UAT disetujui.
+Workflow [ci.yml](../.github/workflows/ci.yml) menjalankan Node 24, instalasi lockfile, guard environment, setiap langkah \`npm run check\` secara paralel, Supabase lokal untuk migration, dan suite Playwright; gerbangnya job \`verify\`. Arsitektur lengkap: [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md). \`npm run build\` menolak konfigurasi Supabase yang kosong atau tidak valid, kemudian pemeriksaan bundle memastikan akun demo tidak masuk build produksi. Vercel hanya menerima artefak SPA setelah gate lokal/CI, rekonsiliasi hosted, backup/restore, Security Advisor dan UAT disetujui.
 
 ## Aturan review
 

@@ -7,6 +7,8 @@ import { supabase } from '../../lib/supabase'
 import { canReadLearningData, isParent, isStudent, isTeacher } from '../../utils/permissions'
 import { TaskSubmissions } from './TaskSubmissions'
 import { TaskFeedback } from './TaskFeedback'
+import { Attachments, materialFiles } from '../../components/ui/Attachments'
+import '../../styles/features/learning/ClassMaterials.css'
 
 const statuses = { draft: 'Draf', published: 'Terbit', archived: 'Diarsipkan' }
 type Assignment = { id: string; school_classes: { name: string }; subjects: { name: string } }
@@ -177,6 +179,8 @@ function MaterialWorkspace({ userId, kind }: { userId: string; kind: Kind }) {
           <p>{row.class_name} · {row.subject_name} · {statuses[row.status]}</p>
           {row.due_on && <p>Tenggat <time dateTime={row.due_on}>{row.due_on}</time></p>}
           <p className="announcement-body">{row.body}</p>
+          <Attachments bucket={materialFiles} ownerId={row.id} editable={isTeacher(role) && row.status === 'draft'}
+            label={`Lampiran ${itemLabel}`} />
           {task && isParent(role) && <>
             <button type="button" className="button secondary" aria-expanded={openTask === row.id}
               onClick={() => setOpenTask(openTask === row.id ? null : row.id)}>Lihat umpan balik anak</button>

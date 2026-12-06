@@ -1,0 +1,9 @@
+# Area berisiko: skema database, pipeline, konfigurasi hosting dan Auth.
+# Aktifkan "Require review from Code Owners" hanya bila ada lebih dari satu maintainer;
+# GitHub tidak mengizinkan pemilik menyetujui PR miliknya sendiri.
+/supabase/migrations/ @nutrantaraelvi-cmyk
+/supabase/config.toml @nutrantaraelvi-cmyk
+/.github/ @nutrantaraelvi-cmyk
+/vercel.json @nutrantaraelvi-cmyk
+/scripts/check-ci.mjs @nutrantaraelvi-cmyk
+/scripts/smoke-production.mjs @nutrantaraelvi-cmyk

@@ -1,5 +1,5 @@
 import { hasMoreReferences, referenceLimit } from '../../utils/references'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
 import { supabase } from '../../lib/supabase'
@@ -11,10 +11,15 @@ import { schoolToday } from '../../utils/date'
 import { attendanceLabels, attendanceSummary, prepareAttendanceChanges, type AttendanceChange, type AttendanceDraft, type AttendanceRecord } from './attendance-model'
 import { AttendanceImport } from './AttendanceImport'
 import { AttendanceReport } from './AttendanceReport'
+import { OfflineAttendanceQueue } from './OfflineAttendanceQueue'
+import { enqueueAttendance, isNetworkFailure } from './offline-queue'
+import { AttendanceHistory, type AttendanceHistoryItem } from './AttendanceHistory'
+import { AttendanceRosterTable } from './AttendanceRosterTable'
+import '../../styles/features/attendance/Attendance.css'
 
 type Session = { id: string; class_id: string; held_on: string }
 type ClassChoice = { id: string; name: string; academic_year_id: string; is_active: boolean }
-type History = { id: string; record_id: string; old_status: keyof typeof attendanceLabels | null; new_status: keyof typeof attendanceLabels; reason: string; created_at: string }
+type History = AttendanceHistoryItem
 const pageSize = 20
 
 export function Attendance() {
@@ -23,6 +28,7 @@ export function Attendance() {
 }
 
 function AttendanceWorkspace({ userId }: { userId: string }) {
+  const [queueVersion, setQueueVersion] = useState(0)
   const [role, setRole] = useState<string | null>(null)
   const [sessions, setSessions] = useState<Session[]>([])
   const [classes, setClasses] = useState<ClassChoice[]>([])
@@ -133,6 +139,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     return () => { active = false }
   }, [selected,recordsAttempt,role])
 
+  const refreshRecords = useCallback(() => setRecordsAttempt(value => value + 1), [])
   function discardChanges() {
     return !dirty || window.confirm('Perubahan belum disimpan. Buang perubahan dan lanjutkan?')
   }
@@ -145,12 +152,27 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     if (!supabase || !canWrite || !confirmChanges || saving) return
     setSaving(true); setSaveError(''); setMessage('')
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) throw new TypeError('offline')
       const { data,error } = await supabase.rpc('record_attendance',{ target_session: selected, changes: confirmChanges })
       if (error) throw error
       setConfirmChanges(null)
       setMessage(`${data} catatan kehadiran berhasil disimpan.`)
       setRecordsAttempt(value => value+1)
     } catch (failure) {
+      const offline = failure instanceof TypeError || isNetworkFailure(failure as { code?: unknown; message?: unknown })
+      if (offline && current) {
+        try {
+          enqueueAttendance(userId, { sessionId: selected, sessionLabel: `${current.held_on} · ${classLabel(current.class_id)}`, changes: confirmChanges })
+          setConfirmChanges(null)
+          setQueueVersion(value => value + 1)
+          setMessage(`${confirmChanges.length} perubahan disimpan di perangkat dan belum tersinkron. Data akan dikirim otomatis saat koneksi kembali.`)
+          return
+        } catch (queueFailure) {
+          setConfirmChanges(null)
+          setSaveError(queueFailure instanceof Error ? queueFailure.message : 'Absensi belum tersimpan di perangkat.')
+          return
+        }
+      }
       setConfirmChanges(null)
       setSaveError(typeof failure === 'object' && failure && 'code' in failure && failure.code === '40001' ? 'Data telah diubah pada sesi lain. Muat ulang absensi sebelum menyimpan kembali.' : 'Absensi belum tersimpan. Periksa izin penugasan, status, dan alasan koreksi, lalu coba lagi.')
     } finally { setSaving(false) }
@@ -181,6 +203,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
   return <section className="board attendance"><div className="board-heading"><div><div className="eyebrow">KEHADIRAN SEKOLAH</div><h1>Absensi</h1><p>Sesi harian kelas dan catatan kehadiran yang dapat Anda akses.</p></div><Link to="/dashboard">Dashboard</Link></div>
     {message && <p className="status" role="status">{message}</p>}
     <ReferenceNotice truncated={referencesTruncated}/>
+    {canWrite && <OfflineAttendanceQueue userId={userId} version={queueVersion} onSynced={refreshRecords}/>}
     {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
     {loading ? <LoadingState/> : error ? <ErrorNotice onRetry={() => setAttempt(value => value+1)}>{error}</ErrorNotice> : !allowed ? <EmptyState>Anda belum memiliki akses absensi. Akses orang tua menunggu relasi wali yang terverifikasi.</EmptyState> : <>
       <AttendanceReport classes={classes.map(item=>({id:item.id,label:classLabel(item.id)}))}/>
@@ -193,10 +216,10 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
         {recordsLoading ? <LoadingState>Memuat daftar hadir…</LoadingState> : recordsError ? <ErrorNotice onRetry={()=>setRecordsAttempt(value=>value+1)}>{recordsError}</ErrorNotice> : !records.length ? <EmptyState>Tidak ada catatan yang dapat ditampilkan untuk akun Anda.</EmptyState> : <>
           <h2>Rekap data yang dapat Anda akses</h2><div className="attendance-summary">{Object.entries(attendanceLabels).map(([key,label])=><span key={key}>{label}: <strong>{summary[key as keyof typeof attendanceLabels]}</strong></span>)}<span>Belum diisi: <strong>{summary.unmarked}</strong></span></div>
           <div className="actions"><button className="refresh-button" onClick={exportRecords} disabled={saving}>Ekspor data tersimpan (CSV)</button><button className="refresh-button" disabled={saving} onClick={()=>{ if(discardChanges()) setRecordsAttempt(value=>value+1) }}>Muat ulang absensi</button></div>
-          <div className="table-scroll" role="region" aria-label="Tabel daftar hadir yang dapat digeser" tabIndex={0}><table><caption>Daftar hadir {current?.held_on}</caption><thead><tr><th scope="col">Kode</th><th scope="col">Nama siswa</th><th scope="col">Status</th>{canWrite && <th scope="col">Alasan koreksi</th>}</tr></thead><tbody>{records.map(record=><tr key={record.id}><td>{record.student_code}</td><td>{record.student_name}</td><td>{canWrite ? <><label className="sr-only" htmlFor={`status-${record.id}`}>Status {record.student_name}</label><select id={`status-${record.id}`} disabled={saving || Boolean(confirmChanges)} value={draft[record.id]?.status ?? ''} onChange={event=>setDraft({...draft,[record.id]:{...draft[record.id],status:event.target.value}})}><option value="" disabled={record.status!==null}>Belum diisi</option>{Object.entries(attendanceLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></> : record.status ? attendanceLabels[record.status] : 'Belum diisi'}</td>{canWrite && <td>{record.status!==null && draft[record.id]?.status!==record.status ? <><label className="sr-only" htmlFor={`reason-${record.id}`}>Alasan koreksi {record.student_name}</label><input id={`reason-${record.id}`} minLength={5} maxLength={300} disabled={saving || Boolean(confirmChanges)} value={draft[record.id]?.reason ?? ''} onChange={event=>setDraft({...draft,[record.id]:{...draft[record.id],reason:event.target.value}})}/></> : '-'}</td>}</tr>)}</tbody></table></div>
+          <AttendanceRosterTable heldOn={current?.held_on} records={records} draft={draft} canWrite={canWrite} locked={saving || Boolean(confirmChanges)} onDraft={setDraft}/>
           {canWrite && (confirmChanges ? <div className="confirm-panel" role="alertdialog" aria-modal="false" aria-labelledby="save-attendance"><h3 id="save-attendance">Simpan {confirmChanges.length} perubahan?</h3><p>Perubahan dan pelakunya akan tercatat. Jika satu catatan gagal, seluruh perubahan ini tidak disimpan.</p><div className="actions"><button className="button" disabled={saving} onClick={()=>void save()}>{saving ? 'Menyimpan…' : 'Ya, simpan absensi'}</button><button className="button secondary" disabled={saving} onClick={()=>setConfirmChanges(null)}>Batal</button></div></div> : <button className="button" disabled={saving || !dirty} onClick={askSave}>Simpan absensi</button>)}
           {!isStudent(role) && current && <AttendanceImport key={`${selected}:${recordsAttempt}`} sessionId={selected} sessionLabel={`${current.held_on} · ${classLabel(current.class_id)}`} sessionDate={current.held_on} records={records} canWrite={canWrite} hasDraftChanges={dirty} busy={saving} onBusyChange={setSaving} onImported={count=>{setMessage(`${count} catatan kehadiran berhasil diimpor.`);setRecordsAttempt(value=>value+1)}}/>}
-          {!isStudent(role) && <section><h2>Riwayat pencatatan dan koreksi</h2><p className="help">Menampilkan paling banyak 200 perubahan terbaru. Pelaku dan waktu dicatat otomatis.</p>{historyTruncated && <p className="status" role="status">Riwayat dipotong pada 200 perubahan terbaru; perubahan yang lebih lama tidak dimuat di sini.</p>}{!history.length ? <EmptyState>Belum ada riwayat pencatatan.</EmptyState> : <ul className="attendance-history">{history.map(item=><li key={item.id}><strong>{records.find(record=>record.id===item.record_id)?.student_name ?? 'Siswa'}</strong><span>{item.old_status ? attendanceLabels[item.old_status] : 'Belum diisi'} → {attendanceLabels[item.new_status]}</span><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</time>{item.reason && <p>{item.reason}</p>}</li>)}</ul>}</section>}
+          {!isStudent(role) && <AttendanceHistory history={history} records={records} truncated={historyTruncated}/>}
         </>}
       </>}
     </>}

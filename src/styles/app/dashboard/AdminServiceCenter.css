@@ -1,0 +1,56 @@
+/* Gaya khusus AdminServiceCenter.tsx. Gaya bersama ada di src/styles/. */
+
+.admin-service-center { margin-top: 1rem; }
+.admin-service-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.admin-service-search { display: flex; min-width: min(100%, 20rem); flex: 1 1 22rem; align-items: center; gap: .65rem; min-height: 3.25rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--paper); color: var(--brand); box-shadow: 0 4px 18px rgb(48 29 76 / 5%); }
+.admin-service-search input { width: 100%; min-width: 0; padding: .6rem 0; border: 0!important; outline: 0; background: transparent!important; color: var(--ink); font: inherit; }
+.admin-service-search:focus-within { border-color: var(--brand-accent); box-shadow: 0 0 0 3px rgb(124 58 237 / 13%); }
+.admin-clear-search { display: inline-flex; min-height: 44px; align-items: center; gap: .35rem; padding: .5rem .7rem; border: 0; border-radius: .75rem; background: transparent; color: var(--brand); font: inherit; font-weight: 700; }
+.admin-service-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .5rem; }
+.admin-service-filters button { min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink-soft); font: inherit; font-size: .85rem; font-weight: 700; transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) ease; }
+.admin-service-filters button:hover { transform: translateY(-1px); border-color: var(--brand-accent); }
+.admin-service-filters button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: var(--paper); }
+.admin-service-count { margin: .65rem 0; color: var(--muted); font-size: .82rem; }
+.admin-service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .85rem; }
+.admin-service-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; align-items: start; min-width: 0; min-height: 124px; padding: 1rem; overflow: hidden; border: 1px solid var(--line); border-radius: 1.1rem; background: var(--paper); box-shadow: 0 4px 18px rgb(48 29 76 / 5%); color: var(--ink); text-decoration: none; transition: transform var(--motion-base) var(--ease-standard), border-color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
+.admin-service-card::after { position: absolute; right: -2rem; bottom: -2.5rem; width: 6rem; height: 6rem; border-radius: 50%; background: var(--lilac); opacity: .55; content: ''; transition: transform 300ms var(--ease-standard); }
+.admin-service-card:hover { transform: translateY(-3px); border-color: #b9a4df; box-shadow: 0 12px 28px var(--admin-card-glow, rgb(48 29 76 / 10%)); }
+.admin-service-card:hover::after { transform: scale(1.35); }
+.admin-service-icon { display: grid; width: 2.65rem; height: 2.65rem; place-items: center; border-radius: .9rem; background: var(--lilac); color: var(--brand); }
+.admin-service-copy { position: relative; z-index: 1; display: grid; gap: .3rem; min-width: 0; }
+.admin-service-copy small { color: var(--brand-accent); font-size: .7rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
+.admin-service-copy strong { font-size: .98rem; line-height: 1.3; }
+.admin-service-copy > span { color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.admin-service-arrow { position: relative; z-index: 1; color: var(--brand-accent); transition: transform var(--motion-fast) ease; }
+.admin-service-card:hover .admin-service-arrow { transform: translate(2px, -2px); }
+.admin-service-empty { padding: 1.25rem; border: 1px dashed #b9a4df; border-radius: 1rem; background: var(--surface); color: var(--ink-soft); }
+@media (max-width: 640px) {
+  .admin-service-grid { grid-template-columns: 1fr; }
+  .admin-service-card { min-height: 108px; }
+  .admin-service-toolbar { align-items: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-service-card, .admin-service-card::after, .admin-service-card:hover .admin-service-arrow, .admin-service-filters button { transition: none; animation: none; }
+  .admin-service-card:hover, .admin-service-filters button:hover { transform: none; }
+}
+
+.admin-service-filters button { font-family: var(--font-ui); }
+.admin-service-card {
+  border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
+}
+@media (hover: hover) {
+  .admin-service-card:hover {
+    transform: translateY(-2px); border-color: var(--outline); box-shadow: 0 7px 0 var(--outline);
+  }
+}
+
+.admin-service-filters button {
+  border: 2px solid var(--outline); border-radius: 999px; font-weight: 700;
+}
+.admin-service-filters button[aria-pressed="true"] {
+  border-color: var(--outline); background: var(--brand); color: var(--paper); box-shadow: var(--pop-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-service-card:hover { transform: none; }
+}

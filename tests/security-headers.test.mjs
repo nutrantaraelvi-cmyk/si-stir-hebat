@@ -18,7 +18,10 @@ test('vercel.json memasang header keamanan pada semua rute', () => {
 test('CSP mengizinkan Supabase dan font, tetapi tidak inline script atau eval', () => {
   const csp = header('Content-Security-Policy') ?? ''
   const directive = name => csp.split(';').map(part => part.trim()).find(part => part.startsWith(`${name} `)) ?? ''
-  assert.equal(directive('script-src'), "script-src 'self'")
+  // Satu-satunya skrip luar: Cloudflare Turnstile (CAPTCHA login/daftar/lupa kata sandi).
+  assert.equal(directive('script-src'), "script-src 'self' https://challenges.cloudflare.com")
+  assert.equal(directive('frame-src'), "frame-src 'self' blob: https://challenges.cloudflare.com")
+  assert.doesNotMatch(directive('script-src'), /unsafe-inline/)
   assert.doesNotMatch(csp, /unsafe-eval/)
   assert.match(directive('connect-src'), /https:\/\/\*\.supabase\.co/)
   assert.match(directive('connect-src'), /wss:\/\/\*\.supabase\.co/)

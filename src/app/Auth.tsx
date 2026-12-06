@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { AuthContext, useAuth } from '../components/auth/auth-context'
+import { TwoFactorGate } from '../features/two-factor/TwoFactorGate'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -40,5 +41,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading, error } = useAuth()
   if (loading) return <section className="login" role="status">Memuat sesi…</section>
   if (error) return <section className="login" role="alert">{error}</section>
-  return session ? <Fragment key={session.user.id}>{children}</Fragment> : <Navigate to="/login" replace />
+  if (!session) return <Navigate to="/login" replace />
+  const page = <Fragment key={session.user.id}>{children}</Fragment>
+  // Key per akun, bukan per token: token diperbarui otomatis tiap jam, dan
+  // remount di sana akan menghapus isian formulir yang belum disimpan.
+  return supabase ? <TwoFactorGate key={session.user.id} client={supabase} token={session.access_token}>{page}</TwoFactorGate> : page
 }

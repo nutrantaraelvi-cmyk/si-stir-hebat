@@ -1,14 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { validateNewPassword } from '../lib/password'
 import { useAuth } from '../components/auth/auth-context'
+import { Captcha, captchaEnabled, type CaptchaHandle } from '../components/auth/Captcha'
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const captcha = useRef<CaptchaHandle>(null)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || sent) return
@@ -17,21 +20,24 @@ export function ForgotPassword() {
       setError('Konfigurasi Supabase belum tersedia. Periksa pengaturan sekolah.')
       return
     }
+    if (captchaEnabled && !captchaToken) { setError('Selesaikan pemeriksaan keamanan terlebih dahulu.'); return }
     setBusy(true)
     setError('')
     try {
       const { error: failure } = await client.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: new URL('/kata-sandi', window.location.origin).href,
+        ...(captchaEnabled ? { captchaToken } : {}),
       })
       if (failure) setError('Permintaan belum dapat diproses. Coba lagi nanti atau hubungi administrator sekolah.')
       else setSent(true)
     } catch { setError('Koneksi bermasalah. Silakan coba lagi.') }
-    finally { setBusy(false) }
+    finally { setBusy(false); captcha.current?.reset() }
   }
   return <section className="login"><h1>Lupa kata sandi?</h1><p>Masukkan email akun sekolah untuk meminta tautan pemulihan.</p>
     {sent ? <div className="status" role="status">Jika email terdaftar, Anda akan menerima tautan pemulihan. Periksa kotak masuk dan folder spam. Jika email belum diterima, hubungi administrator sekolah.</div> : <form onSubmit={submit}>
       <label htmlFor="recovery-email">Email akun sekolah</label>
       <input id="recovery-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
+      <Captcha ref={captcha} action="recover" onToken={setCaptchaToken} />
       {error && <p className="error" role="alert">{error}</p>}
       <button className="button" disabled={busy} type="submit">{busy ? 'Mengirim…' : 'Kirim tautan pemulihan'}</button>
     </form>}

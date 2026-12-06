@@ -9,6 +9,7 @@ import { initialsOf, isProfileRole } from './profile/role-profile'
 import { personaFor } from './dashboard/role-persona'
 import { schoolRoleLabels } from '../lib/school'
 import { recordAuthEvent } from '../lib/session-security'
+import { TwoFactorCard } from '../features/two-factor/TwoFactorCard'
 import '../styles/app/Account.css'
 
 export { Login } from './Login'
@@ -98,6 +99,7 @@ export function Account() {
               <span><strong>Pengumuman sekolah</strong><small>Buka kabar terbaru</small></span>
             </Link>
           </nav>
+          {supabase && session && <TwoFactorCard key={session.user.id} client={supabase} />}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="button account-sign-out" type="button" disabled={busy} onClick={() => void signOut('local')}>
             <LogOut aria-hidden="true" />

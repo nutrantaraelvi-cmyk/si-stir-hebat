@@ -99,3 +99,41 @@ test('an idle session warns first, can be kept, and signs out once the limit pas
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByText('Sesi berakhir karena tidak ada aktivitas selama 30 menit.')).toBeVisible()
 })
+
+test('a background token refresh keeps the open page mounted', async ({ page }) => {
+  await setup(page, 'teacher')
+  await page.goto('/akun')
+  await expect(page.locator('dd', { hasText: user.email })).toBeVisible()
+
+  // Tandai node judul dan catat bila layar pemeriksaan 2FA sempat tampil. Remount
+  // halaman mengganti node itu dengan node baru tanpa tanda (dan isian formulir hilang).
+  await page.evaluate(() => {
+    const marked = document.getElementById('account-title') as HTMLElement & { keptAcrossRefresh?: boolean }
+    marked.keptAcrossRefresh = true
+    const seen = window as Window & { gateShown?: boolean }
+    new MutationObserver(() => {
+      if (document.body.textContent?.includes('Memeriksa keamanan sesi')) seen.gateShown = true
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
+
+  // Jalur yang sama dengan perpanjangan token dari tab lain di supabase-js: sesi baru
+  // ditulis ke storage lalu diumumkan lewat BroadcastChannel. Email baru hanya penanda
+  // bahwa aplikasi sudah memakai sesi baru.
+  const refreshedUser = { ...user, email: 'admin-diperbarui@example.test' }
+  const refreshed = {
+    ...session,
+    access_token: `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal1', exp: Math.floor(Date.now() / 1000) + 7200 })).toString('base64url')}.test-signature-refreshed`,
+    expires_at: Math.floor(Date.now() / 1000) + 7200,
+    user: refreshedUser,
+  }
+  await page.evaluate(next => {
+    localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(next))
+    new BroadcastChannel('sb-school-abc-auth-token').postMessage({ event: 'TOKEN_REFRESHED', session: next })
+  }, refreshed)
+
+  await expect(page.locator('dd', { hasText: refreshedUser.email })).toBeVisible()
+  expect(await page.evaluate(() => ({
+    kept: (document.getElementById('account-title') as (HTMLElement & { keptAcrossRefresh?: boolean }) | null)?.keptAcrossRefresh === true,
+    gateShown: (window as Window & { gateShown?: boolean }).gateShown === true,
+  }))).toEqual({ kept: true, gateShown: false })
+})

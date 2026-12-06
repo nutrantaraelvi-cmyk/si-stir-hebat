@@ -1,0 +1,73 @@
+# Smoke produksi per jam. Gagal dua kali berturut-turut (jeda 2 menit) -> issue `smoke-produksi`.
+# Pulih -> issue ditutup otomatis. Rancangan: docs/ARSITEKTUR_CICD.md bagian 4.5.
+name: Smoke produksi
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smoke-production
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+      # Nilai publishable (aman publik), disimpan sebagai repository variables.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      LABEL: smoke-produksi
+    steps:
+      - name: Periksa konfigurasi
+        id: config
+        run: |
+          if [ -z "$PRODUCTION_URL" ]; then
+            echo "::notice::Variabel PRODUCTION_URL belum disetel; smoke dilewati."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version: '24'
+      # Smoke hanya memakai modul bawaan Node dan src/lib/config.ts, jadi tanpa npm ci.
+      - name: Smoke (maks. 2 percobaan)
+        id: smoke
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          if node scripts/smoke-production.mjs "$PRODUCTION_URL"; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "Percobaan pertama gagal; mengulang dalam 2 menit."
+          sleep 120
+          if node scripts/smoke-production.mjs "$PRODUCTION_URL"; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Laporkan ke issue
+        if: steps.config.outputs.ready == 'true'
+        env:
+          OK: ${{ steps.smoke.outputs.ok }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing=$(gh issue list --state open --label "$LABEL" --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ "$OK" != "true" ]; then
+            body="Smoke produksi gagal dua kali berturut-turut pada $PRODUCTION_URL. Run: $RUN_URL"
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "$body"
+            else
+              gh label create "$LABEL" --color D93F0B --description "Smoke produksi gagal" --force
+              gh issue create --title "Smoke produksi gagal" --label "$LABEL" --body "$body"
+            fi
+            exit 1
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Smoke produksi pulih. Run: $RUN_URL"
+          fi

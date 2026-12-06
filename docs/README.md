@@ -7,6 +7,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 | Dokumen | Isi |
 | --- | --- |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | Kondisi terkini: yang sudah terverifikasi, yang belum, gate rilis |
+| [dokumentasi.md](../dokumentasi.md) | Struktur aplikasi, pembagian agen, jadwal pengembangan, dan alur perawatan |
 | [DECISIONS.md](DECISIONS.md) | Keputusan pemilik (D1–D8 dan seterusnya); mengalahkan dokumen acuan |
 | [AI_COORDINATION.md](AI_COORDINATION.md) | Aturan kerja bersama antar-agen dan klaim area aktif |
 
@@ -27,7 +28,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 
 - [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md): backup, uji restore, staging, dan penerapan migration hosted.
 - [HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md](HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md): bukti perbedaan skema hosted.
-- [AKTIVASI_DAN_RILIS.md](AKTIVASI_DAN_RILIS.md), [CI_RUNBOOK.md](CI_RUNBOOK.md), [RUNBOOK_OPERASIONAL.md](RUNBOOK_OPERASIONAL.md), [PEMELIHARAAN.md](PEMELIHARAAN.md), [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md).
+- [AKTIVASI_DAN_RILIS.md](AKTIVASI_DAN_RILIS.md), [CI_RUNBOOK.md](CI_RUNBOOK.md), [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md), [RUNBOOK_OPERASIONAL.md](RUNBOOK_OPERASIONAL.md), [PEMELIHARAAN.md](PEMELIHARAAN.md), [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md).
 - Retensi: [PROSEDUR_RETENSI_OPERATOR.md](PROSEDUR_RETENSI_OPERATOR.md), [DRAFT_RETENSI_DATA_ANAK.md](DRAFT_RETENSI_DATA_ANAK.md).
 - Data awal: [PONDASI_DAN_PENGISIAN_SEKOLAH.md](PONDASI_DAN_PENGISIAN_SEKOLAH.md).
 

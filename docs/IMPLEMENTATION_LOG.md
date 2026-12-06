@@ -1,3 +1,168 @@
+## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
+
+- `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.
+- `supabase config diff` (baca-saja) tidak menunjukkan perbedaan MFA, artinya TOTP di produksi sudah aktif. Karena itu `config.toml` dengan TOTP aktif di-commit. Diff yang sama menunjukkan `site_url`, redirect, konfirmasi email, dan pooler lokal berbeda dari produksi, jadi `config.toml` repo **tidak boleh** di-`config push` utuh.
+
+## CAPTCHA Turnstile siap pakai di login, daftar, dan lupa kata sandi (Claude) - 6 Desember 2026
+
+- `src/components/auth/Captcha.tsx` baru: widget Cloudflare Turnstile yang dimuat hanya bila `VITE_TURNSTILE_SITE_KEY` disetel. Bila kosong, komponen tidak merender apa pun dan formulir berjalan seperti sebelumnya. Token dikirim lewat `captchaToken` ke `signInWithPassword`, `signUp`, dan `resetPasswordForEmail`, lalu widget di-reset setelah setiap percobaan karena token hanya sekali pakai.
+- CSP `vercel.json`: `script-src` dan `frame-src` kini mengizinkan `https://challenges.cloudflare.com` (satu-satunya skrip luar). `tests/security-headers.test.mjs` mengunci nilai persisnya.
+- Langkah pemilik (akun Cloudflare, site key di Vercel, secret di Supabase, urutannya) ada di [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md). CAPTCHA di Supabase **belum** diaktifkan.
+- Verifikasi pada Node 26: lint dan typecheck lulus, tes header 3/3 lulus. Tes browser login/daftar/pemulihan 34/34 lulus dengan CAPTCHA nonaktif. Jalur aktif diuji sekali di luar suite: Vite dengan site key uji dan skrip Turnstile tiruan. Ketiga endpoint (`/token`, `/recover`, `/signup`) menerima `captcha_token`, dan widget di-reset 3 kali. Belum diuji dengan Turnstile dan Supabase asli.
+
+## Checklist keamanan 20 poin sebelum rilis (Claude) - 6 Desember 2026
+
+- Diperiksa terhadap kode: kunci API (hanya publishable, `guard-env.mjs`), secret Git (gitleaks di CI, `.env*` diabaikan, tak ada `.env` di riwayat), RLS dan hak kolom, auth di server (RLS + RPC `SECURITY DEFINER` yang memeriksa pemanggil), hash kata sandi, batas login, kueri berparameter (supabase-js; `format()` di migrasi memakai `%I`/`%L`/`regclass`), validasi input (constraint DB + form), escape konten (tidak ada `innerHTML`/`dangerouslySetInnerHTML`), unggahan (bucket privat dengan batas ukuran/MIME + cek di klien), header keamanan dan HTTPS (`vercel.json`: CSP, HSTS, `upgrade-insecure-requests`), dependensi (`npm audit --omit=dev` 0 kerentanan; CodeQL, dependency review, npm audit di CI).
+- Diperbaiki: dua kueri `select('*')` (`lesson_schedules`, `schedule_proposals`) kini memilih kolom yang dipakai UI saja, sehingga UUID pengguna (`created_by`, `teacher_id`, `author_id`, `decided_by`) tidak lagi dikirim ke browser.
+- Belum ada, butuh keputusan pemilik: CAPTCHA pada daftar/masuk/lupa kata sandi (`[auth.captcha]` masih nonaktif; perlu akun Turnstile/hCaptcha, secret di Supabase, dan pelonggaran CSP). Cookie sesi tidak berlaku: supabase-js menyimpan token di `localStorage`, dimitigasi CSP ketat dan logout saat menganggur 30 menit.
+- Verifikasi: lint dan typecheck lulus; 22/22 tes browser jadwal lulus pada Node 26.
+
+## `npm test` hemat memori dan tes browser kunci login (Claude) - 6 Desember 2026
+
+- `package.json`: `npm test` kini memakai `--test-concurrency=2`. Sebelumnya kelima berkas tes PGlite (`database`, `hosted-drift-quarantine`, `schema-guards`, `school-configuration`, `security-audit`) berjalan bersamaan dan kehabisan memori di mesin dengan RAM bebas sekitar 1 GB. Dengan dua sekaligus, tes selesai sekitar 26–29 detik, lebih cepat dari mode berurutan (sekitar 51 detik). Job CI `verify` ikut memakai skrip ini.
+- `tests/browser/app.spec.ts`: dua skenario baru. (1) Gagal masuk 5 kali mengunci formulir, kunci bertahan setelah muat ulang, terbuka setelah 30 detik (`page.clock`), dan login berhasil menghapus status kunci. (2) Galat 429 dari Supabase mengunci formulir sekitar 1 menit tanpa menampilkan pesan mentah dari server.
+- Verifikasi pada Node 24.22.3: `npm run check` lulus (219/219 tes, build lulus). Playwright `app.spec.ts -g login` di desktop dan ponsel lulus 8/8 dengan API tiruan pada port 5391. Uji kunci login dengan Supabase Auth asli belum dijalankan.
+
+## Penataan perubahan belum di-commit 6 Desember (Claude, koordinator) - 6 Desember 2026
+
+- Meninjau semua perubahan di checkout utama `ai/claude-roadmap-2-7` (tiga entri di bawah, ditambah dua yang belum tercatat):
+  - **Batas percobaan login** (`src/lib/login-throttle.ts`, `src/app/Login.tsx`, `tests/login-throttle.test.mjs`): sesudah 5 kali gagal, tombol Masuk dikunci 30 detik, lalu dua kali lipat sampai 15 menit. Galat 429 dari Supabase mengunci 60 detik. Status disimpan di `localStorage`, sehingga kegagalan di tab lain ikut terhitung. Ini lapisan UX di atas batas server Supabase, bukan penggantinya.
+  - **Kolom eksplisit** pada `select` di `Schedules.tsx` dan `ScheduleProposals.tsx`, menggantikan `*`. Semua kolom dicek ada dan memiliki hak SELECT untuk `authenticated` setelah replay migrasi.
+- Migrasi `20261206090000_explicit_update_with_check.sql` kini dibungkus `begin; … commit;` sesuai aturan. Isi `WITH CHECK` sudah dicocokkan dengan `USING` asalnya, jadi perilakunya tidak berubah.
+- `supabase/tests/rls_invariants.sql` kini juga dijalankan di `npm test` (`tests/schema-guards.test.mjs`) di atas replay PGlite. Stub `public.rls_auto_enable` di `scripts/lib/replay-migrations.mjs` diberi `search_path` seperti fungsi bawaan Supabase. Tes regresi: bila migrasi WITH CHECK dilepas, tes gagal dan menyebut ketiga policy.
+- **Tidak di-commit:** `supabase/config.toml` (TOTP lokal aktif). Perubahan ini masih menunggu keputusan pemilik karena berkasnya bisa sampai ke produksi lewat `supabase config push`.
+- Verifikasi pada **Node 24.22.3**: `check-migrations` dan `check-ci` lulus, lint dan typecheck lulus, `node --test --test-concurrency=1` lulus 218/218, `build:isolated` lulus. Setelah tes invarian ditambahkan, `schema-guards` dan `database` lulus 85/85. `npm test` paralel bawaan gagal karena kehabisan memori (sisa RAM mesin sekitar 1 GB dari 7,5 GB), bukan karena kode. Kegagalan "lulus bila dijalankan sendiri" pada entri di bawah berasal dari penyebab yang sama.
+- Belum diuji: Playwright untuk kunci login dan service worker (desktop dan ponsel), job CI `db` dengan Supabase asli, dan semua tindakan hosted.
+
+## Kata sandi mode demo disimpan sebagai hash (Claude) - 6 Desember 2026
+
+- Login asli sudah lewat Supabase Auth (kata sandi di-hash bcrypt di server). Satu-satunya tempat kata sandi tersimpan polos adalah mode demo (hanya DEV): `src/lib/demo-auth-core.ts` menyimpannya ke `localStorage` dan membandingkannya apa adanya.
+- Kini hanya `password_hash` (PBKDF2-SHA256, 100.000 iterasi, salt acak 16 byte per akun, lewat Web Crypto) yang ditulis ke `localStorage`. Verifikasinya memakai perbandingan waktu-konstan. `getDemoProfiles()` tidak lagi mengembalikan kata sandi maupun hash. Data lama di `localStorage` yang masih berisi kata sandi polos di-hash dan dibersihkan saat pertama dipakai. Pemulihan sesi tidak lagi memerlukan kata sandi.
+- `signInDemo`, `updateDemoProfile`, dan `updateDemoPassword` kini async (stub produksi ikut disesuaikan). Belum ada pemanggil di `src/app`.
+- Verifikasi: `tests/demo-auth.test.mjs` 7/7 lulus (2 tes baru), lint dan typecheck lulus pada Node 26. Pada `npm test` penuh, 214/218 lulus. Empat yang gagal (`database`, `schema-guards`, `school-configuration`, `security-audit`) lulus bila dijalankan sendiri, dan satu tes smoke juga gagal; semuanya tidak menyentuh berkas demo. `build:isolated` tidak dijalankan.
+## Audit dan pengerasan RLS (Claude) - 6 Desember 2026
+
+- Audit baca-saja katalog produksi `rsvoodhdxyrrprqogwop` (advisor keamanan + kueri katalog). Hasilnya: semua tabel `public` ber-RLS, tidak ada hak `anon`, tidak ada hak DELETE/TRUNCATE untuk klien, hak tulis per kolom (kolom `role`, `author_id`, `teacher_id` tidak bisa diubah klien), tidak ada policy `true`/`user_metadata`/`auth.role()`, 21 RPC `SECURITY DEFINER` semuanya ber-`search_path=''` dan memeriksa pemanggil, transisi status dijaga trigger `guard_*`, view `audit_log` ber-`security_invoker`, keempat bucket Storage privat dengan batas ukuran dan MIME.
+- Satu-satunya celah: tiga policy UPDATE (`academic_supervisions_update`, `class_materials_update`, `teaching_modules_update`) tanpa `WITH CHECK`. Bukan kebocoran karena PostgreSQL memakai ulang `USING` dan kolom pemiliknya tidak bisa diubah, tetapi kini ditulis eksplisit di migrasi `20261206090000_explicit_update_with_check.sql` (belum diterapkan ke hosted).
+- `supabase/tests/rls_invariants.sql` baru: 11 invarian keamanan dicek di job CI `db` agar migrasi berikutnya tidak bisa melonggarkannya tanpa ketahuan. Kueri yang sama dijalankan baca-saja ke produksi dan hanya menemukan tiga policy di atas.
+- Verifikasi: 93/93 tes database (replay migrasi di PGlite) lulus pada Node 26. `rls_invariants.sql` sendiri belum dijalankan di Supabase lokal karena CLI/Docker tidak ada di mesin ini; job CI `db` yang akan menjalankannya.
+
+## Cache cangkang aplikasi agar halaman terbuka seketika (Claude) - 6 Desember 2026
+
+- `public/sw.js` (cache `v2`): navigasi kini *stale-while-revalidate*. `index.html` tersimpan langsung ditampilkan, lalu diperbarui di latar belakang, sehingga rilis baru dipakai pada kunjungan berikutnya. Saat `index.html` disimpan, aset entri yang dirujuknya (JS/CSS) ikut di-precache. Font Google (`fonts.googleapis.com`, `fonts.gstatic.com`) di-cache *cache-first* di `si-stir-fonts-v1`. Respons Supabase dan data pribadi tetap tidak pernah di-cache.
+- `src/register-sw.ts`: bila cangkang lama merujuk chunk yang sudah hilang setelah deploy (`vite:preloadError`), halaman dimuat ulang sekali. Ada penjaga 10 detik agar tidak terjadi loop.
+- Verifikasi: `npm run check` lulus pada Node 26. Uji service worker di browser (luring dan rilis baru) belum dijalankan.
+
+## Pipeline CI/CD tahap 1–5 (Claude) - 5 Desember 2026
+
+- Rancangan di [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md), cara pakai dan penyiapan pemilik di [CI_RUNBOOK.md](CI_RUNBOOK.md).
+- `verify.yml` diganti `ci.yml`: job `static`, `unit`, `db`, `build`, `e2e` (desktop/ponsel) berjalan paralel dengan path filter untuk perubahan dokumen saja. Gerbang `verify` mempertahankan nama status untuk branch protection. Preview kini diikuti smoke. Variabel fixture dipindah ke job CI agar tidak ikut terbaca `vercel build`.
+- Job `db` baru: Supabase lokal (Postgres, Auth, Storage asli), `supabase db lint`, dan `supabase/tests/*.sql`. Sebelumnya migration hanya diuji di PGlite.
+- `security.yml` (gitleaks, dependency review, CodeQL, `npm audit` sebagai peringatan), `dependabot.yml`, dan `CODEOWNERS`. Semua action dipin ke SHA commit versi terbaru.
+- `release.yml` manual di balik environment `production`. Urutannya: gerbang SHA + `verify`, `db push --dry-run`, migration hanya bila dicentang, deploy `--skip-domain`, smoke, promote, smoke domain, rollback frontend otomatis, lalu GitHub Release.
+- `drift.yml` (harian, isi diff tidak dipublikasikan karena repo publik) dan `smoke.yml` (per jam). Keduanya membuka dan menutup issue otomatis.
+- `check-ci.mjs` ditulis ulang: aturan umum untuk semua workflow (pin SHA, permissions, larangan `pull_request_target`, secret hosted wajib di balik environment) dan aturan khusus `ci.yml` yang diturunkan dari skrip `check` di `package.json`. Ada tes baru `tests/check-ci.test.mjs`. `smoke-production.mjs` mengirim header `x-vercel-protection-bypass` bila `VERCEL_AUTOMATION_BYPASS_SECRET` disetel, hanya ke aplikasi dan tidak ke Supabase (ada tesnya).
+- Verifikasi: `npm run check` lulus pada Node 26 dengan 210/210 tes. Di GitHub, run pertama memunculkan dua masalah yang langsung diperbaiki:
+  - gitleaks menandai kunci publishable palsu. Solusinya `.gitleaks.toml` yang mengecualikan hanya nilai fixture persis; aturan bawaan tetap aktif.
+  - `supabase db query -f` gagal menjalankan `profiles.sql`, padahal file itu lulus di replay PGlite. Diganti `psql -v ON_ERROR_STOP=1` di container database.
+  Commit `7530c51`: CI dan Security hijau semua. `release`, `drift`, `smoke`, dan Preview menunggu penyiapan pemilik. Validasi YAML dengan actionlint tidak dilakukan.
+
+## Audit agen Codex dan sinkronisasi checkout utama (Claude) - 5 Desember 2026
+
+- Automation Codex **Pengembangan SI STIR HEBAT · Tiga Agen** berstatus `ACTIVE` dengan jadwal per jam sejak 3 Desember. Saat audit (sekitar 16.50 WIB) satu putaran sedang berjalan di worktree `codex/si-stir-rekap-terpadu`. Lima worktree Codex di `~/.codex/worktrees/` (branch `codex/si-stir-*`, basis `530f948`) masih berisi perubahan yang belum di-commit pada `AttendanceReport.tsx`, `AccountRelationships.tsx`, dan `tests/browser/app.spec.ts`. Tidak ada yang beririsan dengan berkas 2FA atau notifikasi.
+- Kejanggalan yang ditemukan: papan klaim hanya mencatat satu dari lima worktree Codex. Putaran Codex juga menulis dokumen (`IMPLEMENTATION_LOG.md`, `PROJECT_STATUS.md`, panduan dan checklist UAT, `dokumentasi.md`) langsung di checkout utama yang dipakai Claude. Verifikasi Codex berjalan di Node 26, sedangkan `engines` dan CI memakai Node 24 (mesin ini juga hanya punya Node 26). Fitur 2FA TOTP dari 2 Desember belum tercatat di log maupun status.
+- Keputusan: disinkronkan, tidak dihentikan. Proses Codex tidak dimatikan dan konfigurasi automation tidak diubah. Seluruh pekerjaan di checkout utama di-commit agar tidak tertimpa diam-diam, klaim Claude diperbarui, dan permintaan untuk Codex dicatat di [papan koordinasi](AI_COORDINATION.md). Menjeda automation tetap keputusan pemilik.
+- `supabase/config.toml` (TOTP lokal diaktifkan) sengaja belum di-commit. Berkas ini bisa sampai ke produksi lewat `supabase config push`, jadi menunggu keputusan pemilik.
+
+## Verifikasi dua langkah TOTP dan perbaikan gerbang sesi (Claude) - 5 Desember 2026
+
+- Fitur (berkas bertanggal 2 Desember yang belum pernah di-commit atau dicatat): kartu **Verifikasi dua langkah** di `/akun` untuk aktivasi lewat QR aplikasi autentikator, konfirmasi kode 6 angka, dan mematikan dengan konfirmasi. `TwoFactorGate` menahan halaman terlindungi sampai akun ber-2FA memasukkan kode (sesi `aal1` → `aal2`). Fitur memakai Supabase Auth MFA, dan rahasia TOTP tidak disimpan aplikasi. Gerbang ini lapisan tampilan, sedangkan data tetap dijaga RLS. Tes unit ada di `tests/two-factor.test.mjs`.
+- Perbaikan: gerbang sebelumnya diberi `key` access token. Akibatnya setiap perpanjangan token otomatis (sekitar tiap jam) dan aktivasi 2FA membongkar seluruh halaman terlindungi dan menghapus isian formulir yang belum disimpan. Kini gerbang di-key per akun dan memeriksa ulang tingkat sesi saat token berganti tanpa remount.
+- Tes regresi baru di `audit-session.spec.ts` meniru perpanjangan token dari tab lain lewat storage dan BroadcastChannel, jalur yang sama dengan supabase-js. Tes memastikan halaman tidak di-remount dan layar pemeriksaan 2FA tidak muncul. Tes ini gagal ketika perbaikan dibatalkan sementara dan lulus setelah perbaikan dipulihkan.
+- Belum diperiksa: status TOTP di project produksi (dashboard Supabase → Authentication → Multi-Factor) dan UAT 2FA dengan akun sekolah.
+- Verifikasi lokal dengan Node 26 dan API tiruan: `npm run check` lulus (55 migration, lint, tipe, **203/203** tes, build terisolasi). `npm run build` dengan konfigurasi sintetis lulus. Suite browser penuh **506/506** lulus (16,6 menit, desktop + ponsel). CI `verify` dengan Node 24 berjalan saat push.
+
+## Skenario UAT batas rekap (Codex) - 5 Desember 2026
+
+- Menyelaraskan GR-06 dan G-06 untuk membandingkan tabel, CSV, serta XLSX pada rentang 31 hari inklusif. Skenario juga memeriksa penolakan rentang 32 hari.
+- Tes unit rekap lulus. Skenario dengan akun uji staging belum dijalankan.
+
+## Galat filter rekap absensi (Codex) - 5 Desember 2026
+
+- Perubahan kelas atau tanggal kini membersihkan galat dan hasil rekap dari filter sebelumnya. Validasi dan pemuatan berjalan ketika pengguna memilih **Tampilkan rekap**.
+- Tinjauan independen, `npm run check`, dan tes browser terkait dengan API tiruan lulus pada worktree `codex/si-stir-rekap-filter`. Hasil UAT staging masih terbuka.
+
+## Pasangan rute untuk UAT lima peran (Codex) - 4 Desember 2026
+
+- Skenario SEC-01 dan X-01 kini meminta penguji membuka rute yang diizinkan dan rute yang dibatasi dalam sesi yang sama. Hasil dapat dicatat dengan alias peran, perangkat, rute, dan hasil UI.
+- Tes browser terpilih untuk penautan akun dan rekap akademik lulus dengan API tiruan. Matriks lengkap masih menunggu kandidat staging dan akun uji.
+
+## Skenario UAT aktivasi akun (Codex) - 4 Desember 2026
+
+- Menambahkan skenario aktivasi dua langkah untuk pendaftar sintetis P-AKT, dengan akun P terpisah untuk pemeriksaan akses akun menunggu. Playwright akun sekolah lulus pada desktop dan ponsel dengan API tiruan. UAT staging masih terbuka.
+
+## Regresi status kosong pada rekap (Codex) - 4 Desember 2026
+
+- Memperketat tes browser rekap agar memeriksa nilai di kolom Alpa, Belum diisi, dan Catatan terlihat pada baris dengan status kosong. Perubahan tersedia di worktree `codex/si-stir-rekap-unmarked`.
+- `npm run check` lulus pada worktree terpisah. Playwright desktop dan ponsel dengan API tiruan lulus. Tinjauan independen mencocokkan nilai dan urutan kolom.
+
+## Bukti kesiapan UAT (Codex) - 3 Desember 2026
+
+- Menambah tabel kandidat di checklist UAT untuk mencatat target, revisi, migrasi dan akun sintetis. Membedakan skenario terblokir, hasil gagal, dan bukti API tiruan.
+- Pemeriksaan urutan migrasi lokal lulus. Validasi target staging dan pelaksanaan UAT akun sekolah masih terbuka.
+
+## Regresi ekspor rekap absensi (Codex) - 3 Desember 2026
+
+- Tes Playwright pemuatan rekap yang gagal sebagian kini memeriksa tombol ekspor Excel bersama CSV, di worktree `codex/si-stir-rekap-xlsx`. Pemeriksaan menjaga agar laporan yang belum lengkap tidak bisa diunduh.
+- `npm run check` dan kedua skenario Playwright API tiruan lulus pada Node 26. UAT akun sekolah masih terbuka.
+
+## Jadwal pengembangan dan dokumentasi perawatan (Codex) - 3 Desember 2026
+
+- Mengaktifkan putaran pengembangan per jam untuk tiga profil Codex. Putaran awal mengidentifikasi konsolidasi `useOwnRole` pada Tautan akun dan celah pemeriksaan ekspor Excel saat pemuatan rekap gagal sebagian.
+- Menambahkan `dokumentasi.md` untuk struktur aplikasi, peran agen, perawatan, verifikasi, dan prioritas UAT. Menyelaraskan catatan rilis penautan akun dan mendokumentasikan kontrak pencarian akun. Pemeriksaan urutan migrasi lokal lulus.
+- Halaman Tautan akun pada branch lokal `codex/si-stir-hebat-putaran-awal` memakai `useOwnRole`. Review independen memeriksa akses administrator, galat pemuatan profil, dan reset formulir saat akun berganti. `npm run check` dan skenario Playwright penautan lulus. Detail pemeriksaan dicatat di status proyek.
+
+## Kantor Agen dan persiapan UAT (Codex) - 3 Desember 2026
+
+- `tools/agent-office/` menyajikan panel kantor lokal dengan animasi status dan riwayat pembaruan tiga agen. Profil proyek mengirim pembaruan pada awal, perubahan tahap, dan akhir tugas. Penyimpanan aktivitas bersifat lokal dan diabaikan Git.
+- Tiga agen meninjau alur lima peran, kesiapan akun uji, serta absensi. Panduan dan checklist UAT diselaraskan dengan UI dokumen sekolah dan mencakup ekspor XLSX, sinkronisasi offline, serta lampiran laporan wali.
+- Panel diverifikasi di browser dengan pembaruan riil dan filter per agen. Hasil tes lokal tercatat di `PROJECT_STATUS.md`. UAT akun sekolah masih terbuka.
+
+## Kesiapan trafik 100.000 pengunjung (Claude) - 2 Desember 2026
+
+- Audit: beranda statis (tanpa kueri database); header live terverifikasi dengan `curl` (`/` `max-age=0, must-revalidate` + `X-Vercel-Cache: HIT`; `/assets/*` immutable 1 tahun, Brotli, HIT; `/sw.js` `no-cache`). `vercel.json` tidak diubah.
+- `use-unread-notifications.ts`: muat ulang jumlah belum dibaca dari pindah halaman/fokus/kembali ke tab dibatasi sekali per 30 detik; peristiwa `notificationsChangedEvent` tetap memaksa muat ulang; kegagalan atau pembatalan membuka kembali jeda.
+- `docs/INFRA_SCALING_CACHE_DB.md` ditulis ulang: DNS domain sendiri, batas laju Auth per IP (Wi-Fi sekolah), SMTP, paket Supabase/Vercel. Tidak ada perubahan hosted.
+- Verifikasi: `npm run check` OK; Playwright `notifications`, `assessment-notifications`, `habits`, `app` **300/300**.
+
+## Deploy ke project Supabase baru (Claude) - 1 Desember 2026
+
+- Vercel (`mario-4053/si-stir-hebat`, tidak terhubung Git, deploy dari CLI): dua variabel Production `VITE_SUPABASE_*` diganti dari `.env.local` (project `rsvoodhdxyrrprqogwop`, diperiksa dulu dengan `npm run check:supabase`) tanpa mencetak nilai; `vercel deploy --prod` dari commit `6466d72`. Bundel live kini berisi `rsvoodhdxyrrprqogwop.supabase.co` (sebelumnya `ysworvoaqqwppwcrnmqk`); `/login`, `/kata-sandi`, `/tautan-akun` HTTP 200.
+- Auth produksi: `site_url` dan `additional_redirect_urls` (domain Vercel `/login` dan `/kata-sandi`, serta `127.0.0.1`/`localhost` port 5173 dan 4173) didorong lewat `supabase config push` dengan `config.toml` minimal di luar repo. `config diff` sebelumnya hanya menunjukkan dua properti itu; 9 properti `remote_only` (mis. konfirmasi email, MFA TOTP) tidak diubah.
+- `vercel link` sempat menambah `.env*` ke `.gitignore` (akan mengabaikan `.env.example`) dan `VERCEL_OIDC_TOKEN` ke `.env.local`; keduanya dikembalikan. Folder `.vercel/` tetap diabaikan Git.
+
+## Perbaikan penautan akun (Claude) - 1 Desember 2026
+
+Branch `ai/claude-roadmap-2-7`. Migration ke-55 `20261201100000_admin_account_lookup.sql` **diterapkan** ke produksi `rsvoodhdxyrrprqogwop` pada 1 Desember 2026 atas persetujuan pemilik (`supabase db push --remote`, dry-run lebih dulu hanya berisi migration ini).
+
+- Bug: `/tautan-akun` membaca `profiles` milik akun lain sebelum menyimpan, padahal RLS `profiles_read_self` hanya membuka baris sendiri (juga untuk admin). Di database nyata setiap penautan berhenti dengan "ID akun harus berperan sebagai ...". Tes browser lolos karena mock `/profiles` mengembalikan profil untuk filter `id` apa pun.
+- RPC baru `find_school_account(lookup_email)` (SECURITY DEFINER, `search_path=''`, admin saja lewat `require_administrator`): satu akun berdasarkan email terverifikasi yang persis sama (tanpa pencarian sebagian), mengembalikan ID, nama, email, peran. RLS `profiles` tidak diubah.
+- `AccountRelationships.tsx`: kolom "ID akun" (UUID) diganti "Email akun"; pembacaan `profiles` orang lain dihapus; kecocokan peran diputuskan server oleh `set_account_relationship` (23514) dengan pesan yang lebih jelas. Dialog konfirmasi menampilkan data registri, nama, email, dan peran akun, plus peringatan bila peran tidak cocok.
+- `SchoolAccounts.tsx`: setelah aktivasi guru/murid/wali muncul tombol "Tautkan ke data guru/murid/anak" yang membuka `/tautan-akun` dengan jenis dan email terisi (lewat state router, bukan URL). Kepala sekolah tidak mendapat tombol.
+- Tes: PGlite baru (admin tetap hanya membaca profil sendiri; pencarian email persis/terverifikasi; kepsek/guru/anon ditolak; tautan guru, murid, wali berhasil dan akun tertaut membaca registrinya). Mock `/profiles` di `app.spec.ts` kini mengikuti RLS; dua tes penautan ditulis ulang (memastikan tidak ada pembacaan profil lain) dan tes serah terima di `school-accounts.spec.ts`.
+- Verifikasi (Node 26): `check-migrations` 55 berkas OK, lint, typecheck, `npm test` **199/199**, `build:isolated` OK. Browser: `app.spec.ts` + `school-accounts.spec.ts` **272/272**, `audit-responsive` untuk `/tautan-akun` dan `/akun` admin 4/4. Suite browser penuh tidak dijalankan. Belum diuji dengan akun nyata.
+- Verifikasi produksi (read-only): `migration list` Local = Remote 55; `find_school_account` SECURITY DEFINER, `search_path=""`, `anon` tanpa EXECUTE, `authenticated` EXECUTE, berketerangan. Security Advisor: WARN 0029 naik dari 20 ke 21 karena fungsi ini (disengaja, admin diperiksa di dalam fungsi).
+
+## Perapian dan dokumentasi database (Claude) - 1 Desember 2026
+
+Branch `ai/claude-roadmap-2-7`. Migration ke-54, belum diterapkan ke produksi.
+
+- Audit read-only produksi lewat MCP Supabase: 53 migration = lokal, 57 tabel ber-RLS dan ber-PK, semua FK berindeks, `anon` tanpa EXECUTE RPC. Kekurangan: tidak ada satu pun COMMENT tabel/kolom, `updated_at` tidak diperbarui otomatis pada tabel yang diubah langsung lewat PostgREST, dan 2 kebijakan permissive ganda (Advisor 0006).
+- `20261201090000_schema_documentation_and_tidy.sql`: COMMENT untuk schema, 57 tabel, seluruh 485 kolom (khusus domain + pengisi kolom umum/FK), dan 20 RPC SECURITY DEFINER beserta peran yang diizinkan; trigger `zz_touch_updated_at` di semua tabel ber-`updated_at`; gabung `habits_update`+`habits_validate` dan `people_read`+`students_assigned_teacher_read` (akses tetap sama karena permissive = OR).
+- Tes baru di `tests/database.test.mjs`: gagal bila ada tabel/kolom `public` tanpa COMMENT, tabel ber-`updated_at` tanpa trigger, atau kebijakan ganda di dua tabel tersebut.
+- `docs/ARSITEKTUR_DATABASE.md` ditulis ulang: angka terkini, ERD lengkap, 4 tabel yang belum tercantum (`account_identity_verifications`, `security_audit_events`, `student_data_change_requests/_events`), tabel konvensi kolom, dan alasan RPC SECURITY DEFINER.
+- Verifikasi: `check-migrations` 54 berkas OK, `node --test tests/database.test.mjs` 80/80, `npm test` 198/198. Lint/typecheck/build dan suite browser tidak dijalankan (tidak ada perubahan frontend).
+
 ## Tampilan ponsel menyeluruh (Claude) - 29 November 2026
 
 Branch `ai/copilot-fix-browser-alerts`, belum di-commit. Hanya frontend; tanpa migration.
@@ -245,7 +410,7 @@ Branch `ai/claude-roadmap-2-7`, belum di-commit. Tidak ada perubahan hosted, dep
 - Verifikasi visual 390x844 dan 1280x900 lewat dev server port 5391; tangkapan layar di
   `...\qoder-qa-2026-11-18\palette-390.png` dan `palette-1280.png`.
 - Suite browser penuh pasca-palet: **228/228 lulus** port 5361 (6,3 menit); log
-  `...rowser-palette-5361.log`.
+  `...\browser-palette-5361.log`.
 - Rincian dan rasio kontras: `docs/archive/PALETTE_D8_2026-11-20.md`.
 - Belum: sidebar desktop + navigasi bawah 5 tujuan (Q2 lanjutan), aksen siswa, verifikasi suite
   browser penuh setelah struktur navigasi berubah.

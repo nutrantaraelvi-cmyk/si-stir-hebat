@@ -1,0 +1,13 @@
+.two-factor{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--mist)}
+.two-factor h3{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;color:var(--ink)}
+.two-factor h3 svg{width:18px;height:18px;color:var(--brand-accent)}
+.two-factor p{margin:0}
+.two-factor-status{justify-self:start;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.two-factor-on{background:var(--success-bg);color:var(--success)}
+.two-factor-confirm{display:grid;gap:8px;padding:10px 12px;border-left:4px solid var(--danger);border-radius:8px;background:var(--danger-bg)}
+.two-factor-enroll{display:grid;gap:8px}
+.two-factor-enroll ol{margin:0;padding-left:20px;line-height:1.6}
+.two-factor-qr{justify-self:center;width:180px;height:180px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.two-factor-secret{display:block;margin-top:6px;padding:8px;border-radius:8px;background:var(--paper);font-size:13px;letter-spacing:.08em;overflow-wrap:anywhere;user-select:all}
+.two-factor input,.two-factor-gate input{min-height:var(--touch,44px);font-size:20px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.two-factor-gate form{display:grid;gap:8px;max-width:320px}

@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { replayMigrations, UNINDEXED_FK_SQL } from '../scripts/lib/replay-migrations.mjs'
 
 // Penjaga skema setelah seluruh migration diputar ulang. Gagal bila migration baru
@@ -29,4 +30,10 @@ test('schema karantina drift tidak dapat diakses peran API', async () => {
     has_schema_privilege('anon', 'drift_archive', 'usage') as anon,
     has_schema_privilege('authenticated', 'drift_archive', 'usage') as authenticated`)
   assert.deepEqual(usage, { anon: false, authenticated: false })
+})
+
+// Sama dengan job CI `db` (Supabase asli), tetapi juga berjalan di `npm test`.
+test('invarian keamanan RLS (supabase/tests/rls_invariants.sql) terpenuhi', async () => {
+  const sql = await readFile(new URL('../supabase/tests/rls_invariants.sql', import.meta.url), 'utf8')
+  await assert.doesNotReject(db.exec(sql))
 })

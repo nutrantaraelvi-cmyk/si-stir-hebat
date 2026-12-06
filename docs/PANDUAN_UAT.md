@@ -4,13 +4,13 @@ Status: rancangan pengujian — belum dijalankan pada akun sekolah nyata
 Tanggal: 14 November 2026
 Penulis: Qoder
 
-Panduan ini hanya memuat fitur yang benar-benar ada di aplikasi. Per 20 November 2026, UI komunikasi, kebiasaan siswa, notifikasi, dan laporan ketidakhadiran wali sudah ada dan termasuk pada bagian 9; modul administrasi dokumen **belum memiliki UI** (backend C2 belum REVIEW) dan tidak termasuk di sini. Panduan pengguna: `docs/MANUAL_PENGGUNA.md`. Pengujian otomatis (unit/database dan browser tiruan) tidak menggantikan UAT ini.
+Gunakan panduan ini bersama [checklist UAT](UAT_CHECKLIST.md). Bagian 9 mencakup komunikasi, kebiasaan siswa, notifikasi, laporan ketidakhadiran wali, dokumen sekolah di `/dokumen`, dan absensi guru. Pengujian unit/database dan browser dengan API tiruan memberi bukti lokal. Catat hasil UAT akun sekolah pada revisi kandidat secara terpisah.
 
 ## 1. Prasyarat
 
 - Lingkungan: proyek Supabase staging bila tersedia. Jika memakai proyek hosted produksi, gunakan **hanya data sintetis** dan dapatkan persetujuan pemilik; jangan memakai identitas siswa/guru nyata.
 - Build: deployment Vercel atau `npm run build` + `npm run preview` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` terisi. Jika halaman login menampilkan panel "Mode demo aktif", konfigurasi Supabase tidak valid — hentikan UAT dan perbaiki konfigurasi.
-- Akun uji (dibuat pengelola lewat Supabase Auth; peran ditetapkan operator sesuai README, bukan dari UI):
+- Siapkan akun sintetis A/K/G/S/W untuk skenario peran. Untuk administrator pertama, ikuti [panduan aktivasi](AKTIVASI_DAN_RILIS.md). Siapkan P untuk pemeriksaan akun menunggu dan pendaftar terpisah P-AKT dengan email uji terkonfirmasi untuk skenario AD-14.
 
 | Kode | Peran | Keperluan data |
 |------|-------|----------------|
@@ -22,6 +22,7 @@ Panduan ini hanya memuat fitur yang benar-benar ada di aplikasi. Per 20 November
 | P | pending | akun baru tanpa penetapan peran |
 
 - Data sintetis minimum: satu tahun ajaran aktif, satu semester aktif, satu mata pelajaran, satu kelas (kapasitas cukup), dua siswa (S dan siswa kedua), keanggotaan kelas, satu penugasan guru, satu pengumuman terbit, satu jadwal, satu modul ajar, satu materi, satu tugas, satu asesmen.
+- Tambahkan kelas dan penugasan guru kedua untuk memeriksa batas antar kelas. Siapkan relasi wali yang bisa dicabut setelah uji akses dan alamat email uji untuk konfirmasi akun serta pemulihan kata sandi. Periksa pengalihan `/login` dan `/kata-sandi` pada kandidat staging.
 - Browser: desktop 1280×900 dan ponsel 390×844. Uji keyboard (Tab/Shift+Tab/Enter/Escape) pada tiap formulir utama.
 - Jangan mencatat kata sandi, token, atau isi `.env.local` di laporan; gunakan label akun A/K/G/S/W/P.
 
@@ -46,7 +47,7 @@ Isi kolom **Hasil** dengan `Lulus`, `Gagal`, atau `Terblokir`, diikuti tanggal d
 | UM-11 | S atau W buka `/kebiasaan`, simpan catatan hari ini; G validasi. | Catatan tersimpan per tanggal; status berpindah dari "Menunggu validasi guru" ke "Tervalidasi". | |
 | UM-12 | W buka `/laporan-ketidakhadiran`, kirim laporan sakit/izin; G tinjau dan konfirmasi. | Laporan tersimpan dan tampil ke wali; guru kelas dapat mengonfirmasi dengan catatan; tanggal mendatang ditolak. | |
 
-Catatan 20 November 2026: baris UM-09 sampai UM-11 dan seluruh skenario modul baru di [UAT_CHECKLIST.md](UAT_CHECKLIST.md) bagian 9 **belum dijalankan dengan akun sekolah nyata**. Tabel `notifications`, `guardian_absence_reports`, `habit_records` versi validasi, dan `school_documents` belum diterapkan hosted.
+UAT dengan akun sekolah masih terbuka. Cocokkan versi migrasi dan revisi frontend pada lingkungan pengujian dengan [status proyek](PROJECT_STATUS.md) sebelum mengisi hasil di checklist.
 
 ## 4. Akun pending (P)
 
@@ -72,6 +73,7 @@ Catatan 20 November 2026: baris UM-09 sampai UM-11 dan seluruh skenario modul ba
 | AD-11 | `/absensi`: buka sesi dan rekap; periksa tombol isi/simpan. | A hanya membaca; rekap/CSV mengikuti data tersimpan; tidak ada tombol mengisi status. | |
 | AD-12 | `/jurnal`, `/modul-ajar`, `/materi`, `/tugas`, `/asesmen`. | A dapat membaca data yang diizinkan RLS; tidak ada tombol membuat/menyetujui kecuali yang memang tersedia; tidak dapat menulis absensi. | |
 | AD-13 | Buka `/supervisi` dan `/ruang-orang-tua`. | Menu tidak tampil untuk A; akses URL langsung ditolak. | |
+| AD-14 | Dari lonceng administrator atau `/akun-sekolah`, buka **Verifikasi** untuk P-AKT. Pilih Kepala Sekolah, centang pemeriksaan identitas, dan pilih **Identitas cocok, lanjut ke langkah 2**. Periksa status P-AKT sebelum melanjutkan. Centang persetujuan aktivasi dan pilih **Aktifkan akun**. Masuk kembali sebagai P-AKT. | Setelah pencocokan, P-AKT masih berstatus menunggu. Setelah aktivasi, pesan berhasil tampil, akun keluar dari daftar tunggu, dan P-AKT masuk dengan peran Kepala Sekolah tanpa penautan registri. Akun P tetap tersedia untuk skenario akun menunggu. | |
 
 ## 6. Kepala sekolah (K)
 
@@ -96,7 +98,7 @@ Catatan 20 November 2026: baris UM-09 sampai UM-11 dan seluruh skenario modul ba
 | GR-03 | Buka sesi yang sama di dua tab, simpan dari tab lama. | Konflik revisi terdeteksi; UI meminta muat ulang; tidak ada penimpaan diam-diam. | |
 | GR-04 | Unduh template XLSX, isi status, unggah, periksa preview, konfirmasi. | Preview wajib; kode asing/ganda, status salah, atau koreksi tanpa alasan memblokir seluruh impor; status kosong tidak mengubah catatan. | |
 | GR-05 | Ulangi impor yang sama setelah respons tidak pasti. | Request ID sama mengembalikan hasil sebelumnya; tidak ada duplikasi; riwayat impor bertambah sesuai aturan. | |
-| GR-06 | `/absensi`: pilih kelas dan rentang ≤31 hari, tampilkan rekap. | Rekap per siswa termasuk "Belum diisi"; hari tanpa sesi bukan alpa; rentang >31 hari ditolak; CSV hanya setelah semua query berhasil. | |
+| GR-06 | `/absensi`: gunakan kelas sintetis dalam penugasan G dengan siswa berkode `002` dan dua sesi yang sudah tersedia pada hari pertama dan terakhir dari rentang 31 hari. Siapkan satu Hadir dan satu status kosong tanpa sesi di antara keduanya. Tampilkan rekap, bandingkan dengan CSV dan XLSX, lalu tambah satu hari pada akhir rentang dan tampilkan kembali. | Pada 31 hari, dua sesi terlihat dan baris sintetis menunjukkan Hadir 1, Belum diisi 1, Alpa 0, dan Catatan terlihat 2. Tabel dan ekspor cocok, kode `002` tetap utuh, dan hasil mengikuti cakupan akses. Pada 32 hari, pesan batas rentang tampil dan kedua ekspor tidak tersedia. | |
 | GR-07 | `/jurnal`: buat jurnal hari ini untuk penugasan aktif. | Jurnal tersimpan dengan nama guru/kelas/mapel tersalin server; jurnal tersimpan tidak dapat diedit/dihapus; guru lain tidak melihatnya. | |
 | GR-08 | `/modul-ajar`: buat modul, simpan draf, kirim ke K. | Draf dapat diubah; setelah dikirim menunggu keputusan; G tidak dapat menyetujui modul sendiri. | |
 | GR-09 | `/materi`: buat materi draf lalu terbitkan. | S hanya melihat materi terbit setelah terbit; draf tidak terlihat siswa/wali. | |
@@ -135,11 +137,23 @@ Catatan 20 November 2026: baris UM-09 sampai UM-11 dan seluruh skenario modul ba
 
 | ID | Langkah | Hasil diharapkan | Hasil |
 |----|---------|------------------|-------|
-| SEC-01 | Untuk tiap peran, buka lewat URL langsung halaman yang tidak ada di menunya (contoh: S → `/jurnal`, W → `/sekolah/students`, K → `/tautan-akun`). | UI menolak dan RLS tidak mengembalikan baris; bukan sekadar menu disembunyikan. | |
+| SEC-01 | Untuk tiap peran, buka rute yang diizinkan lalu buka langsung rute yang dibatasi dalam sesi akun yang sama. Gunakan pasangan di bawah. | Rute pertama menampilkan halaman yang sesuai. Rute kedua menunjukkan pembatasan peran tanpa menampilkan data modul. Jika sesi habis dan aplikasi kembali ke login, masuk kembali lalu ulangi skenario. | |
 | SEC-02 | Sebagai G, coba akses data siswa di kelas yang tidak ditugaskan (cari lewat UI atau panggilan Data API dengan sesi G). | Tidak ada baris yang dikembalikan; penolakan berasal dari database. | |
 | SEC-03 | Sebagai G, unggah bukti supervisi; sebagai G lain, coba unduh URL bukti tersebut. | Unduhan ditolak; bucket tetap privat. | |
 | SEC-04 | Jalankan `npm run check:supabase` dari repo dengan `.env.local` yang benar. | Auth aktif; seluruh tabel pada daftar ditolak untuk anonim; skrip tidak membaca baris data. | |
 | SEC-05 | Periksa permintaan jaringan saat login/ubah profil. | Tidak ada secret/service role key di bundle atau permintaan; peran tidak dikirim sebagai metadata yang dapat diubah pengguna. | |
+
+### Pasangan rute SEC-01
+
+| Akun | Rute yang diizinkan | Rute yang dibatasi |
+| --- | --- | --- |
+| A | `/tautan-akun` | `/ruang-orang-tua` |
+| K | `/absensi` | `/tautan-akun` |
+| G | `/absensi` | `/tautan-akun` |
+| S | `/absensi` | `/jurnal` |
+| W | `/ruang-orang-tua` | `/absensi` |
+
+Catat alias peran, rute, perangkat, dan hasil yang terlihat. Jika UI tidak mengirim permintaan data modul, catat sebagai hasil pembatasan UI. Gunakan SEC-02 untuk bukti pembatasan data per penugasan.
 
 ## 11. Setelah UAT
 

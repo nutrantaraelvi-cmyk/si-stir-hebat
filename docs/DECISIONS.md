@@ -2,6 +2,30 @@
 
 ## Keputusan pemilik — 6 Desember 2026
 
+- **D15 — Persetujuan tetap untuk semua agen** (menggantikan setiap aturan "minta persetujuan pemilik" di `AGENTS.md`, `AI_COORDINATION.md`, `.github/copilot-instructions.md`, profil Codex, dan master prompt per agen, kecuali tujuh larangan di bawah). Pemilik menulis: *"Saya selalu setuju. Jangan berhenti untuk bertanya kepada saya. Kerjakan sampai selesai, ambil keputusan teknis yang paling masuk akal, lalu laporkan apa yang kamu putuskan."* Nomor D13 pada master prompt sudah dipakai untuk produksi baru, jadi keputusan ini dicatat sebagai D15.
+  - **Cara kerja.** Bila ada dua pilihan yang sama wajar, pilih yang paling mudah dibatalkan dan catat alasannya di laporan. Bila sebuah langkah butuh login pemilik (Supabase CLI, Cloudflare, Vercel, GitHub), siapkan sampai tinggal satu perintah, tulis di bagian "Tinggal dijalankan pemilik", lalu lanjutkan pekerjaan lain. Klaim area, aturan worktree, dan larangan menyunting area agen lain tetap berlaku. Bila dua agen tidak sepakat, Claude Code memutuskan dan mencatatnya.
+  - **Boleh tanpa bertanya, dengan syarat:**
+    - Worktree, branch, dan commit: branch `ai/<agen>-<topik>` atau `codex/*`, dan commit hanya berkas sendiri (`git commit --only`).
+    - Push branch sendiri ke `origin`, tidak pernah ke `mariomagfii`.
+    - Membuka PR ke `main`, dengan template diisi dan keluaran `npm run check` yang nyata.
+    - Merge ke `main`, hanya oleh Claude Code. Syaratnya: CI `verify` dan Security hijau, `npm run check` lulus di Node 24, dan Antigravity memberi verdict DITERIMA atau DITERIMA DENGAN CATATAN.
+    - Instal atau perbarui dependensi dan merge PR Dependabot (Claude Code), bila check dan CI hijau serta ada ringkasan risiko dari Copilot.
+    - Mengubah `.github/`, `vercel.json`, `wrangler.jsonc`, atau `supabase/config.toml` lewat PR. Untuk `config.toml`, PR mencatat dampaknya ke produksi.
+    - Migrasi baru ke staging, bila timestamp-nya sesudah migrasi terbaru, isinya dibungkus `begin; … commit;`, dan tes database lulus.
+    - Migrasi ke produksi `rsvoodhdxyrrprqogwop`, bila sudah lolos staging dan backup produksi dibuat dulu. Sesudahnya `npm run check:supabase` dan Security Advisor tidak boleh memburuk.
+    - Deploy produksi dari `main` yang CI-nya hijau, ke Cloudflare Workers sesuai D14 (Vercel selama masa transisi). Jalankan `scripts/smoke-production.mjs` sesudahnya, dan rollback segera bila gagal.
+    - Mengubah pengaturan Auth Supabase (MFA TOTP, leaked password protection, redirect URL), dengan nilai sebelum dan sesudah dicatat di `IMPLEMENTATION_LOG.md`.
+    - Membuat akun uji sintetis lima peran di staging, dengan email dan nama yang jelas sintetis dan berlabel "Data Contoh".
+  - **Tujuh hal yang tetap tidak dilakukan agen**, karena tidak bisa dibatalkan atau membahayakan data anak:
+    1. Membaca, mencetak, menyalin, atau meng-commit secret (`.env.local`, token, password, service-role key).
+    2. Menghapus data hosted: `supabase db reset` ke hosted, `DROP` tabel atau kolom berisi data, atau `DELETE`/`TRUNCATE` data nyata.
+    3. Menulis ulang riwayat: `push --force` ke `main`, `reset --hard` di branch bersama, atau menghapus branch atau worktree agen lain.
+    4. Mengubah migrasi yang sudah diterapkan. Selalu buat migrasi baru.
+    5. Mengimpor data murid, guru, atau wali yang nyata, atau memakai data nyata di tes, tangkapan layar, dan log.
+    6. Menyasar project lama `ysworvoaqqwppwcrnmqk` atau remote `mariomagfii`.
+    7. Melewati pemeriksaan: merge, deploy, atau migrasi produksi saat CI, tes, atau backup gagal. "Lulus" hanya ditulis bila perintahnya benar-benar dijalankan.
+
+    Bila sebuah tugas hanya bisa selesai dengan melanggar salah satu poin itu, kerjakan bagian lainnya dan tulis sisanya di "Tinggal dijalankan pemilik" beserta alasannya.
 - **D14 — Hosting frontend pindah dari Vercel ke Cloudflare Workers** (menggantikan "Deploy sebagai SPA di Vercel" pada ADR-001 dan butir Vercel di AGENTS.md). Aset statis `dist/` dilayani Workers Static Assets lewat Workers Builds yang terhubung ke repo; konfigurasinya di `wrangler.jsonc`, header di `public/_headers`, dan `worker/index.js` meniru rewrite SPA Vercel. Selama transisi Vercel tetap berjalan dan `vercel.json` dijaga sama oleh tes. Vercel dilepas setelah situs Cloudflare lulus smoke dan URL Auth Supabase dipindahkan.
 
 ## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)

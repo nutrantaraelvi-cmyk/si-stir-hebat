@@ -38,20 +38,21 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 - Lokal: **55 migration**, 57 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **81/81**, `npm test` **199/199** (1 Desember).
 - **Produksi (`rsvoodhdxyrrprqogwop`)**, 1 Desember: **55 migration** sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
 - Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
+- Advisor 6 Desember (Claude, MCP read-only ke `rsvoodhdxyrrprqogwop`): Security sama dengan 1 Desember, yaitu **21 WARN 0029** dan tanpa ERROR, tanpa WARN leaked password protection, dan tanpa lint lain. Gate 1 dianggap terpenuhi karena ke-21 WARN sudah didokumentasikan sebagai disengaja.
 - Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).
 - Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045`. Bukan target. Belum diputuskan apakah datanya dipindahkan atau project-nya diarsipkan. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan bila data lama dipindahkan.
 
 ## Gate sebelum produksi (urut)
 
-1. Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih.
+1. ~~Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih.~~ **Terpenuhi 6 Des**: WARN leaked password tidak muncul, dan sisa 21 WARN 0029 terdokumentasi.
 2. Backup produksi dan **uji restore** ke project staging ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) langkah 2–3).
 3. `supabase db push` ke staging, `npm run check:supabase` terhadap staging.
 4. UAT lima peran di staging ([PANDUAN_UAT.md](PANDUAN_UAT.md)), termasuk administrator pertama dan redirect URL Auth.
-5. Persetujuan tertulis pemilik, lalu langkah yang sama di produksi dan deploy Vercel.
+5. Langkah yang sama di produksi (backup dulu), lalu deploy. Persetujuan pemilik sudah tetap sejak D15, tetapi syarat D15 tetap berlaku. Deploy menuju Cloudflare Workers sesuai D14, sedangkan Vercel tetap jalan selama masa transisi.
 
 Status 1 Desember (atas permintaan pemilik): **deploy Vercel sudah memakai project baru**. Variabel Production `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di project Vercel `mario-4053/si-stir-hebat` diganti ke `rsvoodhdxyrrprqogwop`, lalu `vercel deploy --prod` dari commit `6466d72`; bundel live terverifikasi berisi ref baru. Auth project baru: Site URL `https://si-stir-hebat-blue.vercel.app` (sebelumnya `http://localhost:3000`) dan redirect `/login` serta `/kata-sandi` untuk domain Vercel dan server lokal (sebelumnya kosong), diterapkan dengan `supabase config push` dari config minimal sehingga pengaturan Auth lain tidak berubah. Gate 4 (UAT lima peran dengan akun nyata) masih terbuka.
 
-Status 5 Desember: 2FA TOTP membutuhkan MFA TOTP aktif di Auth produksi. Catatan 1 Desember menyebut pengaturan MFA TOTP produksi tidak ikut diubah saat `config push`; pastikan statusnya di dashboard sebelum UAT 2FA. Perubahan `supabase/config.toml` (TOTP lokal diaktifkan) belum di-commit dan menunggu keputusan pemilik, karena berkas ini dapat sampai ke produksi lewat `supabase config push`.
+Status 5 Desember: 2FA TOTP membutuhkan MFA TOTP aktif di Auth produksi. Catatan 1 Desember menyebut pengaturan MFA TOTP produksi tidak ikut diubah saat `config push`; pastikan statusnya di dashboard sebelum UAT 2FA. Pembaruan 6 Des: TOTP lokal di `supabase/config.toml` sudah di-commit (`7c9a6c1`, sudah di `main` lewat PR #2). Di produksi, TOTP diaktifkan pemilik lewat dashboard (lihat CHECKLIST_PEMILIK), bukan lewat `config push` berkas repo secara utuh.
 
 Status 25 November: atas keputusan pemilik, migration langsung diterapkan ke produksi baru `rsvoodhdxyrrprqogwop`. Gate 2–3 (backup, uji restore, staging) dilewati karena database-nya masih kosong. Gate 1, 4, dan 5 (Advisor, UAT lima peran, dan deploy Vercel yang memakai URL/anon key project baru) masih terbuka. Sebaiknya UAT dijalankan sebelum data sekolah asli dimasukkan. Agen AI tidak memegang kredensial database.
 

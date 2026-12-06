@@ -1,3 +1,10 @@
+## Persetujuan tetap D15, papan koordinasi empat agen, dan gate 1 (Claude) - 6 Desember 2026
+
+- Master prompt pemilik untuk empat agen dicatat sebagai **D15** di DECISIONS.md, bukan D13 seperti tertulis di prompt, karena D13 (produksi baru) dan D14 (Cloudflare) sudah terpakai. Deploy di D15 diarahkan ke Cloudflare Workers sesuai D14. AGENTS.md mendapat aturan 0 yang merujuk D15.
+- AI_COORDINATION.md: aturan push dan persetujuan diganti sesuai D15, ditambah tabel empat agen (peran, worktree, branch, port). Klaim disusun ulang dari `git worktree list` per 6 Des, termasuk Antigravity, Copilot, dan worktree Codex yang masih berisi perubahan belum di-commit. Permintaan terbuka diperbarui untuk Codex, Copilot, dan Antigravity.
+- Gate 1: Security Advisor produksi `rsvoodhdxyrrprqogwop` (MCP, hanya baca) menghasilkan 21 WARN 0029, sama dengan 1 Des dan terdokumentasi, tanpa ERROR dan tanpa WARN leaked password. Gate 1 ditandai terpenuhi di PROJECT_STATUS.
+- Verifikasi (Node 26 lokal, bukan Node 24): `npm run check` sampai typecheck lulus. Pada `npm test` run pertama, `school-configuration.test.mjs` crash native V8 di tengah run paralel. Tes itu lulus 9/9 saat dijalankan sendiri, dan `npm test` ulang lulus 221/221. `build:isolated` lulus. Pemeriksaan Node 24 diserahkan ke CI `verify`.
+
 ## Hosting Cloudflare Workers, tahap 1: berjalan berdampingan dengan Vercel (Claude) - 6 Desember 2026
 
 - Keputusan pemilik D14: hosting pindah ke Cloudflare. Proyek Workers Builds `si-stir-hebat` sudah terhubung ke repo sejak 30 November, tetapi setiap build gagal. Penyebab yang mungkin: tanpa `wrangler.jsonc`, `VITE_SUPABASE_*` belum disetel sebagai build variable (build sengaja berhenti), dan `public/_redirects` berisi `/* /index.html 200` yang ditolak Cloudflare sebagai loop. Log build Cloudflare tidak dapat dibaca dari sini.

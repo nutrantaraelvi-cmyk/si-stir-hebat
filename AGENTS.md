@@ -25,6 +25,7 @@ If references disagree, flag the conflict and choose conservative reversible ste
 React 19 + Vite + TypeScript + React Router; Supabase Auth/PostgreSQL/Storage/RLS; Git; deployment to Cloudflare Workers (owner decision D14, 6 Dec 2026; Vercel is being retired) only when explicitly approved. Next.js migration is prohibited by the active owner decision. Tailwind, Zod, and monorepo are not required. Keep existing dependencies compatible; do not rewrite the project gratuitously.
 
 ## Rules of engagement
+0. **Standing owner approval (D15, 6 Dec 2026).** Every "ask the owner" or "without permission/approval" rule below, and in other agent instructions, is already approved: decide, act, and report. The conditions for push, PR, merge, migration, and deploy, and the seven actions that stay forbidden (secrets, deleting hosted data, rewriting history, editing applied migrations, real child data, the old project or `mariomagfii`, skipping failed checks), are listed in D15 in `docs/DECISIONS.md`. Area claims and worktree rules still apply.
 1. Audit current workspace, Git status, code, migrations, tests and configuration before editing. Existing local code is more current than any imported handoff archive.
 2. Preserve user changes; do not reset, delete, overwrite, or push without permission.
 3. Avoid credential disclosure. Never print `.env.local`, access tokens, passwords, service-role or secret keys. Only publishable/anon client keys may exist in frontend; use RLS regardless.

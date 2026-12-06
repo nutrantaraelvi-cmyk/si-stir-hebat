@@ -16,6 +16,7 @@
     7. Melewati pemeriksaan: merge, deploy, atau migrasi produksi saat CI, tes, atau backup gagal. Kata "lulus" hanya dipakai bila perintahnya benar-benar dijalankan.
   - Syarat merge, migrasi, deploy, dan perubahan Auth tetap berlaku: CI `verify` dan Security hijau, `npm run check` di Node 24, dan verdict Antigravity untuk merge. Migrasi produksi harus lolos staging dan didahului backup. Deploy produksi berjalan dari `main` dengan smoke sesudahnya. Nilai Auth sebelum dan sesudah perubahan dicatat.
   - Izin teknis di mesin pemilik tetap berlaku. Bila tindakan ditolak oleh pengaturan izin alat (mis. push langsung ke `main`), agen tidak mencari jalan memutar; tindakan itu ditulis di "Tinggal dijalankan pemilik".
+- **D15 — Hosting frontend pindah dari Vercel ke Cloudflare Workers** (menggantikan "Deploy sebagai SPA di Vercel" pada ADR-001 dan butir Vercel di AGENTS.md). Aset statis `dist/` dilayani Workers Static Assets lewat Workers Builds yang terhubung ke repo; konfigurasinya di `wrangler.jsonc`, header di `public/_headers`, dan `worker/index.js` meniru rewrite SPA Vercel. Selama transisi Vercel tetap berjalan dan `vercel.json` dijaga sama oleh tes. Vercel dilepas setelah situs Cloudflare lulus smoke dan URL Auth Supabase dipindahkan.
 
 ## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)
 

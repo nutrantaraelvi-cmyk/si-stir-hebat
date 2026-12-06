@@ -16,7 +16,7 @@ Checklist ini menyiapkan langkah yang perlu dilakukan langsung oleh pemilik/oper
 Kode sudah siap dan nonaktif selama site key kosong. Urutan wajib diikuti. Bila CAPTCHA dinyalakan di Supabase sebelum frontend membawa site key, semua login gagal.
 
 - [ ] Buat widget Turnstile di dashboard Cloudflare (gratis) untuk domain produksi, plus `localhost` bila perlu uji lokal. Catat **site key** (publik) dan **secret key** (rahasia).
-- [ ] Vercel: setel `VITE_TURNSTILE_SITE_KEY` = site key di Production/Preview, lalu deploy ulang. Pastikan widget tampil di /login, /daftar, dan /lupa-kata-sandi.
+- [ ] Cloudflare Workers Builds: tambahkan build variable `VITE_TURNSTILE_SITE_KEY` = site key, lalu deploy ulang. Pastikan widget tampil di /login, /daftar, dan /lupa-kata-sandi.
 - [ ] Baru setelah itu: Supabase Dashboard → Authentication → Attack Protection → aktifkan CAPTCHA, penyedia Turnstile, tempel **secret key** di sana (jangan di repo atau `VITE_*`).
 - [ ] Uji login, daftar, dan lupa kata sandi dengan akun uji. Bila ada masalah, matikan CAPTCHA di Supabase terlebih dahulu, baru kosongkan site key.
 
@@ -31,7 +31,21 @@ Kode sudah siap dan nonaktif selama site key kosong. Urutan wajib diikuti. Bila 
 - [ ] Sebelum UAT modul baru, setujui dan terapkan migration yang masih tercatat belum hosted di `docs/archive/MIGRATION_REVIEW_2026-11-20.md` (notifikasi, laporan ketidakhadiran, 7 Kebiasaan, dokumen sekolah, absensi guru); catat versi yang diterapkan.
 - [ ] Setelah migration diterapkan, jalankan baris UAT bagian 9 di `docs/UAT_CHECKLIST.md` dengan akun uji sintetis tiap peran; jangan memakai data siswa nyata.
 
-## Vercel
+## Cloudflare Workers (hosting baru, D15)
+
+Proyek Worker `si-stir-hebat` sudah terhubung ke repo GitHub, tetapi build-nya gagal sampai langkah berikut selesai.
+
+- [ ] Dashboard Cloudflare → Workers & Pages → `si-stir-hebat` → **Settings → Build**:
+  - Build command: `npm run build`
+  - Deploy command: `npx wrangler deploy`
+  - Non-production branch deploy command: `npx wrangler versions upload`
+  - Root directory: kosong (root repo). Versi Node dibaca dari `.nvmrc` (24).
+- [ ] Di bagian yang sama, **Build → Variables and secrets** (bukan variabel runtime Worker): `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY`, dengan nilai yang sama seperti di Vercel. Hanya publishable key.
+- [ ] Production branch: `main`. Sesudah PR digabung, buka URL `*.workers.dev` dan beri tahu agen URL-nya untuk smoke test.
+- [ ] (Opsional) Custom domain: Worker → Settings → Domains & Routes.
+- [ ] Setelah smoke lulus, agen memindahkan `site_url` dan redirect Auth Supabase ke URL Cloudflare, lalu Vercel dilepas.
+
+## Vercel (dilepas setelah Cloudflare berjalan)
 
 - [ ] Hubungkan repository dan branch produksi yang disetujui ke proyek Vercel.
 - [ ] Atur `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di Production/Preview yang sesuai. Gunakan hanya publishable key di variabel frontend.

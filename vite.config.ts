@@ -4,20 +4,19 @@ import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { getPublicSupabaseConfig } from './src/lib/config'
+import { parseHeadersFile } from './scripts/lib/headers-file.ts'
 
 const require = createRequire(import.meta.url)
 
-// Header keamanan produksi berasal dari vercel.json. `vite preview` memakai header
-// yang sama agar pelanggaran CSP terlihat secara lokal. HSTS dan
+// Header keamanan produksi berasal dari public/_headers (Cloudflare). `vite preview`
+// memakai header yang sama agar pelanggaran CSP terlihat secara lokal. HSTS dan
 // upgrade-insecure-requests dilepas karena preview berjalan di http://127.0.0.1.
 function productionSecurityHeaders(): Record<string, string> {
-  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
-    headers: { source: string; headers: { key: string; value: string }[] }[]
-  }
-  const entries = config.headers.find(rule => rule.source === '/(.*)')?.headers ?? []
+  const rules = parseHeadersFile(readFileSync(new URL('./public/_headers', import.meta.url), 'utf8'))
+  const entries = Object.entries(rules.find(rule => rule.path === '/*')?.headers ?? {})
   return Object.fromEntries(entries
-    .filter(header => header.key !== 'Strict-Transport-Security')
-    .map(header => [header.key, header.value.replace(/;\s*upgrade-insecure-requests/, '')]))
+    .filter(([key]) => key !== 'Strict-Transport-Security')
+    .map(([key, value]) => [key, value.replace(/;\s*upgrade-insecure-requests/, '')]))
 }
 
 // The academic report uses only normal and bold Roboto. Keep its lazy font

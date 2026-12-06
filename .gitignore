@@ -16,3 +16,4 @@ dist-check
 /test-results-*.log
 /check-*.log
 /.arsip-lokal/
+.wrangler

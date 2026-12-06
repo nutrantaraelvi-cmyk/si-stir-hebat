@@ -1,3 +1,11 @@
+## Hosting Cloudflare Workers, tahap 1: berjalan berdampingan dengan Vercel (Claude) - 6 Desember 2026
+
+- Keputusan pemilik D15: hosting pindah ke Cloudflare. Proyek Workers Builds `si-stir-hebat` sudah terhubung ke repo sejak 30 November, tetapi setiap build gagal. Penyebab yang mungkin: tanpa `wrangler.jsonc`, `VITE_SUPABASE_*` belum disetel sebagai build variable (build sengaja berhenti), dan `public/_redirects` berisi `/* /index.html 200` yang ditolak Cloudflare sebagai loop. Log build Cloudflare tidak dapat dibaca dari sini.
+- Baru: `wrangler.jsonc` (aset `dist/`, SPA), `public/_headers` (header keamanan dan cache, disalin ke `dist/`), `worker/index.js`, dan `scripts/lib/headers-file.ts`. `public/_redirects` dihapus. `vite preview` kini membaca header dari `_headers`.
+- Worker dibutuhkan karena SPA bawaan Cloudflare membalas chunk `/assets/*` yang hilang dengan `index.html` 200 ber-cache `immutable`. Selain itu, rute dalam tanpa header `Sec-Fetch-Mode` (iOS < 16.4, skrip smoke) mendapat 404. Worker meniru rewrite Vercel: `/assets/*` → 404 `no-store`, rute lain → `index.html` dengan header `_headers`.
+- `vercel.json` dipertahankan selama transisi. `tests/security-headers.test.mjs` memastikan isinya sama persis dengan `_headers` dan menguji perilaku Worker.
+- Verifikasi pada Node 26: `wrangler deploy --dry-run` (wrangler 4.171.0) membaca 60 berkas. `wrangler dev` lokal memberi hasil `/`, `/login`, `/dashboard/murid` 200 HTML dengan CSP; chunk ada 200 `immutable`; chunk hilang 404 `no-store`; `sw.js` `no-cache`. Lint, typecheck, cek migrasi/CI, dan `build:isolated` lulus. Dari `npm test`, 130/133 lulus. Tiga yang gagal (`PGlite failed to initialize`, `spawn UNKNOWN`) lulus 13/13 saat dijalankan ulang terpisah; RAM bebas saat itu sekitar 1 GB.
+- Belum: pengaturan build dan variabel di dashboard Cloudflare (pemilik), deploy dan smoke di `*.workers.dev`, pemindahan URL Auth Supabase, serta pelepasan Vercel (`vercel.json`, job `deploy-preview`, `release.yml`).
 ## D14 persetujuan tetap dan papan koordinasi empat agen (Claude) - 6 Desember 2026
 
 - `docs/DECISIONS.md`: D14 mencatat persetujuan tetap pemilik beserta tujuh pengecualian dan gerbang yang tetap berlaku. `AGENTS.md` *Rules of engagement* poin 2 dan 4 merujuk ke D14.

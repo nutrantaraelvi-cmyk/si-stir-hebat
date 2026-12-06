@@ -1,5 +1,9 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 6 Desember 2026
+
+- **D14 — Hosting frontend pindah dari Vercel ke Cloudflare Workers** (menggantikan "Deploy sebagai SPA di Vercel" pada ADR-001 dan butir Vercel di AGENTS.md). Aset statis `dist/` dilayani Workers Static Assets lewat Workers Builds yang terhubung ke repo; konfigurasinya di `wrangler.jsonc`, header di `public/_headers`, dan `worker/index.js` meniru rewrite SPA Vercel. Selama transisi Vercel tetap berjalan dan `vercel.json` dijaga sama oleh tes. Vercel dilepas setelah situs Cloudflare lulus smoke dan URL Auth Supabase dipindahkan.
+
 ## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)
 
 - **D9 — Pendaftaran mandiri diizinkan (menggantikan PRD 6.2):** pengguna boleh mendaftar sendiri di `/daftar`. Akun baru berstatus `pending` tanpa akses layanan. Pengguna wajib memverifikasi email, lalu **administrator** memeriksa identitas dan menetapkan peran di halaman Akun sekolah (RPC `assign_school_role` menolak email yang belum terverifikasi). Metadata peran dari pendaftar tetap diabaikan. Pembuatan akun oleh admin tetap boleh dilakukan.

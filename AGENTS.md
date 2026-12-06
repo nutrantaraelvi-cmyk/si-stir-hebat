@@ -22,7 +22,7 @@ Read `docs/references/README.md` and the seven copied reference documents before
 If references disagree, flag the conflict and choose conservative reversible steps; do not invent document requirements.
 
 ## Stack
-React 19 + Vite + TypeScript + React Router; Supabase Auth/PostgreSQL/Storage/RLS; Git; deployment to Vercel only when explicitly approved. Next.js migration is prohibited by the active owner decision. Tailwind, Zod, and monorepo are not required. Keep existing dependencies compatible; do not rewrite the project gratuitously.
+React 19 + Vite + TypeScript + React Router; Supabase Auth/PostgreSQL/Storage/RLS; Git; deployment to Cloudflare Workers (owner decision D14, 6 Dec 2026; Vercel is being retired) only when explicitly approved. Next.js migration is prohibited by the active owner decision. Tailwind, Zod, and monorepo are not required. Keep existing dependencies compatible; do not rewrite the project gratuitously.
 
 ## Rules of engagement
 1. Audit current workspace, Git status, code, migrations, tests and configuration before editing. Existing local code is more current than any imported handoff archive.

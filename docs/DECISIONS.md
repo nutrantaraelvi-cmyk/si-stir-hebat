@@ -1,5 +1,22 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 6 Desember 2026
+
+- **D14 — Persetujuan tetap untuk agen** (menggantikan setiap aturan "minta persetujuan pemilik" di `AGENTS.md`, `copilot-instructions.md`, profil Codex, dan dokumen lain). Kutipan pemilik: *"Saya selalu setuju. Jangan berhenti untuk bertanya kepada saya. Kerjakan sampai selesai, ambil keputusan teknis yang paling masuk akal, lalu laporkan apa yang kamu putuskan."*
+  - Bila ada dua pilihan yang sama wajar, pilih yang **paling mudah dibatalkan** dan catat alasannya di laporan.
+  - Langkah yang butuh login pemilik (Supabase CLI, Cloudflare, Vercel, GitHub) disiapkan sampai tinggal satu perintah dan ditulis di bagian **"Tinggal dijalankan pemilik"** pada laporan. Sesudah itu agen melanjutkan pekerjaan lain.
+  - Klaim area, worktree, dan larangan menyunting area agen lain **tetap berlaku**. D14 hanya menghapus kebutuhan bertanya kepada pemilik, bukan koordinasi antaragen.
+  - **Tujuh hal yang tetap tidak dilakukan:**
+    1. Membaca, mencetak, menyalin, atau meng-commit secret (`.env.local`, token, password, service-role key).
+    2. Menghapus data hosted (`db reset` ke hosted, `DROP` tabel/kolom berisi data, `DELETE`/`TRUNCATE` data nyata).
+    3. Menulis ulang riwayat (`push --force` ke `main`, `reset --hard` di branch bersama, menghapus branch/worktree agen lain).
+    4. Mengubah migrasi yang sudah diterapkan; selalu buat migrasi baru.
+    5. Memakai data murid, guru, atau wali yang nyata; hanya Data Contoh.
+    6. Menyasar project lama `ysworvoaqqwppwcrnmqk` atau remote `mariomagfii`.
+    7. Melewati pemeriksaan: merge, deploy, atau migrasi produksi saat CI, tes, atau backup gagal. Kata "lulus" hanya dipakai bila perintahnya benar-benar dijalankan.
+  - Syarat merge, migrasi, deploy, dan perubahan Auth tetap berlaku: CI `verify` dan Security hijau, `npm run check` di Node 24, dan verdict Antigravity untuk merge. Migrasi produksi harus lolos staging dan didahului backup. Deploy produksi berjalan dari `main` dengan smoke sesudahnya. Nilai Auth sebelum dan sesudah perubahan dicatat.
+  - Izin teknis di mesin pemilik tetap berlaku. Bila tindakan ditolak oleh pengaturan izin alat (mis. push langsung ke `main`), agen tidak mencari jalan memutar; tindakan itu ditulis di "Tinggal dijalankan pemilik".
+
 ## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)
 
 - **D9 — Pendaftaran mandiri diizinkan (menggantikan PRD 6.2):** pengguna boleh mendaftar sendiri di `/daftar`. Akun baru berstatus `pending` tanpa akses layanan. Pengguna wajib memverifikasi email, lalu **administrator** memeriksa identitas dan menetapkan peran di halaman Akun sekolah (RPC `assign_school_role` menolak email yang belum terverifikasi). Metadata peran dari pendaftar tetap diabaikan. Pembuatan akun oleh admin tetap boleh dilakukan.

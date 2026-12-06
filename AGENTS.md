@@ -26,9 +26,9 @@ React 19 + Vite + TypeScript + React Router; Supabase Auth/PostgreSQL/Storage/RL
 
 ## Rules of engagement
 1. Audit current workspace, Git status, code, migrations, tests and configuration before editing. Existing local code is more current than any imported handoff archive.
-2. Preserve user changes; do not reset, delete, overwrite, or push without permission.
+2. Preserve user changes; do not reset, delete, overwrite, or push without permission. Standing owner approval D14 (`docs/DECISIONS.md`, 6 Dec 2026) counts as that permission, except for its seven listed exclusions.
 3. Avoid credential disclosure. Never print `.env.local`, access tokens, passwords, service-role or secret keys. Only publishable/anon client keys may exist in frontend; use RLS regardless.
-4. Do not apply migrations to a live remote project, reset DB, import personal student data, deploy or push to remote without explicit approval.
+4. Do not apply migrations to a live remote project, reset DB, import personal student data, deploy or push to remote without explicit approval. D14 gives that approval, but its gates still apply (CI green, staging + backup before production migrations, smoke after deploy), and its seven exclusions are never approved.
 5. Follow documented RBAC: administrator, kepala sekolah, guru, siswa, orang tua/wali. Scope teachers to assignments, parents to verified child relationships, students to their own authorized/published data. Admin is not implicitly academic approver.
 6. Never rely on UI hiding for authorization: enforce PostgreSQL RLS and server validation.
 7. Work incrementally: audit -> plan -> implement -> test -> report. Don't claim verification for tests not run.

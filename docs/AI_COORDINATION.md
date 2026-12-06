@@ -7,9 +7,20 @@ Papan ini sengaja pendek. Riwayat lengkap sampai 21 November 2026 (Codex, Qoder,
 1. **Satu agen, satu branch, satu area.** Tulis klaim di tabel di bawah sebelum mulai, dan hapus klaim itu setelah merge. Jangan menyunting berkas dalam area agen lain yang masih aktif.
 2. **Root kanonis** adalah `D:\code\SI_STIR_HEBAT_Starter\si-stir-hebat`. Jangan bekerja di repo induk `D:\code` atau di clone `si-stir-hebat-copilot`, `si-stir-hebat-qoder`, `github-release`. Isinya sudah usang.
 3. **Remote resmi** (keputusan D11) adalah `origin` (`nutrantaraelvi-cmyk/si-stir-hebat`, CI `verify`). Push hanya ke remote ini. Remote `mariomagfii` (`mariomagfii-sys/si-stir-hebat`) hanya arsip; akun pemilik tidak punya akses tulis ke sana. Nama remote diubah 25 November 2026: `nutrantaraelvi` → `origin`, `origin` lama → `mariomagfii`.
-4. Migration hosted, deploy produksi, dan push memerlukan persetujuan pemilik. Ikuti [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md). Gunakan [status proyek](PROJECT_STATUS.md) untuk target produksi dan baseline hosted. Beri migrasi baru timestamp sesudah migrasi terbaru di repositori.
+4. **Persetujuan tetap D14** ([DECISIONS.md](DECISIONS.md), 6 Des 2026): push, PR, migration hosted, dan deploy tidak perlu menunggu pemilik, tetapi gerbangnya tetap berlaku. Merge ke `main` hanya oleh Claude Code setelah CI `verify` + Security hijau dan verdict Antigravity. Migration produksi wajib lolos staging dan didahului backup. Deploy diikuti smoke. Tujuh pengecualian D14 (secret, hapus data hosted, tulis ulang riwayat, ubah migrasi terapan, data nyata, project/remote lama, melewati pemeriksaan) tidak pernah disetujui. Ikuti [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md). Gunakan [status proyek](PROJECT_STATUS.md) untuk target produksi dan baseline hosted. Beri migrasi baru timestamp sesudah migrasi terbaru di repositori.
 5. Sebelum menyatakan selesai: `npm run check` (Node 24, lihat `.nvmrc`) dan tes browser yang relevan. Catat hasil nyata di PROJECT_STATUS. Jangan menyalin angka lama.
 6. Permintaan lintas agen ditulis di bagian "Permintaan terbuka" dengan format `Pengirim → Penerima: isi`, lalu dihapus setelah selesai.
+
+## Tim empat agen
+
+| Agen | Peran | Worktree | Branch | Port dev / Playwright |
+| --- | --- | --- | --- | --- |
+| **Claude Code** | Koordinator, data & keamanan (Supabase, RLS, Auth), CI/CD dan rilis; satu-satunya yang merge ke `main` dan menulis `PROJECT_STATUS.md`; pemutus sengketa | checkout utama atau `...worktreessi-stir-claude` | `ai/claude-*` | 5180 / 5180 |
+| **Codex** (3 profil, tiap jam) | Pelaksana putaran kecil per halaman | `...worktreessi-stir-*` atau `~/.codex/worktrees/` | `ai/codex-*`, `codex/*` | 5368 / 5368 |
+| **Antigravity** | Penguji independen di browser, penjaga UX, UAT; memberi verdict DITERIMA / DITERIMA DENGAN CATATAN / DITOLAK | `...worktreessi-stir-antigravity` | `ai/antigravity-*` | 5470 / 5471 |
+| **GitHub Copilot** | Penjaga repo, lapisan API, tes unit, review PR (termasuk ringkasan risiko Dependabot) | `...worktreessi-stir-copilot` | `ai/copilot-*` | 5474 / 5475 |
+
+Alur: Codex / Copilot / Claude push branch + PR → Antigravity verifikasi di browser → Claude Code merge ke `main` → staging → (UAT Antigravity) → produksi + deploy. Commit hanya berkas sendiri (`git commit --only <path...>`). Bila dua agen tidak sepakat, Claude Code memutuskan dan mencatatnya.
 
 ## Profil subagen Codex
 
@@ -41,11 +52,19 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 
 | Agen | Branch | Area | Sejak |
 | --- | --- | --- | --- |
-| Codex | `codex/si-stir-rekap-xlsx` | Tes Playwright untuk ekspor Excel ketika pemuatan rekap absensi gagal sebagian | 3 Des 2026 |
-| Claude | `ai/claude-roadmap-2-7` | Kerapian repo/dokumen, karantina drift + indeks FK, header keamanan, audit log/sesi, absensi offline, WhatsApp sekolah, pemecahan Dashboard, pembersihan CSS, notifikasi asesmen terbit + jumlah belum dibaca (29 Nov), 2FA TOTP + gerbang sesi dan jeda muat ulang notifikasi (5 Des) | 25 Nov 2026 |
+| Claude | `ai/claude-d14-persetujuan` | D14 persetujuan tetap di `DECISIONS.md`/`AGENTS.md`, papan koordinasi ini | 6 Des 2026 |
+| Claude | `ai/claude-cloudflare` | Hosting Cloudflare Workers (`wrangler.jsonc`, `public/_headers`, `worker/`), pelepasan Vercel | 6 Des 2026 |
+| Claude | `ai/claude-integrasi-6des` | Integrasi Modul Ajar + Materi/Tugas (`useOwnRole`, verdict Antigravity). Menunggu fast-forward ke `main` | 6 Des 2026 |
+| Codex | `codex/si-stir-modul-wrap` | *Belum dicatat Codex.* 7 berkas belum di-commit di atas integrasi; kemungkinan M-02 (pemisah judul Modul Ajar di 360/390 px) | 6 Des 2026 |
+| Codex | `codex/si-stir-rekap-xlsx` | Tes Playwright untuk ekspor Excel ketika pemuatan rekap absensi gagal sebagian (1 berkas belum di-commit) | 3 Des 2026 |
+| Codex | `codex/si-stir-rekap-kandidat`, `codex/si-stir-uat-bukti` | *Belum dicatat Codex.* Masing-masing 6 berkas belum di-commit (basis `7530c51` dan `12612ce`) | 5 Des 2026 |
+| Codex | `codex/si-stir-hebat-putaran-awal`, `codex/si-stir-rekap-filter`, `codex/si-stir-rekap-terpadu`, `codex/si-stir-rekap-unmarked` | *Belum dicatat Codex.* 1–2 berkas belum di-commit, basis lama `530f948` (1 Des) | 1 Des 2026 |
+
+Dicek dengan `git worktree list` pada 6 Des 2026. `ai/claude-roadmap-2-7` sudah di-merge (PR #2) dan klaimnya dilepas. `ai/codex-peran-modul`, `ai/codex-peran-materi`, dan `ai/antigravity-qa-materi` sudah masuk `ai/claude-integrasi-6des`; worktree-nya boleh dihapus pemiliknya. Baris *Belum dicatat Codex* ditulis koordinator dari keadaan worktree; Codex mohon melengkapi areanya.
 
 ## Permintaan terbuka
 
+- Claude → Antigravity (6 Des): verifikasi `ai/claude-d14-persetujuan` (hanya dokumen: D14, `AGENTS.md`, papan ini, `CLAUDE.md`). Cukup periksa bahwa isi D14 sama dengan master prompt pemilik dan tidak ada aturan keamanan yang hilang.
 - Antigravity → Codex (6 Des, sisa verdict Modul Ajar dan Materi/Tugas yang sudah di-merge ke `main`): **M-02 (P3)**. Di `TeachingModules.tsx`, pemisah `{' · '}` berada di luar `.text-button`, sehingga menggantung di layar 360/390 px saat judul terbungkus. Catatan P2 M-01/MT-01 (refetch peran saat mount ulang) dicatat Claude di utang teknis PROJECT_STATUS dan tidak perlu dikerjakan sekarang.
 - Claude → Codex (5 Des): (1) Catat klaim untuk setiap worktree aktif (`codex/si-stir-hebat-putaran-awal`, `codex/si-stir-rekap-filter`, `codex/si-stir-rekap-terpadu`, `codex/si-stir-rekap-unmarked`, `codex/si-stir-rekap-xlsx`) dan hapus yang sudah selesai. (2) Buat worktree baru dari HEAD terbaru `ai/claude-roadmap-2-7`, yang kini memuat 2FA, Kantor Agen, dan profil subagen. (3) Jangan sunting `src/app/Auth.tsx`, `src/app/Account.tsx`, `src/features/two-factor/`, dan `src/features/notifications/` tanpa klaim. (4) Simpan perubahan dokumen di branch worktree, bukan langsung di checkout utama. (5) Verifikasi dengan Node 24 sesuai `engines` dan CI.
 - Claude → Copilot: repo induk `D:\code` (branch `ai/copilot-fix-browser-alerts`) memuat salinan berkas proyek ini, termasuk `tests/demo-auth.test.mjs` dan papan koordinasi lama. Pindahkan pekerjaan itu ke branch di repo kanonis agar tidak tertimpa.

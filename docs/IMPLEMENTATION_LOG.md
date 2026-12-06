@@ -1,3 +1,11 @@
+## D14 persetujuan tetap dan papan koordinasi empat agen (Claude) - 6 Desember 2026
+
+- `docs/DECISIONS.md`: D14 mencatat persetujuan tetap pemilik beserta tujuh pengecualian dan gerbang yang tetap berlaku. `AGENTS.md` *Rules of engagement* poin 2 dan 4 merujuk ke D14.
+- Keputusan hosting Cloudflare yang sebelumnya diberi nomor D14 di commit `53977e2` (belum masuk `main`) dinomori ulang menjadi **D15** di branch `ai/claude-cloudflare`, karena pemilik menetapkan nomor D14 untuk persetujuan tetap.
+- `docs/AI_COORDINATION.md`: tabel tim empat agen (Claude Code, Codex, Antigravity, Copilot), aturan 4 versi D14, dan tabel klaim yang disusun dari `git worktree list`. Klaim `ai/claude-roadmap-2-7` dilepas (PR #2 di-merge). Tujuh worktree Codex dengan perubahan belum di-commit ditandai *Belum dicatat Codex*.
+- `CLAUDE.md` baru: salinan master prompt pemilik dengan `@AGENTS.md` di atas, agar dimuat otomatis di setiap sesi Claude Code.
+- Fast-forward `main` ke `ai/claude-integrasi-6des` (CI `verify` + Security hijau, verdict Antigravity DITERIMA DENGAN CATATAN) **ditolak oleh pengaturan izin alat** di mesin ini, jadi dicatat sebagai tindakan pemilik.
+
 ## Verifikasi independen Materi dan Tugas Kelas (Antigravity) - 6 Desember 2026
 
 - Memeriksa branch `ai/codex-peran-materi` (commit `4a00228`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-materi`). Verdict: **DITERIMA DENGAN CATATAN**.

@@ -2,6 +2,12 @@
 
 Checklist ini menyiapkan langkah yang perlu dilakukan langsung oleh pemilik/operator berwenang. Jangan menaruh password, OTP, token, publishable key, atau secret pada dokumen ini.
 
+## GitHub
+
+- [ ] **Ubah branch default ke `main`** (Settings → General → Default branch). Saat ini default-nya masih `ai/codex-foundation`, 42 commit di belakang `main` dan hanya memuat `verify.yml` lama. GitHub hanya menjalankan workflow terjadwal (`smoke` per jam, `drift` harian) dan hanya menampilkan tombol *Run workflow* (`release`, `drift`, `smoke`) dari branch default, sehingga ketiganya belum pernah terdaftar (dicek 6 Des 2026). PR #3 (`main` → `ai/codex-foundation`) tidak diperlukan lagi setelah default diganti.
+- [ ] Setelah itu, jalankan sekali `drift` dan `smoke` dari tab Actions (jobdesk 7). `release` ditunda sampai workflow itu dipindah ke Cloudflare (D15).
+- [x] Dependency graph aktif: `dependency-review` lulus pada PR #4 (6 Des 2026).
+
 ## Supabase Auth
 
 - [ ] Atur Site URL ke domain produksi yang sudah dipilih.

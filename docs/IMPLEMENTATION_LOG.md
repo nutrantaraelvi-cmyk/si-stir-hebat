@@ -1,3 +1,9 @@
+## Workflow terjadwal belum terdaftar karena branch default (Claude) - 6 Desember 2026
+
+- API Actions publik hanya mengenal `CI`, `Security`, dan `Verify application`. `smoke.yml`, `drift.yml`, dan `release.yml` belum pernah berjalan dan tidak bisa dipicu manual, karena branch default repo masih `ai/codex-foundation` (42 commit di belakang `main`, hanya berisi `verify.yml`). GitHub membaca jadwal dan `workflow_dispatch` dari branch default.
+- Tindakan pemilik dicatat di [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md) bagian GitHub: ganti default ke `main`. Tidak ada dokumen atau skrip yang bergantung pada `ai/codex-foundation` (hanya catatan sejarah).
+- PR #4 (Copilot) ditinjau: hanya dokumen, CI dan Security hijau, `dependency-review` lulus. Isinya digabung ke `ai/claude-d14-persetujuan` dan konfliknya diselesaikan di sana. Smoke `scripts/smoke-production.mjs` lulus 4/4 terhadap `wrangler dev` lokal (REST dilewati karena konfigurasi sintetis).
+
 ## Hosting Cloudflare Workers, tahap 1: berjalan berdampingan dengan Vercel (Claude) - 6 Desember 2026
 
 - Keputusan pemilik D15: hosting pindah ke Cloudflare. Proyek Workers Builds `si-stir-hebat` sudah terhubung ke repo sejak 30 November, tetapi setiap build gagal. Penyebab yang mungkin: tanpa `wrangler.jsonc`, `VITE_SUPABASE_*` belum disetel sebagai build variable (build sengaja berhenti), dan `public/_redirects` berisi `/* /index.html 200` yang ditolak Cloudflare sebagai loop. Log build Cloudflare tidak dapat dibaca dari sini.

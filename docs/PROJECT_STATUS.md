@@ -2,13 +2,14 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 6 Desember 2026 (Asia/Jakarta). Branch `ai/codex-peran-modul`.
+Diperbarui: 6 Desember 2026 (Asia/Jakarta). `main` setelah integrasi Modul Ajar dan Materi/Tugas (Claude).
 
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |
 | --- | --- |
 | Pembacaan peran Modul Ajar (6 Desember, Codex) | Pada Node 24.22.3, `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **219/219** tes unit/database, dan build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **24/24** di desktop dan ponsel dengan API tiruan. Versi awal gagal pada tes regresi karena membaca peran lagi saat berpindah halaman. |
+| Pembacaan peran Materi dan Tugas Kelas (6 Desember, Codex) | Node 24.22.3: `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **210/210** tes unit/database, serta build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **42/42** pada desktop dan ponsel dengan API tiruan dan Chromium headless. Tes regresi gagal pada versi awal karena satu permintaan peran tambahan setelah berpindah halaman. |
 | Pipeline CI/CD tahap 1–5 (5 Desember, Claude) | Node 26: `npm run check` lulus (55 migration, `check-ci` 5 workflow, lint, tipe, **210/210** tes termasuk 6 tes aturan workflow dan 1 tes header bypass smoke, build terisolasi). Kode aplikasi tidak berubah, jadi suite browser tidak diulang. GitHub Actions commit `7530c51` (Node 24): CI **hijau semua**, yaitu `static`, `unit`, `build`, `db` (Supabase lokal: 55 migration, `db lint`, `profiles.sql` lulus), dan e2e desktop + ponsel, dengan gerbang `verify` lulus. Security juga hijau (gitleaks, CodeQL, npm audit). `release`, `drift`, `smoke`, dan Preview belum pernah berjalan karena menunggu penyiapan pemilik ([CI_RUNBOOK](CI_RUNBOOK.md)). |
 | 2FA TOTP, gerbang sesi, dan audit Codex (5 Desember, Claude) | Node 26, API tiruan: `npm run check` lulus (55 migration, lint, tipe, **203/203** tes, build terisolasi), `npm run build` dengan konfigurasi sintetis lulus, suite browser penuh **506/506** lulus (16,6 menit, desktop + ponsel), termasuk tes baru perpanjangan token yang gagal bila perbaikan dibatalkan. CI Node 24 berjalan saat push. |
 | Skenario UAT rekap absensi (5 Desember) | Panduan dan checklist memakai fixture sintetis yang sama untuk rentang 31/32 hari, status kosong, serta ekspor CSV/XLSX. Tes unit rekap 2/2 pada Node 26. UAT staging masih terbuka. |
@@ -86,7 +87,7 @@ Batasan mode offline: halaman absensi harus sudah dibuka saat masih online. Data
 ## Utang teknis yang tersisa
 
 - Sekitar 85 panggilan `supabase.from()` langsung di komponen. Lapisan `features/*/api` baru dipakai sebagian modul.
-- `useOwnRole` (`src/components/auth/use-own-role.ts`) dipakai audit, pengumuman, jurnal, jadwal, dokumen sekolah, dan Modul Ajar. Pembacaan peran yang masih terduplikasi antara lain di absensi murid/guru, asesmen, komunikasi, materi/tugas, laporan wali, portal wali, tautan akun, data master, 7 Kebiasaan, dan supervisi.
+- `useOwnRole` (`src/components/auth/use-own-role.ts`) dipakai audit, pengumuman, jurnal, jadwal, dokumen sekolah, Modul Ajar, Materi Kelas, dan Tugas Kelas. Pembacaan peran yang masih terduplikasi antara lain di absensi murid/guru, asesmen, komunikasi, laporan wali, portal wali, tautan akun, data master, 7 Kebiasaan, dan supervisi. Catatan Antigravity P2 (M-01/MT-01): `useOwnRole` menyimpan peran per komponen, jadi kembali dari rute lain memicu satu permintaan `profiles` lagi. Ini belum perlu diperbaiki.
 - Berkas CSS global masih bertumpuk (global, school-theme, features, theme-playful, motion-modern) ditambah Tailwind. Token sudah disatukan di `tokens.css` (29 November); penyatuan aturan selektor belum.
 - Chunk PDF 790 kB dan font PDF 420 kB (dimuat hanya saat ekspor).
 - Repo induk `D:\code` dan clone `si-stir-hebat-copilot`/`-qoder`/`github-release` masih ada di disk. Jangan dipakai (lihat [AI_COORDINATION.md](AI_COORDINATION.md)).

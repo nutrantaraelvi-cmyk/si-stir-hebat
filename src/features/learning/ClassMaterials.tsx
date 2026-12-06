@@ -1,6 +1,7 @@
 import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
+import { useOwnRole } from '../../components/auth/use-own-role'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { supabase } from '../../lib/supabase'
@@ -21,14 +22,16 @@ type Kind = 'material' | 'task'
 
 export function ClassMaterials({ kind = 'material' }: { kind?: Kind }) {
   const { session } = useAuth()
-  return session && <MaterialWorkspace key={`${session.user.id}:${kind}`} userId={session.user.id} kind={kind} />
+  return session && <MaterialWorkspace key={`${session.user.id}:${kind}`} kind={kind} />
 }
 
-function MaterialWorkspace({ userId, kind }: { userId: string; kind: Kind }) {
+function MaterialWorkspace({ kind }: { kind: Kind }) {
   const task = kind === 'task'
   const itemLabel = task ? 'tugas' : 'materi'
   const heading = task ? 'Tugas Kelas' : 'Materi Kelas'
-  const [role, setRole] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const roleState = useOwnRole(attempt)
+  const role = roleState.state === 'ready' ? roleState.role : null
   const [rows, setRows] = useState<Material[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [editing, setEditing] = useState<string | null>(null)
@@ -40,30 +43,23 @@ function MaterialWorkspace({ userId, kind }: { userId: string; kind: Kind }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [page, setPage] = useState(0)
-  const [attempt, setAttempt] = useState(0)
   const [optionsTruncated, setOptionsTruncated] = useState(false)
   const [openTask, setOpenTask] = useState<string | null>(null)
 
   useEffect(() => {
     const client = supabase
-    if (!client) { setLoading(false); return }
+    if (!client || !canReadLearningData(role)) return
     const controller = new AbortController()
     setLoading(true)
     setLoadError(false)
     setOptionsTruncated(false)
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', userId).abortSignal(controller.signal).maybeSingle()
-        if (profile.error) throw profile.error
-        if (controller.signal.aborted) return
-        const nextRole = profile.data?.role ?? ''
-        setRole(nextRole)
-        if (!canReadLearningData(nextRole)) return
         const [materials, options] = await Promise.all([
           client.from('class_materials').select('id,class_name,subject_name,title,body,status,revision,due_on').eq('kind', kind)
             .order('updated_at', { ascending: false }).order('id').range(page * 20, page * 20 + 20)
             .abortSignal(controller.signal).overrideTypes<Material[], { merge: false }>(),
-          isTeacher(nextRole) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
+          isTeacher(role) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
             .eq('is_active', true).eq('school_classes.is_active', true).eq('subjects.is_active', true)
             .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<Assignment[], { merge: false }>() : null,
         ])
@@ -81,11 +77,12 @@ function MaterialWorkspace({ userId, kind }: { userId: string; kind: Kind }) {
     }
     void load()
     return () => controller.abort()
-  }, [userId, kind, page, attempt])
+  }, [role, kind, page])
 
   const draft = rows.find(row => row.id === editing)
   function reload() {
     setPage(0)
+    setLoading(true)
     setAttempt(value => value + 1)
   }
 
@@ -141,8 +138,10 @@ function MaterialWorkspace({ userId, kind }: { userId: string; kind: Kind }) {
 
   return <section className={`workspace class-materials class-materials--${kind}`}>
     <h1>{heading}</h1>
-    {loading ? <LoadingState /> : loadError ? <ErrorNotice onRetry={reload}>{heading} gagal dimuat.</ErrorNotice>
-      : !canReadLearningData(role) ? <EmptyState>Akun ini belum memiliki akses ke {itemLabel} kelas.</EmptyState> : <>
+    {roleState.state === 'loading' ? <LoadingState />
+      : roleState.state === 'error' ? <ErrorNotice onRetry={reload}>{heading} gagal dimuat.</ErrorNotice>
+      : !canReadLearningData(role) ? <EmptyState>Akun ini belum memiliki akses ke {itemLabel} kelas.</EmptyState>
+      : loading ? <LoadingState /> : loadError ? <ErrorNotice onRetry={reload}>{heading} gagal dimuat.</ErrorNotice> : <>
         {message && <p role="status">{message}</p>}
         {error && <ErrorNotice onRetry={() => { setError(''); setEditing(null); setConfirm(null); reload() }}>{error}</ErrorNotice>}
         {isTeacher(role) && <ReferenceNotice truncated={optionsTruncated}/>}

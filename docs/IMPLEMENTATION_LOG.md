@@ -1,3 +1,15 @@
+## Verifikasi independen Materi dan Tugas Kelas (Antigravity) - 6 Desember 2026
+
+- Memeriksa branch `ai/codex-peran-materi` (commit `4a00228`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-materi`). Verdict: **DITERIMA DENGAN CATATAN**.
+- `npm run check` komponennya lulus pada Node `v26.13.0`: migrasi (55), CI workflow (5), lint, typecheck, `build:isolated` (konfigurasi sintetis, 37 berkas JS tanpa akun demo), dan **210/210** tes unit/database (`--test-concurrency=2` di sandbox + `smoke-production.test.mjs` di luar sandbox). Playwright Materi & Tugas pada `PLAYWRIGHT_PORT=5471` lulus **42/42** (`30/30` `app.spec.ts` + `12/12` `audit-responsive.spec.ts`, cocok dengan laporan Codex).
+- Verifikasi browser pada `127.0.0.1:5470` (API tiruan, `Data Contoh`) di viewport `1280`, `390`, dan `360` px lulus untuk kelima peran dan akun `pending`: menu sesuai `canReadLearning`, URL langsung sesuai `canReadLearningData`, `pending` ditolak dengan `0` query `class_materials`, pagination tanpa refetch peran, simpan draf tugas mempertahankan peran guru, pemulihan galat profil, serta `overflow: 0` dan target sentuh `>= 44 px`. Catatan P2: navigasi lintas-rute `/materi → /tugas → /materi` memicu `1` refetch `profiles?select=role` per mount ulang karena `useOwnRole` belum berbagi cache. Laporan lengkap di [AUDIT_QA_materi-tugas_2026-12-06.md](qa-logs/AUDIT_QA_materi-tugas_2026-12-06.md).
+
+## Pembacaan peran Materi dan Tugas Kelas (Codex) - 6 Desember 2026
+
+- `ClassMaterials` memakai `useOwnRole` di `/materi` dan `/tugas`. Memindah halaman memakai hasil pembacaan peran yang sama. Tombol **Coba lagi** memuat ulang peran dan data, mengikuti perilaku muat ulang setelah penyimpanan.
+- Pemeriksaan peran di UI tetap memakai `canReadLearningData` dan `isTeacher`. Kontrak Data API dan kebijakan RLS tetap berlaku.
+- Skenario Playwright mencakup pemulihan galat profil, perpindahan halaman tanpa pembacaan ulang peran, keadaan kosong bagi administrator/kepala sekolah/wali, dan penolakan akun pending pada kedua URL.
+- `npm run check` lulus pada Node 24.22.3 setelah membatasi paralelisme proses. Tes Playwright terpilih lulus pada desktop dan ponsel dengan API tiruan, Chromium headless, dan server Vite lokal yang dikelola terpisah untuk mengatasi kendala runner Windows. Tes regresi perpindahan halaman gagal pada versi awal dengan satu permintaan peran tambahan. Angka verifikasi ada di [status proyek](PROJECT_STATUS.md).
 ## Verifikasi independen Modul Ajar (Antigravity) - 6 Desember 2026
 
 - Memeriksa branch `ai/codex-peran-modul` (commit `19a696e`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-modul`). Verdict: **DITERIMA DENGAN CATATAN**.

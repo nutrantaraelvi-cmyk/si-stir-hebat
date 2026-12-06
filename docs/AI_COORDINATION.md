@@ -43,6 +43,7 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 | --- | --- | --- | --- |
 | Codex | `codex/si-stir-rekap-xlsx` | Tes Playwright untuk ekspor Excel ketika pemuatan rekap absensi gagal sebagian | 3 Des 2026 |
 | Claude | `ai/claude-roadmap-2-7` | Kerapian repo/dokumen, karantina drift + indeks FK, header keamanan, audit log/sesi, absensi offline, WhatsApp sekolah, pemecahan Dashboard, pembersihan CSS, notifikasi asesmen terbit + jumlah belum dibaca (29 Nov), 2FA TOTP + gerbang sesi dan jeda muat ulang notifikasi (5 Des) | 25 Nov 2026 |
+| Copilot | `ai/copilot-pindah-browser-alerts` | Audit dan pemindahan pekerjaan lama browser alert/demo auth | 6 Des 2026 |
 
 ## Permintaan terbuka
 

@@ -409,6 +409,69 @@ test('teacher archives a published material after confirmation', async ({ page }
   expect(writes).toBe(1)
 })
 
+test('teaching modules recover from a profile error and paginate without refetching the role', async ({ page }) => {
+  await mockSchool(page, { role: 'principal' })
+  let profileUnavailable = true
+  let profileReads = 0
+  let moduleReads = 0
+  await page.route('**/rest/v1/profiles?*', route => {
+    if (new URL(route.request().url()).searchParams.get('select') !== 'role') return route.fallback()
+    profileReads++
+    return profileUnavailable
+      ? route.fulfill({ status: 400, json: { message: 'Profil Data Contoh gagal dimuat' } })
+      : route.fallback()
+  })
+  await page.route('**/rest/v1/teaching_modules?*', route => {
+    moduleReads++
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset'))
+    const modules = Array.from({ length: offset === 0 ? 21 : 1 }, (_, index) => ({
+      id: `module-example-${offset + index + 1}`,
+      title: `Data Contoh Modul ${offset + index + 1}`,
+      objectives: 'Tujuan contoh', activities: 'Kegiatan contoh',
+      status: 'submitted', review_note: '', revision: 1, teacher_assignments: null,
+    }))
+    return route.fulfill({ json: modules })
+  })
+
+  await page.goto('/modul-ajar')
+  await expect(page.getByText('Modul gagal dimuat.')).toBeVisible()
+  expect(moduleReads).toBe(0)
+
+  profileUnavailable = false
+  await page.getByRole('button', { name: 'Coba lagi' }).click()
+  await expect(page.getByRole('button', { name: 'Data Contoh Modul 1', exact: true })).toBeVisible()
+  const readsBeforePagination = profileReads
+
+  await page.getByRole('button', { name: 'Berikutnya' }).click()
+  await expect(page.getByRole('button', { name: 'Data Contoh Modul 21', exact: true })).toBeVisible()
+  expect(moduleReads).toBe(2)
+  expect(profileReads).toBe(readsBeforePagination)
+})
+
+test('administrator can read the empty teaching module list without authoring controls', async ({ page }) => {
+  await mockSchool(page)
+  await page.route('**/rest/v1/teaching_modules?*', route => route.fulfill({ json: [] }))
+
+  await page.goto('/modul-ajar')
+  await expect(page.getByText('Belum ada modul.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Buat modul' })).toHaveCount(0)
+})
+
+for (const role of ['student', 'parent', 'pending']) {
+  test(`teaching modules stay closed for ${role} through a direct URL`, async ({ page }) => {
+    await mockSchool(page, { role })
+    let moduleReads = 0
+    await page.route('**/rest/v1/teaching_modules?*', route => {
+      moduleReads++
+      return route.fulfill({ json: [] })
+    })
+
+    await page.goto('/modul-ajar')
+    await expect(page.getByText('Halaman ini tersedia untuk guru dan staf sekolah yang berwenang.')).toBeVisible()
+    expect(moduleReads).toBe(0)
+  })
+}
+
 test('principal returns a teaching module with revision feedback', async ({ page }) => {
   await mockSchool(page, { role: 'principal' })
   const module = {

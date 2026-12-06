@@ -1,3 +1,15 @@
+## Verifikasi independen Modul Ajar (Antigravity) - 6 Desember 2026
+
+- Memeriksa branch `ai/codex-peran-modul` (commit `19a696e`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-modul`). Verdict: **DITERIMA DENGAN CATATAN**.
+- `npm run check` komponennya lulus pada Node `v26.13.0`: migrasi (56), CI workflow (5), lint, typecheck, `build:isolated` (konfigurasi sintetis, 37 berkas JS tanpa akun demo), dan **219/219** tes unit/database (`--test-concurrency=2` untuk menghindari OOM PGlite, plus `smoke-production.test.mjs` di luar sandbox). Playwright Modul Ajar dan audit responsif pada `PLAYWRIGHT_PORT=5471` lulus **24/24** (cocok dengan laporan Codex).
+- Verifikasi browser pada `127.0.0.1:5470` (API tiruan, data `Data Contoh`) di viewport `1280`, `390`, dan `360` px lulus untuk administrator, kepala sekolah, guru, murid, wali, dan akun `pending` (menu, URL langsung, penyimpanan modul, pemulihan galat profil/jaringan, state kosong, `overflow: 0`, target sentuh `>= 44 px`, drawer `aria-expanded`/`Escape`/fokus, dan label formulir). Temuan: P2 catatan arsitektur `useOwnRole` (pagination tidak refetch peran, tetapi navigasi lintas-rute memicu 1 refetch saat mount ulang) dan P3 titik pemisah `·` menggantung di daftar modul `360`/`390` px. Laporan lengkap di [AUDIT_QA_modul-ajar_2026-12-06.md](qa-logs/AUDIT_QA_modul-ajar_2026-12-06.md).
+
+## Pembacaan peran Modul Ajar (Codex) - 6 Desember 2026
+
+- `/modul-ajar` memakai `useOwnRole`. Perpindahan halaman memakai peran yang sudah dimuat, sementara percobaan ulang dan penyegaran setelah penyimpanan memeriksa peran kembali.
+- Skenario browser mencakup pemulihan galat profil, pagination tanpa pembacaan ulang peran, daftar kosong administrator, serta penolakan URL langsung bagi murid, wali, dan akun pending.
+- `npm run check` lulus pada Node 24.22.3 dengan paralelisme proses dibatasi. Playwright Modul Ajar dan audit responsif lulus di desktop dan ponsel dengan API tiruan. Dengan server Vite baru, tes regresi gagal pada versi awal karena satu permintaan profil tambahan saat berpindah halaman. Angka verifikasi ada di [status proyek](PROJECT_STATUS.md).
+
 ## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
 
 - `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.

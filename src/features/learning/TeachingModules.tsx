@@ -1,6 +1,7 @@
 import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
+import { useOwnRole } from '../../components/auth/use-own-role'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { canReadTeachingModules, isPrincipal, isTeacher } from '../../utils/permissions'
@@ -22,11 +23,13 @@ function assignmentLabel(assignment: Assignment | null) {
 
 export function TeachingModules() {
   const { session } = useAuth()
-  return session && <ModuleWorkspace key={session.user.id} userId={session.user.id} />
+  return session && <ModuleWorkspace key={session.user.id} />
 }
 
-function ModuleWorkspace({ userId }: { userId: string }) {
-  const [role, setRole] = useState<string | null>(null)
+function ModuleWorkspace() {
+  const [attempt, setAttempt] = useState(0)
+  const roleState = useOwnRole(attempt)
+  const role = roleState.state === 'ready' ? roleState.role : null
   const [modules, setModules] = useState<Module[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -38,29 +41,22 @@ function ModuleWorkspace({ userId }: { userId: string }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [page, setPage] = useState(0)
-  const [attempt, setAttempt] = useState(0)
   const [optionsTruncated, setOptionsTruncated] = useState(false)
   const current = modules.find(row => row.id === selected)
 
   useEffect(() => {
     const client = supabase
-    if (!client) { setLoading(false); return }
+    if (!client || !canReadTeachingModules(role)) return
     const controller = new AbortController()
     setLoading(true)
     setLoadError(false)
     setOptionsTruncated(false)
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', userId).abortSignal(controller.signal).maybeSingle()
-        if (profile.error) throw profile.error
-        if (controller.signal.aborted) return
-        const nextRole = profile.data?.role ?? null
-        setRole(nextRole)
-        if (!canReadTeachingModules(nextRole)) return
         const [records, options] = await Promise.all([
           client.from('teaching_modules').select(moduleColumns).order('updated_at', { ascending: false }).order('id')
             .range(page * pageSize, page * pageSize + pageSize).abortSignal(controller.signal).overrideTypes<Module[], { merge: false }>(),
-          isTeacher(nextRole) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
+          isTeacher(role) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
             .eq('is_active', true).eq('school_classes.is_active', true).eq('subjects.is_active', true)
             .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<Assignment[], { merge: false }>() : null,
         ])
@@ -78,9 +74,12 @@ function ModuleWorkspace({ userId }: { userId: string }) {
     }
     void load()
     return () => controller.abort()
-  }, [userId, page, attempt])
+  }, [role, page])
 
-  function reload() { setAttempt(value => value + 1) }
+  function reload() {
+    setLoading(true)
+    setAttempt(value => value + 1)
+  }
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -137,8 +136,10 @@ function ModuleWorkspace({ userId }: { userId: string }) {
 
   return <section className="workspace teaching-modules">
     <h1>Modul Ajar</h1>
-    {loading ? <LoadingState /> : loadError ? <ErrorNotice onRetry={reload}>Modul gagal dimuat.</ErrorNotice>
+    {roleState.state === 'loading' ? <LoadingState />
+      : roleState.state === 'error' ? <ErrorNotice onRetry={reload}>Modul gagal dimuat.</ErrorNotice>
       : !canReadTeachingModules(role) ? <EmptyState>Halaman ini tersedia untuk guru dan staf sekolah yang berwenang.</EmptyState>
+      : loading ? <LoadingState /> : loadError ? <ErrorNotice onRetry={reload}>Modul gagal dimuat.</ErrorNotice>
       : <>
         {message && <p role="status">{message}</p>}
         {error && <ErrorNotice onRetry={() => { setError(''); setEditor(null); setSelected(null); reload() }}>{error}</ErrorNotice>}

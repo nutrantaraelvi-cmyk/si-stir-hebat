@@ -1,3 +1,9 @@
+## Verifikasi independen Materi dan Tugas Kelas (Antigravity) - 6 Desember 2026
+
+- Memeriksa branch `ai/codex-peran-materi` (commit `4a00228`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-materi`). Verdict: **DITERIMA DENGAN CATATAN**.
+- `npm run check` komponennya lulus pada Node `v26.13.0`: migrasi (55), CI workflow (5), lint, typecheck, `build:isolated` (konfigurasi sintetis, 37 berkas JS tanpa akun demo), dan **210/210** tes unit/database (`--test-concurrency=2` di sandbox + `smoke-production.test.mjs` di luar sandbox). Playwright Materi & Tugas pada `PLAYWRIGHT_PORT=5471` lulus **42/42** (`30/30` `app.spec.ts` + `12/12` `audit-responsive.spec.ts`, cocok dengan laporan Codex).
+- Verifikasi browser pada `127.0.0.1:5470` (API tiruan, `Data Contoh`) di viewport `1280`, `390`, dan `360` px lulus untuk kelima peran dan akun `pending`: menu sesuai `canReadLearning`, URL langsung sesuai `canReadLearningData`, `pending` ditolak dengan `0` query `class_materials`, pagination tanpa refetch peran, simpan draf tugas mempertahankan peran guru, pemulihan galat profil, serta `overflow: 0` dan target sentuh `>= 44 px`. Catatan P2: navigasi lintas-rute `/materi → /tugas → /materi` memicu `1` refetch `profiles?select=role` per mount ulang karena `useOwnRole` belum berbagi cache. Laporan lengkap di [AUDIT_QA_materi-tugas_2026-12-06.md](qa-logs/AUDIT_QA_materi-tugas_2026-12-06.md).
+
 ## Pembacaan peran Materi dan Tugas Kelas (Codex) - 6 Desember 2026
 
 - `ClassMaterials` memakai `useOwnRole` di `/materi` dan `/tugas`. Memindah halaman memakai hasil pembacaan peran yang sama. Tombol **Coba lagi** memuat ulang peran dan data, mengikuti perilaku muat ulang setelah penyimpanan.

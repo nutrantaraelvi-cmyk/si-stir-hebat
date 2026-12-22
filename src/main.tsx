@@ -8,6 +8,7 @@ import './styles/features.css'
 import './styles/tailwind-components.css'
 import './styles/theme-playful.css'
 import './styles/motion-modern.css'
+import './styles/theme-pop.css'
 // Gaya bersama dimuat lebih dulu; tiap komponen mengimpor CSS miliknya sendiri.
 import App from './app/App'
 import { registerServiceWorker } from './register-sw'

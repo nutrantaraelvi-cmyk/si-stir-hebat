@@ -12,6 +12,13 @@ test('kegagalan jaringan dibedakan dari penolakan server', () => {
   assert.equal(isNetworkFailure({ code: '40001', message: 'Failed to fetch' }, true), false)
 })
 
+test('timeout klien dianggap gagal jaringan sehingga entri dicoba ulang, bukan ditolak', () => {
+  const timeout = { code: '', message: 'TimeoutError: Server terlalu lama merespons. Silakan coba lagi.' }
+  assert.equal(isNetworkFailure(timeout, true), true)
+  assert.equal(classifySync(timeout, changes, undefined, true), 'retry')
+  assert.equal(isNetworkFailure({ code: '57014', message: 'TimeoutError: x' }, true), false, 'timeout SQL bukan gagal jaringan')
+})
+
 test('sinkronisasi: sukses, coba lagi, duplikat, konflik, dan ditolak', () => {
   assert.equal(classifySync(null, changes, undefined, true), 'synced')
   assert.equal(classifySync({ code: '', message: 'Failed to fetch' }, changes, undefined, true), 'retry')

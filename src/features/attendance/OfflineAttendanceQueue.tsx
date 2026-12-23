@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { AttendanceStatus } from './attendance-model'
+import { simpanAbsensi, statusCatatanSaatIni } from './api/student-attendance'
 import { classifySync, readQueue, writeQueue, type QueuedAttendance } from './offline-queue'
 
 const stateLabels: Record<QueuedAttendance['state'], string> = {
@@ -31,12 +32,9 @@ export function OfflineAttendanceQueue({ userId, version, onSynced }: { userId: 
     let problems = 0
     try {
       for (const entry of entries) {
-        const { error } = await client.rpc('record_attendance', { target_session: entry.sessionId, changes: entry.changes })
+        const error = await simpanAbsensi(client, entry.sessionId, entry.changes).then(() => null, (failure: unknown) => failure as { code?: string; message?: string })
         let current: Record<string, AttendanceStatus | null> | undefined
-        if (error?.code === '40001') {
-          const { data } = await client.from('attendance_records').select('id,status').in('id', entry.changes.map(change => change.id))
-          current = Object.fromEntries(((data ?? []) as { id: string; status: AttendanceStatus | null }[]).map(row => [row.id, row.status]))
-        }
+        if (error?.code === '40001') current = await statusCatatanSaatIni(client, entry.changes.map(change => change.id)).catch(() => ({}))
         const outcome = classifySync(error, entry.changes, current)
         if (outcome === 'retry') break
         const rest = readQueue(userId)

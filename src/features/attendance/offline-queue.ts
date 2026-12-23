@@ -67,7 +67,8 @@ export function isNetworkFailure(error: ErrorLike, online = typeof navigator ===
   if (!error) return false
   const code = typeof error.code === 'string' ? error.code : ''
   const message = typeof error.message === 'string' ? error.message : ''
-  return code === '' && /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(message)
+  // TimeoutError: batas waktu klien (src/lib/api/timeout.ts). Aman diulang karena revisi mendeteksi duplikat.
+  return code === '' && /failed to fetch|networkerror|load failed|network request failed|fetch failed|^TimeoutError\b/i.test(message)
 }
 
 // Menentukan nasib satu entri setelah dicoba dikirim.

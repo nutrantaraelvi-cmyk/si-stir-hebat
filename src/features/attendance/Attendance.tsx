@@ -1,8 +1,8 @@
-import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
 import { supabase } from '../../lib/supabase'
+import { fetchOwnRole } from '../../components/auth/use-own-role'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { createCsv, downloadCsv } from '../../utils/csv'
@@ -15,12 +15,11 @@ import { OfflineAttendanceQueue } from './OfflineAttendanceQueue'
 import { enqueueAttendance, isNetworkFailure } from './offline-queue'
 import { AttendanceHistory, type AttendanceHistoryItem } from './AttendanceHistory'
 import { AttendanceRosterTable } from './AttendanceRosterTable'
+import { buatSesiAbsensi, daftarCatatanSesi, daftarSesiAbsensi, kelasPenugasanGuru, muatReferensiKelas, riwayatPerubahanAbsensi, simpanAbsensi, type AttendanceSession, type ClassChoice } from './api/student-attendance'
 import '../../styles/features/attendance/Attendance.css'
 
-type Session = { id: string; class_id: string; held_on: string }
-type ClassChoice = { id: string; name: string; academic_year_id: string; is_active: boolean }
+type Session = AttendanceSession
 type History = AttendanceHistoryItem
-const pageSize = 20
 
 export function Attendance() {
   const { session } = useAuth()
@@ -69,36 +68,23 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
       try {
         if (!supabase) throw new Error('configuration')
         const client = supabase
-        const profile = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
-        if (profile.error) throw profile.error
-        const nextRole = profile.data?.role ?? null
+        const nextRole = await fetchOwnRole(client, userId)
         if (!active) return
         setRole(nextRole)
         if (!canReadAttendance(nextRole)) return
-        const [sessionResult, classResult, yearResult] = await Promise.all([
-          client.from('attendance_sessions').select('id,class_id,held_on').order('held_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(page * pageSize, page * pageSize + pageSize),
-          client.from('school_classes').select('id,name,academic_year_id,is_active', { count: 'exact' }).order('name').limit(referenceLimit),
-          client.from('academic_years').select('id,name').limit(201),
-        ])
-        for (const result of [sessionResult,classResult,yearResult]) if (result.error) throw result.error
+        const [sessionPage, references] = await Promise.all([daftarSesiAbsensi(client, page), muatReferensiKelas(client)])
         if (!active) return
-        setClasses(classResult.data ?? [])
-        setReferencesTruncated(hasMoreReferences(classResult) || (yearResult.data?.length ?? 0) > 200)
-        setYears(Object.fromEntries((yearResult.data ?? []).map(year => [year.id,year.name])))
-        const sessionRows = (sessionResult.data ?? []).slice(0,pageSize)
-        setSessions(sessionRows)
-        setHasNext((sessionResult.data ?? []).length > pageSize)
-        setSelected(previous => sessionRows.some(item => item.id === previous) ? previous : sessionRows[0]?.id ?? '')
+        setClasses(references.classes)
+        setReferencesTruncated(references.truncated)
+        setYears(references.years)
+        setSessions(sessionPage.items)
+        setHasNext(sessionPage.hasMore)
+        setSelected(previous => sessionPage.items.some(item => item.id === previous) ? previous : sessionPage.items[0]?.id ?? '')
         if (isTeacher(nextRole)) {
-          const [teacher,assignments,subjects] = await Promise.all([
-            client.from('teachers').select('id').eq('profile_id',userId).eq('is_active',true).maybeSingle(),
-            client.from('teacher_assignments').select('teacher_id,class_id,subject_id', { count: 'exact' }).eq('is_active',true).limit(referenceLimit),
-            client.from('subjects').select('id', { count: 'exact' }).eq('is_active',true).limit(referenceLimit),
-          ])
-          for (const result of [teacher,assignments,subjects]) if (result.error) throw result.error
+          const assignments = await kelasPenugasanGuru(client, userId)
           if (active) {
-            if (hasMoreReferences(assignments) || hasMoreReferences(subjects)) setReferencesTruncated(true)
-            setAllowedClasses([...new Set((assignments.data ?? []).filter(item => item.teacher_id === teacher.data?.id && subjects.data?.some(subject => subject.id === item.subject_id)).map(item => item.class_id))])
+            if (assignments.truncated) setReferencesTruncated(true)
+            setAllowedClasses(assignments.classIds)
           }
         }
       } catch (failure) {
@@ -117,19 +103,15 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     async function load() {
       try {
         if (!supabase) throw new Error('configuration')
-        const result = await supabase.from('attendance_records').select('id,session_id,student_code,student_name,status,revision').eq('session_id',selected).order('student_name').limit(101)
-        if (result.error) throw result.error
-        if ((result.data?.length ?? 0)>100) throw new Error('Roster too large')
+        const data = await daftarCatatanSesi(supabase, selected)
         if (!active) return
-        const data = (result.data ?? []) as AttendanceRecord[]
         setRecords(data)
         setDraft(Object.fromEntries(data.map(record => [record.id,{ status: record.status ?? '', reason: '' }])))
         if (!isStudent(role) && data.length) {
-          const audit = await supabase.from('attendance_changes').select('id,record_id,old_status,new_status,reason,created_at').in('record_id',data.map(record => record.id)).order('created_at',{ ascending: false }).limit(201)
-          if (audit.error) throw audit.error
+          const audit = await riwayatPerubahanAbsensi(supabase, data.map(record => record.id))
           if (active) {
-            setHistory(((audit.data ?? []) as History[]).slice(0, 200))
-            setHistoryTruncated((audit.data?.length ?? 0) > 200)
+            setHistory(audit.items)
+            setHistoryTruncated(audit.truncated)
           }
         }
       } catch { if (active) setRecordsError('Daftar hadir atau riwayat belum dapat dimuat. Silakan coba lagi.') }
@@ -153,8 +135,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     setSaving(true); setSaveError(''); setMessage('')
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) throw new TypeError('offline')
-      const { data,error } = await supabase.rpc('record_attendance',{ target_session: selected, changes: confirmChanges })
-      if (error) throw error
+      const data = await simpanAbsensi(supabase, selected, confirmChanges)
       setConfirmChanges(null)
       setMessage(`${data} catatan kehadiran berhasil disimpan.`)
       setRecordsAttempt(value => value+1)
@@ -181,9 +162,8 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     if (!supabase || !isTeacher(role) || !allowedClasses.includes(newClass) || saving) return
     setSaving(true); setSaveError(''); setMessage('')
     try {
-      const { data, error } = await supabase.from('attendance_sessions').insert({ class_id: newClass, held_on: schoolToday() }).select('id').single()
-      if (error) throw error
-      setConfirmCreate(false); setSelected(data.id); setPage(0); setAttempt(value => value+1)
+      const sessionId = await buatSesiAbsensi(supabase, newClass, schoolToday())
+      setConfirmCreate(false); setSelected(sessionId); setPage(0); setAttempt(value => value+1)
       setMessage('Sesi hari ini dibuat. Seluruh peserta masih berstatus belum diisi.')
     } catch (failure) {
       setConfirmCreate(false)

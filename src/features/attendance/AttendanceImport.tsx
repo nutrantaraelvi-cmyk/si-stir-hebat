@@ -4,9 +4,10 @@ import { EmptyState, ErrorNotice } from '../../components/ui/Feedback'
 import { attendanceLabels, type AttendanceRecord } from './attendance-model'
 import { templateRows, validateImportFile, validateImportRows, type ImportPlan } from './import-model'
 import { parseAttendanceFile } from './xlsx-client'
+import { imporAbsensi, riwayatImporAbsensi, type AttendanceImportItem } from './api/student-attendance'
 import '../../styles/features/attendance/AttendanceImport.css'
 
-type ImportHistory={id:string;source_name:string;row_count:number;changed_count:number;created_at:string}
+type ImportHistory=AttendanceImportItem
 type Prepared={plan:ImportPlan;requestId:string;name:string;sha:string}
 type Props={sessionId:string;sessionLabel:string;sessionDate:string;records:AttendanceRecord[];canWrite:boolean;hasDraftChanges:boolean;busy:boolean;onBusyChange:(busy:boolean)=>void;onImported:(count:number)=>void}
 
@@ -28,9 +29,8 @@ export function AttendanceImport({sessionId,sessionLabel,sessionDate,records,can
     async function load() {
       try {
         if(!supabase) throw new Error('configuration')
-        const {data,error}=await supabase.from('attendance_imports').select('id,source_name,row_count,changed_count,created_at').eq('session_id',sessionId).order('created_at',{ascending:false}).limit(20)
-        if(error) throw error
-        if(active) {setHistory(data ?? []);setReady(true)}
+        const data=await riwayatImporAbsensi(supabase,sessionId)
+        if(active) {setHistory(data);setReady(true)}
       } catch {if(active) setHistoryError('Riwayat impor belum dapat dimuat. Silakan coba lagi atau hubungi pengelola aplikasi.')}
     }
     void load()
@@ -70,13 +70,12 @@ export function AttendanceImport({sessionId,sessionLabel,sessionDate,records,can
     if(!supabase || !prepared || !canWrite || hasDraftChanges || busy || conflicted || prepared.plan.errors.length || !prepared.plan.changes.length) return
     onBusyChange(true);setProcessing(true);setError('')
     try {
-      const {data,error}=await supabase.rpc('import_attendance',{
-        target_session:sessionId,changes:prepared.plan.changes,request_id:prepared.requestId,
-        source_name:prepared.name,source_sha256:prepared.sha,source_rows:prepared.plan.rows.length,
+      const count=await imporAbsensi(supabase,{
+        sessionId,changes:prepared.plan.changes,requestId:prepared.requestId,
+        sourceName:prepared.name,sourceSha256:prepared.sha,sourceRows:prepared.plan.rows.length,
       })
-      if(error) throw error
       setPrepared(null);setConfirming(false);setAttempt(value=>value+1)
-      onImported(Number(data))
+      onImported(count)
     } catch(failure) {
       setConfirming(false)
       if(typeof failure==='object' && failure && 'code' in failure && failure.code==='40001') {

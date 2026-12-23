@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, KeyRound, Sparkles, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, KeyRound, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
-import { canReadAbsenceReports, canReadAttendance, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../../utils/permissions'
+import { canDecideDeletionRequests, canReadAbsenceReports, canReadAttendance, canReadAuditLog, canReadHabits, canReadJournals, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../../utils/permissions'
+import { canReadMasterData } from '../../features/school/master'
 import { type ServiceLink, PortalServiceGroups, type PortalServiceGroup } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import { rolePersonas } from './role-persona'
@@ -14,12 +15,17 @@ export function PrincipalWorkspace() {
     ...(canReadSupervision('principal') ? [{ to: '/supervisi', icon: Eye, title: 'Supervisi akademik', detail: 'Susun jadwal, lakukan observasi, dan pantau tindak lanjut.' }] : []),
     ...(canReadTeachingModules('principal') ? [{ to: '/modul-ajar', icon: FileText, title: 'Peninjauan modul ajar', detail: 'Tinjau modul yang diajukan guru dan berikan keputusan.' }] : []),
     ...(canReadSchoolDocuments('principal') ? [{ to: '/dokumen', icon: ClipboardCheck, title: 'Dokumen sekolah', detail: 'Periksa dan tindak lanjuti dokumen yang menunggu peninjauan.' }] : []),
+    ...(canDecideDeletionRequests('principal') ? [{ to: '/penghapusan-data', icon: Trash2, title: 'Penghapusan data', detail: 'Putuskan permintaan penghapusan data yang dicatat admin.' }] : []),
   ]
   const monitoring: ServiceLink[] = [
     ...(canReadAttendance('principal') ? [{ to: '/absensi', icon: UserCheck, title: 'Kehadiran siswa', detail: 'Pantau catatan absensi kelas yang tersedia.' }] : []),
     ...(canReadTeacherAttendance('principal') ? [{ to: '/absensi-guru', icon: ClipboardCheck, title: 'Kehadiran guru', detail: 'Pantau presensi dan tinjau usulan koreksi.' }] : []),
     ...(canReadSchedules('principal') ? [{ to: '/jadwal', icon: CalendarDays, title: 'Jadwal pelajaran', detail: 'Tinjau jadwal sekolah dan usulan perubahan.' }] : []),
     ...(canReadAbsenceReports('principal') ? [{ to: '/laporan-ketidakhadiran', icon: ClipboardList, title: 'Laporan ketidakhadiran', detail: 'Pantau laporan wali; verifikasi dilakukan oleh guru kelas.' }] : []),
+    ...(canReadJournals('principal') ? [{ to: '/jurnal', icon: NotebookPen, title: 'Jurnal mengajar', detail: 'Baca catatan pembelajaran yang ditulis guru.' }] : []),
+    ...(canReadHabits('principal') ? [{ to: '/kebiasaan', icon: Sparkles, title: '7 Kebiasaan', detail: 'Pantau rekap kebiasaan murid tanpa peringkat.' }] : []),
+    ...(canReadMasterData('school_settings', 'principal') ? [{ to: '/sekolah', icon: School, title: 'Data sekolah', detail: 'Lihat kelas, guru, murid, dan kalender sekolah.' }] : []),
+    ...(canReadAuditLog('principal') ? [{ to: '/audit', icon: ScrollText, title: 'Audit log', detail: 'Periksa jejak perubahan, termasuk tindakan admin.' }] : []),
   ]
   const updates: ServiceLink[] = [
     ...(canReadAnnouncements('principal') ? [{ to: '/pengumuman', icon: Sparkles, title: 'Pengumuman sekolah', detail: 'Kelola dan sampaikan informasi sekolah.' }] : []),

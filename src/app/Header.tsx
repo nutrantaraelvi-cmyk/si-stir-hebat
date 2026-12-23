@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, UserCheck, UsersRound, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UsersRound, type LucideIcon } from 'lucide-react'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
 import { supabase } from '../lib/supabase'
-import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReviewDataChanges } from '../utils/permissions'
+import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadDeletionRequests, canReviewDataChanges } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
 import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
 import '../styles/app/Header.css'
@@ -19,7 +19,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/materi': Library, '/tugas': ListTodo, '/asesmen': GraduationCap, '/jadwal': CalendarDays,
   '/komunikasi': MessagesSquare, '/supervisi': Eye, '/pengumuman': Megaphone, '/dokumen': FileText,
   '/tautan-akun': Link2, '/ruang-orang-tua': HeartHandshake, '/laporan-ketidakhadiran': CalendarX,
-  '/notifikasi': Bell, '/kebiasaan': Sparkles, '/audit': ScrollText, '/akun': CircleUser,
+  '/notifikasi': Bell, '/kebiasaan': Sparkles, '/audit': ScrollText, '/penghapusan-data': Trash2, '/akun': CircleUser,
 }
 
 // Label ringkas yang muat di bilah bawah ponsel; pembaca layar tetap mendengar label lengkap.
@@ -56,6 +56,7 @@ function navItems(role: string | null): NavItem[] {
   if (canReadNotifications(role)) items.push({ to: '/notifikasi', label: 'Notifikasi' })
   if (canReadHabits(role)) items.push({ to: '/kebiasaan', label: '7 Kebiasaan' })
   if (canReadAuditLog(role)) items.push({ to: '/audit', label: 'Audit log' })
+  if (canReadDeletionRequests(role)) items.push({ to: '/penghapusan-data', label: 'Penghapusan data' })
   items.push({ to: '/akun', label: 'Akun' })
   return items
 }

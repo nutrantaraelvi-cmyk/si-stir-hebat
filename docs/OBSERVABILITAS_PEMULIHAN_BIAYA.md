@@ -105,12 +105,12 @@ Hitungan budget:
 
 **Temuan penting:** smoke saat ini berjalan **sekali per jam** (`17 * * * *`) dengan satu ulangan 2 menit kemudian. Gangguan 40 menit bisa jatuh di antara dua sampel dan tidak tercatat sama sekali. Deteksi terlambat bisa mencapai ~60 menit. Dengan resolusi itu, SLO 15 menit per minggu **tidak bisa diukur maupun dibuktikan**. Jadwal GitHub Actions juga bisa tertunda saat beban tinggi.
 
-Pilihan (bagian 9 O2):
+Pilihan (bagian 9 O2, **opsi B diterapkan 23 Desember 2026**):
 
 | Opsi | Resolusi | Biaya | Catatan |
 | --- | --- | --- | --- |
 | A. Tetap per jam, turunkan SLO menjadi "deteksi < 1 jam" | 60 menit | Nol | Jujur, tetapi bukan SLO ketersediaan |
-| B. Smoke tiap 10 menit, hanya pada jam sekolah | 10 menit | Nol (repo publik) | Dua baris cron UTC, karena pagi WITA (UTC+8) jatuh pada hari sebelumnya di UTC: `*/10 22-23 * * 0-5` dan `*/10 0-7 * * 1-6` (06.00-15.59 WITA, Senin-Sabtu). Issue tetap satu per insiden |
+| B. Smoke tiap 10 menit, hanya pada jam sekolah | 10 menit | Nol (repo publik) | Dua baris cron UTC, karena pagi WITA (UTC+8) jatuh pada hari sebelumnya di UTC: `*/10 22-23 * * 0-5` dan `*/10 0-7 * * 1-6` (06.00-15.59 WITA, Senin-Sabtu). Issue tetap satu per insiden, komentar maks. sekali per jam |
 | C. Layanan uptime eksternal gratis | 1-5 menit | Nol sampai kecil | Pihak ketiga; hanya boleh memeriksa URL publik, tanpa kunci |
 
 **Rekomendasi:** B. Tidak menambah layanan baru, dan smoke sudah tidak membawa data.
@@ -127,7 +127,7 @@ Trace (Jaeger, OpenTelemetry) berguna ketika satu permintaan melewati banyak lay
 
 | Workflow | Jadwal | Memeriksa | Alert |
 | --- | --- | --- | --- |
-| `smoke.yml` | Tiap jam, menit ke-17 | HTML beranda, fallback `/login`, modul JS utama, penolakan anonim Data API (SQLSTATE `42501`) | Gagal 2 kali berturut-turut → issue `smoke-produksi`; pulih → issue ditutup |
+| `smoke.yml` | Tiap 10 menit pada jam sekolah WITA; per jam (menit ke-17) di luar itu | HTML beranda, fallback `/login`, modul JS utama, penolakan anonim Data API (SQLSTATE `42501`) | Gagal 2 kali berturut-turut → issue `smoke-produksi` (komentar maks. sekali per jam selama terbuka); pulih → issue ditutup |
 | `drift.yml` | Harian 07.00 WITA | Skema produksi vs migrasi di repo | Ada drift → issue; hilang → ditutup. Isi diff tidak ditulis, hanya jumlah baris |
 | `security.yml` | Mingguan, Senin 05.00 WITA | `npm audit` dependensi produksi | Gagal → status workflow |
 
@@ -196,7 +196,7 @@ RTO bukan hanya durasi restore. Komponennya:
 
 | Tahap | Perkiraan saat ini | Setelah perbaikan |
 | --- | --- | --- |
-| Deteksi | Sampai ~60 menit (smoke per jam) | ≤ 10 menit (opsi O2-B) |
+| Deteksi | Sebelum O2: sampai ~60 menit | ≤ ~12 menit pada jam sekolah (O2-B, sudah diterapkan); di luar jam sekolah tetap ~60 menit |
 | Diagnosis dan keputusan | Tidak diketahui; belum ada latihan | 30 menit dengan runbook |
 | Restore DB | Bergantung ukuran; DB < 1 GB biasanya cepat, project tidak bisa diakses selama proses | Sama |
 | Pulihkan berkas Storage dan cocokkan metadata | Belum ada prosedur teruji | Sesuai runbook bagian 3 |
@@ -267,7 +267,7 @@ Kesimpulannya, biaya ditentukan oleh **paket tetap**, bukan oleh volume. Mengura
 | Kode | Pertanyaan | Rekomendasi |
 | --- | --- | --- |
 | O1 | Boleh mencatat galat klien ke tabel sendiri dengan batasan di bagian 2.2? | Ya, tabel sendiri, tanpa pihak ketiga, retensi 30 hari |
-| O2 | Resolusi smoke: per jam, tiap 10 menit di jam sekolah, atau layanan eksternal? | Tiap 10 menit di jam sekolah (opsi B) |
+| O2 | Resolusi smoke: per jam, tiap 10 menit di jam sekolah, atau layanan eksternal? | **Diterapkan 23 Desember 2026:** opsi B, di `smoke.yml` |
 | O3 | Tetapkan RPO 24 jam dan RTO 4 jam? | Ya, dengan Pro dan backup harian; tanpa PITR |
 | O4 | Siapa penerima alert dan siapa yang memegang akses restore? | **Diputuskan 23 Desember 2026: administrator.** Lihat 9.1 |
 
@@ -291,7 +291,7 @@ Administrator sekolah menerima alert dan memegang akses restore. Akibatnya:
 | 2 | Naik ke Pro; verifikasi backup harian muncul | Pemilik | Sebelum data sekolah asli |
 | 3 | Latihan restore pertama ke staging; isi tabel 6.4 | Administrator + agen | Setelah tahap 2 |
 | 4 | Notifikasi email untuk issue alert | Administrator | Kapan saja |
-| 5 | Smoke tiap 10 menit di jam sekolah | Agen | O2 disetujui |
+| 5 | Smoke tiap 10 menit di jam sekolah | Agen | **Selesai** 23 Desember 2026 |
 | 6 | Pelaporan galat klien (migrasi + `ErrorBoundary` + penangan global) | Agen | O1 disetujui |
 | 7 | Skrip k6 dan uji jam masuk di staging | Agen | Project staging tersedia |
 | 8 | Workers Logs dengan `redact_query_string` | Agen | D15 selesai |

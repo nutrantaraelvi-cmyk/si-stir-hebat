@@ -3,6 +3,7 @@
 ## Keputusan pemilik — 23 Desember 2026 (observabilitas dan pemulihan)
 
 - **O4 — Administrator pegang kendali operasional:** administrator sekolah menerima alert (issue `smoke-produksi` dan drift) dan memegang akses backup/restore Supabase. Pemilik tetap memegang akses yang sama sebagai cadangan. Akses dashboard Supabase dan GitHub terpisah dari peran aplikasi `administrator`. Rincian: [OBSERVABILITAS_PEMULIHAN_BIAYA.md](OBSERVABILITAS_PEMULIHAN_BIAYA.md) bagian 9.1.
+- **O2 — Smoke tiap 10 menit pada jam sekolah** (06.00-15.59 WITA, Senin-Sabtu), tetap per jam di luar itu, agar SLO 99,5% (budget ~15 menit/minggu) bisa diukur.
 - **Zona waktu sekolah WITA (UTC+8):** jam sekolah, SLO, dan jadwal workflow baru ditulis dalam WITA.
 
 ## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)

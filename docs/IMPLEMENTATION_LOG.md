@@ -1,3 +1,12 @@
+## Laporan wali tercatat Sakit/Izin, bukan Alpa (Claude) - 22 Desember 2026
+
+- Masalah: `review_guardian_absence_report` selalu menulis status `absent` (Alpa) saat guru mengonfirmasi laporan wali, sehingga murid yang sakit dengan pemberitahuan wali terhitung Alpa di rekap.
+- Migrasi ke-57 `20261222090000_guardian_absence_kind.sql` (lokal, **belum diterapkan ke produksi**): kolom `guardian_absence_reports.absence_kind` (`sick`/`excused`, bawaan `excused` untuk klien lama; baris lama dibiarkan NULL karena jenisnya tidak diketahui dan laporan terkonfirmasi lama tercatat Alpa; constraint NOT VALID mewajibkan jenis pada baris baru), grant insert kolom itu, dan RPC diganti ke 5 argumen dengan `absence_kind` opsional. Panggilan lama 4 argumen tetap berjalan. Konfirmasi menulis status sesuai jenis akhir dan menyimpannya di laporan; penolakan tidak mengubah jenis maupun absensi.
+- Urutan rilis: terapkan migrasi ke produksi **sebelum** deploy frontend, karena frontend baru selalu mengirim `absence_kind`. Absensi lama hasil laporan wali yang tercatat Alpa tidak diubah otomatis; perbaikannya lewat koreksi guru bila diperlukan.
+- UI: wali wajib memilih Sakit atau Izin (tanpa nilai bawaan); kartu laporan menampilkan jenis; guru dapat mengganti jenis lewat "Catat sebagai" sebelum konfirmasi.
+- Tes: `tests/database.test.mjs` menguji jenis tidak sah ditolak (`23514`, `22023`), penggantian jenis oleh guru, status absensi `sick`, bawaan `excused`, dan wali tidak bisa mengubah jenis setelah kirim. Versi sebelum migrasi gagal (`42703`). Unit `absence-reports.test.mjs` dan Playwright `absence-reports.spec.ts` diperbarui.
+- Verifikasi Node 26 di worktree `ai/claude-laporan-wali-jenis`: migrasi 57 berkas OK, CI workflow OK, lint, typecheck, **221/221** tes unit/database, `build:isolated` dengan konfigurasi sintetis OK. Playwright API tiruan: `absence-reports.spec.ts` **14/14** dan `audit-responsive.spec.ts` terpilih **48/48** (desktop + ponsel).
+
 ## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
 
 - `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.

@@ -9,7 +9,9 @@ import {
   daftarLaporanKetidakhadiran,
   kirimLaporanKetidakhadiran,
   reviewLaporanKetidakhadiran,
+  absenceKindLabels,
   validateAbsenceReport,
+  type AbsenceKind,
   type GuardianAbsenceReport,
 } from '../parents/api/absence-reports'
 import { AbsenceReportCard } from './AbsenceReportCard'
@@ -24,7 +26,7 @@ type PageState =
   | { state: 'error'; message: string }
   | { state: 'ready'; role: Role; students: StudentName[]; items: GuardianAbsenceReport[]; hasMore: boolean }
 
-type PendingRequest = { request_id: string; student_id: string; report_date: string; reason: string }
+type PendingRequest = { request_id: string; student_id: string; report_date: string; reason: string; absence_kind: AbsenceKind }
 
 function errorCode(error: unknown) {
   return typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code ?? '') : ''
@@ -38,11 +40,13 @@ export function AbsenceReports() {
   const [studentId, setStudentId] = useState('')
   const [reportDate, setReportDate] = useState(schoolToday())
   const [reason, setReason] = useState('')
+  const [absenceKind, setAbsenceKind] = useState<AbsenceKind | ''>('')
   const [saving, setSaving] = useState(false)
   const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null)
   const [formError, setFormError] = useState('')
   const [success, setSuccess] = useState('')
   const [notes, setNotes] = useState<Record<string, string>>({})
+  const [kinds, setKinds] = useState<Record<string, AbsenceKind>>({})
   const [reviewing, setReviewing] = useState('')
   const [reviewError, setReviewError] = useState('')
 
@@ -105,7 +109,8 @@ export function AbsenceReports() {
     if (!client || pageState.state !== 'ready' || !isParent(pageState.role)) return
     if (saving) return
 
-    const request: PendingRequest = pendingRequest ?? { request_id: crypto.randomUUID(), student_id: studentId, report_date: reportDate, reason }
+    if (!pendingRequest && !absenceKind) { setFormError('Pilih jenis ketidakhadiran: Sakit atau Izin.'); return }
+    const request: PendingRequest = pendingRequest ?? { request_id: crypto.randomUUID(), student_id: studentId, report_date: reportDate, reason, absence_kind: absenceKind as AbsenceKind }
     if (!request.student_id) { setFormError('Pilih anak terlebih dahulu.'); return }
     const invalid = validateAbsenceReport(request.report_date, request.reason, schoolToday())
     if (invalid) { setFormError(invalid); return }
@@ -118,6 +123,7 @@ export function AbsenceReports() {
       await kirimLaporanKetidakhadiran(client, request, schoolToday())
       setPendingRequest(null)
       setReason('')
+      setAbsenceKind('')
       setSuccess('Laporan ketidakhadiran terkirim dan menunggu pemeriksaan guru.')
       setFormError('')
       setAttempt(value => value + 1)
@@ -125,6 +131,7 @@ export function AbsenceReports() {
       if (errorCode(error) === '23505') {
         setPendingRequest(null)
         setReason('')
+        setAbsenceKind('')
         setSuccess('Laporan untuk anak dan tanggal ini sudah tersimpan. Daftar dimuat ulang untuk pemeriksaan.')
         setAttempt(value => value + 1)
       } else {
@@ -145,12 +152,14 @@ export function AbsenceReports() {
     setReviewError('')
     setSuccess('')
     try {
-      const updated = await reviewLaporanKetidakhadiran(client, item.id, item.revision, decision, note)
+      const updated = await reviewLaporanKetidakhadiran(client, item.id, item.revision, decision, note, kinds[item.id] ?? item.absence_kind ?? 'excused')
       setPageState(current => current.state === 'ready'
         ? { ...current, items: current.items.map(row => row.id === updated.id ? updated : row) }
         : current)
       setNotes(current => ({ ...current, [item.id]: '' }))
-      setSuccess(decision === 'confirmed' ? 'Laporan dikonfirmasi.' : 'Laporan ditolak; status absensi tidak berubah.')
+      setSuccess(decision === 'confirmed'
+        ? `Laporan dikonfirmasi; absensi tercatat ${(updated.absence_kind ? absenceKindLabels[updated.absence_kind] : 'sesuai laporan')}.`
+        : 'Laporan ditolak; status absensi tidak berubah.')
     } catch (error) {
       const code = errorCode(error)
       setReviewError(code === '40001'
@@ -187,11 +196,18 @@ export function AbsenceReports() {
           </select>
           <label htmlFor="absence-date">Tanggal tidak hadir</label>
           <input id="absence-date" type="date" max={schoolToday()} value={reportDate} onChange={event => setReportDate(event.target.value)} disabled={saving || Boolean(pendingRequest)} />
+          <fieldset className="absence-kind" disabled={saving || Boolean(pendingRequest)}>
+            <legend>Jenis ketidakhadiran</legend>
+            {(Object.keys(absenceKindLabels) as AbsenceKind[]).map(kind => <label key={kind}>
+              <input type="radio" name="absence-kind" value={kind} checked={(pendingRequest?.absence_kind ?? absenceKind) === kind} onChange={() => setAbsenceKind(kind)} />
+              {absenceKindLabels[kind]}
+            </label>)}
+          </fieldset>
           <label htmlFor="absence-reason">Alasan</label>
           <textarea id="absence-reason" rows={4} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} disabled={saving || Boolean(pendingRequest)} placeholder="Contoh: sakit demam, izin acara keluarga." />
           <p className="help">Laporan untuk tanggal mendatang ditolak, dan satu anak hanya dapat memiliki satu laporan aktif per tanggal.</p>
           <div className="button-row">
-            <button className="button" type="submit" disabled={!students.length || saving || (!pendingRequest && !reason.trim())}>
+            <button className="button" type="submit" disabled={!students.length || saving || (!pendingRequest && (!reason.trim() || !absenceKind))}>
               {saving ? 'Mengirim…' : pendingRequest ? 'Kirim ulang laporan' : 'Kirim laporan'}
             </button>
           </div>
@@ -211,6 +227,8 @@ export function AbsenceReports() {
         ? <EmptyState>{page > 0 ? 'Tidak ada laporan pada halaman ini.' : parentView ? 'Belum ada laporan ketidakhadiran dari akun Anda.' : 'Belum ada laporan ketidakhadiran yang dapat Anda periksa.'}</EmptyState>
         : <div className="announcement-list">{items.map(item => <AbsenceReportCard key={item.id} item={item} studentName={nameById.get(item.student_id)}
           canReview={canReview} canAttach={parentView} note={notes[item.id] ?? ''} reviewing={reviewing}
+          kind={kinds[item.id] ?? item.absence_kind ?? 'excused'}
+          onKind={value => setKinds(current => ({ ...current, [item.id]: value }))}
           onNote={value => setNotes(current => ({ ...current, [item.id]: value }))}
           onReview={decision => void review(item, decision)} />)}</div>}
       <TruncationNotice hasMore={hasMore}/>

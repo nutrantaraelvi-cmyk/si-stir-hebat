@@ -1497,28 +1497,33 @@ test('migrations and database permissions', async t => {
     const requestId = '20000000-0000-4000-8000-000000000001'
     const reportDay = today
     await as('parent')
-    const report = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ($1,$2,$3,'Data Contoh alasan') returning id,status,revision", [requestId,studentOne,reportDay])).rows[0]
+    await assert.rejects(db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason,absence_kind) values ('20000000-0000-4000-8000-0000000000f1',$1,$2,'Data Contoh alasan','absent')", [studentOne,reportDay]), { code: '23514' })
+    await assert.rejects(db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason,absence_kind) values ('20000000-0000-4000-8000-0000000000f2',$1,$2,'Data Contoh alasan',null)", [studentOne,reportDay]), { code: '23514' })
+    const report = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason,absence_kind) values ($1,$2,$3,'Data Contoh alasan','excused') returning id,status,revision,absence_kind", [requestId,studentOne,reportDay])).rows[0]
     assert.equal(report.status, 'submitted')
     assert.equal(report.revision, 0)
+    assert.equal(report.absence_kind, 'excused')
     await assert.rejects(db.query("update public.guardian_absence_reports set status='confirmed'"), permissionDenied)
     await as('teacher')
     assert.equal((await db.query('select id from public.guardian_absence_reports')).rows.length, 1)
     await assert.rejects(db.query('select public.review_guardian_absence_report($1,0,null,$2)', [report.id,'Data Contoh catatan']), { code: '22023' })
     const beforeAttendance = (await db.query('select r.status,r.revision from public.attendance_records r join public.attendance_sessions s on s.id=r.session_id where r.student_id=$1 and s.held_on=$2', [studentOne, reportDay])).rows[0]
-    const reviewed = (await db.query("select (public.review_guardian_absence_report($1,0,'confirmed','Data Contoh dikonfirmasi')).status", [report.id])).rows[0].status
-    assert.equal(reviewed, 'confirmed')
+    await assert.rejects(db.query("select public.review_guardian_absence_report($1,0,'confirmed','Data Contoh dikonfirmasi','absent')", [report.id]), { code: '22023' })
+    const reviewed = (await db.query("select (r).status, (r).absence_kind from (select public.review_guardian_absence_report($1,0,'confirmed','Data Contoh dikonfirmasi','sick') as r) x", [report.id])).rows[0]
+    assert.deepEqual(reviewed, { status: 'confirmed', absence_kind: 'sick' }, 'guru dapat mengganti jenis saat konfirmasi')
     const attendance = (await db.query('select r.status,r.revision from public.attendance_records r join public.attendance_sessions s on s.id=r.session_id where r.student_id=$1 and s.held_on=$2', [studentOne, reportDay])).rows[0]
-    assert.equal(attendance.status, 'absent')
-    assert.equal(attendance.revision, beforeAttendance.revision + (beforeAttendance.status === 'absent' ? 0 : 1))
+    assert.equal(attendance.status, 'sick', 'laporan wali yang dikonfirmasi tidak boleh tercatat Alpa')
+    assert.equal(attendance.revision, beforeAttendance.revision + (beforeAttendance.status === 'sick' ? 0 : 1))
     const audit = (await db.query("select old_status,new_status,reason from public.attendance_changes where record_id=(select r.id from public.attendance_records r join public.attendance_sessions s on s.id=r.session_id where r.student_id=$1 and s.held_on=$2) and reason='Verifikasi laporan wali: Data Contoh dikonfirmasi'", [studentOne, reportDay])).rows[0]
-    if (beforeAttendance.status === 'absent') assert.equal(audit, undefined)
-    else assert.deepEqual(audit, { old_status: beforeAttendance.status, new_status: 'absent', reason: 'Verifikasi laporan wali: Data Contoh dikonfirmasi' })
+    if (beforeAttendance.status === 'sick') assert.equal(audit, undefined)
+    else assert.deepEqual(audit, { old_status: beforeAttendance.status, new_status: 'sick', reason: 'Verifikasi laporan wali: Data Contoh dikonfirmasi' })
     await assert.rejects(db.query("select public.review_guardian_absence_report($1,0,'confirmed','Data Contoh')", [report.id]), { code: '40001' })
     const decisionNotices = (await notificationsFor(report.id)).filter(row => row.to === 'parent')
     assert.deepEqual(decisionNotices.map(row => [row.category, row.title]), [['absence_report','Laporan ketidakhadiran dikonfirmasi']])
     assert.ok(decisionNotices.every(row => !row.body.includes('Data Contoh')), 'catatan guru tidak disalin')
     await as('parent')
-    const rejection = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-000000000003',$1,$2,'Data Contoh alasan kedua') returning id,status,revision", [studentOne,reportDay])).rows[0]
+    const rejection = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-000000000003',$1,$2,'Data Contoh alasan kedua') returning id,status,revision,absence_kind", [studentOne,reportDay])).rows[0]
+    assert.equal(rejection.absence_kind, 'excused', 'klien lama tanpa jenis tercatat Izin')
     await as('teacher')
     const beforeRejection = (await db.query('select r.status,r.revision from public.attendance_records r join public.attendance_sessions s on s.id=r.session_id where r.student_id=$1 and s.held_on=$2', [studentOne,reportDay])).rows[0]
     const rejected = (await db.query("select (public.review_guardian_absence_report($1,0,'rejected','Data Contoh ditolak')).status", [rejection.id])).rows[0].status
@@ -1530,6 +1535,7 @@ test('migrations and database permissions', async t => {
     await as('parent')
     const oldDay = (await db.query('select $1::date - 1 as day', [today])).rows[0].day
     const oldReport = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-000000000002',$1,$2,'Data Contoh alasan lama') returning id,status,revision", [studentOne, oldDay])).rows[0]
+    await assert.rejects(db.query("update public.guardian_absence_reports set absence_kind='sick' where id=$1", [oldReport.id]), permissionDenied)
     await as('teacher')
     await assert.rejects(db.query("select public.review_guardian_absence_report($1,0,'confirmed','Data Contoh diverifikasi')", [oldReport.id]), { code: '55000' })
     const unchanged = (await db.query('select status,revision from public.guardian_absence_reports where id=$1', [oldReport.id])).rows[0]

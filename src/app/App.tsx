@@ -12,6 +12,7 @@ import { ChangePassword, ForgotPassword } from './Password'
 import { IdleSessionGuard } from './IdleSessionGuard'
 import { MotionLayer, StaggerGrid } from './MotionLayer'
 import '../styles/app/App.css'
+import '../styles/app/Home.css'
 const Announcements = lazy(() => import('./Announcements').then(module => ({ default: module.Announcements })))
 const MasterData = lazy(() => import('../features/school/MasterData').then(module => ({ default: module.MasterData })))
 const AccountRelationships = lazy(() => import('../features/school/AccountRelationships').then(module => ({ default: module.AccountRelationships })))

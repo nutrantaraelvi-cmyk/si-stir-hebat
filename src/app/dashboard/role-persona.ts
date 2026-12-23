@@ -43,9 +43,9 @@ export const rolePersonas: Record<PersonaRole, RolePersona> = {
     hello: 'Hai',
     lead: 'Selamat datang di ruang belajarmu. Pilih kegiatan yang ingin kamu lanjutkan.',
     spaceTitle: 'Ruang Murid',
-    spaceBody: 'Materi, tugas, jadwal, dan catatan belajarmu ada di satu tempat. Yuk, jelajahi!',
+    spaceBody: 'Materi, tugas, jadwal, dan catatan belajarmu ada di satu tempat.',
     spaceAction: 'Lihat kegiatan belajar',
-    motto: 'Ayo belajar!',
+    motto: 'Ayo belajar',
     shortcuts: {
       title: 'Pintasanku',
       toggle: 'Atur pintasanku',

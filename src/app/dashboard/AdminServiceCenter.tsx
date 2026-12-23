@@ -38,13 +38,13 @@ export function AdminServiceCenter() {
   return <div className="admin-service-center" data-reveal>
     <PersonalizedShortcuts services={services} defaults={['/akun-sekolah', '/tautan-akun', '/sekolah', '/pengumuman']}/>
     <div className="admin-service-toolbar">
-      <label className="admin-service-search"><Search size={19} aria-hidden="true"/><span className="sr-only">Cari layanan administrator</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Cari layanan, misalnya data sekolah" /></label>
+      <label className="admin-service-search"><Search size={18} strokeWidth={1.5} aria-hidden="true"/><span className="sr-only">Cari layanan administrator</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Cari layanan" /></label>
       {query && <button className="admin-clear-search" type="button" onClick={() => setQuery('')}><X size={16} aria-hidden="true"/> Hapus pencarian</button>}
     </div>
     <div className="admin-service-filters" role="group" aria-label="Filter kategori layanan">{categories.map(category => <button key={category} type="button" aria-pressed={group === category} onClick={() => setGroup(category)}>{category}</button>)}</div>
     <p className="admin-service-count" aria-live="polite">{visibleServices.length} layanan tersedia{group !== 'Semua' ? ` di ${group.toLocaleLowerCase('id-ID')}` : ''}</p>
     {visibleServices.length ? <div className="admin-service-grid">{visibleServices.map(({ to, icon: Icon, title, detail, group: itemGroup }) => <Link className="admin-service-card" to={to} key={to} onClick={() => track(to)} data-reveal>
-      <span className="admin-service-icon"><Icon size={20} aria-hidden="true"/></span><span className="admin-service-copy"><small>{itemGroup}</small><strong>{title}</strong><span>{detail}</span></span><ArrowUpRight className="admin-service-arrow" size={18} aria-hidden="true"/>
+      <span className="admin-service-icon"><Icon size={18} strokeWidth={1.5} aria-hidden="true"/></span><span className="admin-service-copy"><small>{itemGroup}</small><strong>{title}</strong><span>{detail}</span></span><ArrowUpRight className="admin-service-arrow" size={16} strokeWidth={1.5} aria-hidden="true"/>
     </Link>)}</div> : <p className="admin-service-empty">Tidak ada layanan yang cocok. Coba kata kunci lain atau pilih kategori “Semua”.</p>}
   </div>
 }

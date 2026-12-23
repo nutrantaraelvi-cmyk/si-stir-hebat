@@ -1,13 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, KeyRound, Sparkles, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, KeyRound, Megaphone, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
 import { canReadAbsenceReports, canReadAttendance, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../../utils/permissions'
 import { type ServiceLink, PortalServiceGroups, type PortalServiceGroup } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
-import { rolePersonas } from './role-persona'
 import '../../styles/app/dashboard/PrincipalWorkspace.css'
-
-const persona = rolePersonas.principal
 
 export function PrincipalWorkspace() {
   const oversight: ServiceLink[] = [
@@ -22,7 +19,7 @@ export function PrincipalWorkspace() {
     ...(canReadAbsenceReports('principal') ? [{ to: '/laporan-ketidakhadiran', icon: ClipboardList, title: 'Laporan ketidakhadiran', detail: 'Pantau laporan wali; verifikasi dilakukan oleh guru kelas.' }] : []),
   ]
   const updates: ServiceLink[] = [
-    ...(canReadAnnouncements('principal') ? [{ to: '/pengumuman', icon: Sparkles, title: 'Pengumuman sekolah', detail: 'Kelola dan sampaikan informasi sekolah.' }] : []),
+    ...(canReadAnnouncements('principal') ? [{ to: '/pengumuman', icon: Megaphone, title: 'Pengumuman sekolah', detail: 'Kelola dan sampaikan informasi sekolah.' }] : []),
     ...(canReadNotifications('principal') ? [{ to: '/notifikasi', icon: Bell, title: 'Notifikasi', detail: 'Periksa pembaruan layanan sekolah.' }] : []),
   ]
   const account: ServiceLink[] = [
@@ -37,10 +34,10 @@ export function PrincipalWorkspace() {
   ]
   return <div className="portal-workspace portal-workspace--principal">
     <section className="portal-welcome portal-welcome--principal" data-reveal aria-labelledby="principal-welcome-title">
-      <div className="portal-welcome-copy"><p className="portal-kicker"><persona.icon size={16} aria-hidden="true"/> {persona.character}</p><h2 id="principal-welcome-title">Pantau, dampingi, tindak lanjuti.</h2><p>Ringkasan supervisi dan layanan sekolah membantu Bapak/Ibu menetapkan langkah berikutnya.</p><div className="portal-welcome-actions">
+      <div className="portal-welcome-copy"><h2 id="principal-welcome-title">Pantau supervisi dan tindak lanjutnya</h2><p>Ringkasan supervisi dan layanan sekolah membantu Bapak/Ibu menetapkan langkah berikutnya.</p><div className="portal-welcome-actions">
         {canReadSupervision('principal') && <Link className="portal-primary-action" to="/supervisi"><Eye size={18} aria-hidden="true"/> Buka supervisi</Link>}
         {canReadTeachingModules('principal') && <Link className="portal-secondary-action" to="/modul-ajar">Tinjau modul ajar <ArrowUpRight size={16} aria-hidden="true"/></Link>}
-      </div></div><div className="portal-welcome-art" aria-hidden="true"><span className="portal-art-orbit"/><span className="portal-art-icon"><persona.icon size={38}/></span><span className="portal-art-spark">✦</span><span className="portal-art-note">{persona.motto}</span></div>
+      </div></div>
     </section>
     <PersonalizedShortcuts services={groups.flatMap(group => group.services)} defaults={['/supervisi', '/modul-ajar', '/absensi-guru', '/dokumen']}/>
     <PortalServiceGroups groups={groups} audience="principal"/>

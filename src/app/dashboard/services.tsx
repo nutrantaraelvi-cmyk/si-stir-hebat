@@ -12,15 +12,15 @@ export function ServiceCard({ service, prefix, modifier }: { service: ServiceLin
   const { to, icon: Icon, title, detail } = service
   const track = useTrackVisit()
   return <Link className={`${prefix}-service-card${modifier ? ` ${prefix}-service-card--${modifier}` : ''}`} to={to} onClick={() => track(to)} data-reveal>
-    <span className={`${prefix}-service-icon`}><Icon size={20} aria-hidden="true"/></span>
+    <span className={`${prefix}-service-icon`}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/></span>
     <span className={`${prefix}-service-copy`}><strong>{title}</strong><small>{detail}</small></span>
-    <ArrowUpRight size={17} aria-hidden="true"/>
+    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true"/>
   </Link>
 }
 
 export function PortalServiceGroups({ groups, audience }: { groups: PortalServiceGroup[]; audience: 'principal' | 'parent' }) {
   return <>{groups.map(group => group.services.length > 0 && <section className={`portal-service-group portal-service-group--${audience}`} key={group.id} aria-labelledby={group.id}>
-    <header><span className="portal-group-number">{group.number}</span><div><h3 id={group.id}>{group.title}</h3><p>{group.detail}</p></div></header>
+    <header><div><h3 id={group.id}>{group.title}</h3><p>{group.detail}</p></div></header>
     <div className="portal-service-grid">{group.services.map(service => <ServiceCard prefix="portal" modifier={audience} service={service} key={service.to}/>)}</div>
   </section>)}</>
 }

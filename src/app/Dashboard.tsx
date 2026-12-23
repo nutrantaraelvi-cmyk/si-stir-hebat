@@ -144,53 +144,75 @@ function SchoolDashboard({ userId }: { userId: string }) {
   const canRead = canReadAnnouncements(profile?.role ?? null)
   const canManage = canManageAnnouncements(profile?.role ?? null)
   const persona = personaFor(profile?.role)
+  const today = new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const newsCounts = [publishedCount !== null && `${publishedCount} terbit`, canManage && draftCount !== null && `${draftCount} draf`].filter(Boolean).join(' · ')
   return <section className={`board dashboard${persona && profile ? ` dashboard--${profile.role}` : ''}`}>
-    <div className="board-heading"><div><h1>{profile?.full_name ? `${persona?.hello ?? 'Halo'}, ${profile.full_name}` : 'Selamat datang'}</h1><p>{persona?.lead ?? 'Kabar sekolah, ringkasan kelas, dan layanan akun Anda.'}</p></div><button className="refresh-button" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
+    <div className="board-heading dashboard-heading"><div>
+      <p className="dashboard-meta"><span>{today}</span>{profile?.full_name.trim() && <span>{profile.full_name}</span>}{profile && <span className="role-stamp"><span className="sr-only">Anda masuk sebagai </span><strong>{schoolRoleLabels[profile.role] ?? 'Belum tersedia'}</strong></span>}</p>
+      <h1>{persona?.spaceTitle ?? 'Dashboard'}</h1>
+      <p>{persona?.lead ?? 'Kabar sekolah, ringkasan kelas, dan layanan akun Anda.'}</p>
+    </div><button className="refresh-button" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
     {loading ? <p role="status">Menyiapkan dashboard…</p> : <>
       {profileError && <p className="error" role="alert">{profileError}</p>}
-      {profile && <p className="role-strip"><span>Anda masuk sebagai</span><strong>{schoolRoleLabels[profile.role] ?? 'Belum tersedia'}</strong></p>}
       {profile && persona && <section className={`role-space role-space--${profile.role}`} data-reveal aria-labelledby="role-space-title">
+        <span className="role-persona-emblem" aria-hidden="true"><persona.icon size={18} strokeWidth={1.5}/></span>
         <div className="role-persona">
-          <span className="role-persona-emblem" aria-hidden="true"><persona.icon size={28}/></span>
-          <div><p className="role-space-label">{persona.character} di SDN 03 Wonosari</p>
-            <ul className="role-persona-traits" aria-label="Karakter ruang">{persona.traits.map(trait => <li key={trait}>{trait}</li>)}</ul></div>
+          <p className="role-space-label" id="role-space-title">{persona.character} di SDN 03 Wonosari</p>
+          <ul className="role-persona-traits" aria-label="Karakter ruang">{persona.traits.map(trait => <li key={trait}>{trait}</li>)}</ul>
+          <p className="role-space-body">{persona.spaceBody}</p>
         </div>
-        <h2 id="role-space-title">{persona.spaceTitle}</h2>
-        <p>{persona.spaceBody}</p>
         <a href="#quick-access">{persona.spaceAction}</a>
       </section>}
       {profile && !canRead && <p className="status">Akun Anda menunggu penetapan peran sekolah. Anda tetap dapat melengkapi nama dan mengubah kata sandi melalui menu akun.</p>}
       {profile && !profile.full_name.trim() && <p className="status">Lengkapi nama agar akun Anda mudah dikenali. <Link to="/akun">Lengkapi profil</Link></p>}
       {canRead && <>
-        {overview && <section aria-labelledby="school-overview">
-          <h2 id="school-overview">Ringkasan data sekolah</h2>
-          <p>Jumlah registri aktif dari layanan ringkasan dashboard.</p>
-          <div className="dashboard-stats">
+        {overview && <section className="dashboard-section" aria-labelledby="school-overview">
+          <div className="section-heading"><h2 id="school-overview">Ringkasan data sekolah</h2><p>Jumlah registri aktif dari layanan ringkasan dashboard</p></div>
+          <div className="dashboard-stats dashboard-ledger">
             <article data-reveal aria-label="Siswa aktif"><span>Siswa aktif</span><strong>{overview.active.students}</strong><Link to="/sekolah/students">Lihat siswa aktif</Link></article>
             <article data-reveal aria-label="Guru aktif"><span>Guru aktif</span><strong>{overview.active.teachers}</strong><Link to="/sekolah/teachers">Lihat guru aktif</Link></article>
             <article data-reveal aria-label="Kelas aktif"><span>Kelas aktif</span><strong>{overview.active.classes}</strong><Link to="/sekolah/school_classes">Lihat kelas aktif</Link></article>
           </div>
         </section>}
-        {overview && isPrincipal(profile?.role) && <section className="principal-overview" data-reveal aria-labelledby="principal-overview-title">
-          <h2 id="principal-overview-title">Ringkasan kepala sekolah</h2>
-          <p>Jumlah sesi menurut tahap terakhir dan modul ajar yang perlu ditinjau. Draf pribadi guru tidak dihitung.</p>
-          <div className="principal-metrics">
-            <article className="principal-metric supervision" aria-label="Pra-observasi"><span>Pra-observasi</span><strong>{overview.supervision_stages['1']}</strong></article>
-            <article className="principal-metric supervision" aria-label="Observasi"><span>Observasi</span><strong>{overview.supervision_stages['2']}</strong></article>
-            <article className="principal-metric supervision" aria-label="Pasca-observasi"><span>Pasca-observasi</span><strong>{overview.supervision_stages['3']}</strong></article>
-            <article className="principal-metric supervision" aria-label="Tindak lanjut"><span>Tindak lanjut</span><strong>{overview.supervision_stages['4']}</strong></article>
-            <article className="principal-metric submitted" aria-label="Perlu ditinjau"><span>Perlu ditinjau</span><strong>{overview.teaching_modules.submitted}</strong></article>
-            <article className="principal-metric returned" aria-label="Dikembalikan"><span>Dikembalikan</span><strong>{overview.teaching_modules.returned}</strong></article>
-          </div>
-          <div className="principal-links"><Link to="/supervisi">Buka supervisi</Link><Link to="/modul-ajar">Buka modul ajar</Link></div>
-        </section>}
-        <div className="dashboard-stats"><article><span>Pengumuman terbit</span><strong>{publishedCount ?? 'N/A'}</strong></article>{canManage && <article><span>Draf pengumuman</span><strong>{draftCount ?? 'N/A'}</strong></article>}</div>
+        {overview && isPrincipal(profile?.role) && <PrincipalOverview overview={overview}/>}
         {newsError && <p className="error" role="alert">{newsError}</p>}
-        <section className="dashboard-news" aria-labelledby="latest-news"><div className="board-heading"><h2 id="latest-news">Kabar terbaru</h2><Link to="/pengumuman">Lihat semua</Link></div>
+        <section className="dashboard-section dashboard-news" aria-labelledby="latest-news">
+          <div className="section-heading section-heading--row"><div><h2 id="latest-news">Kabar terbaru</h2>{newsCounts && <p className="news-counts">Pengumuman {newsCounts}</p>}</div><Link to="/pengumuman">Lihat semua</Link></div>
           {recent.length ? recent.map(item => <article className="news-preview" data-reveal key={item.id}><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}</time><h3>{item.title}</h3><p>{item.body.length > 220 ? `${item.body.slice(0, 220)}…` : item.body}</p></article>) : !newsError && <p className="empty">Belum ada pengumuman terbit. Kabar sekolah akan tampil di sini.</p>}
         </section>
       </>}
     </>}
     <DashboardServices role={profile?.role} userId={userId}/>
+  </section>
+}
+
+const supervisionStages = [
+  { key: '1', label: 'Pra-observasi' },
+  { key: '2', label: 'Observasi' },
+  { key: '3', label: 'Pasca-observasi' },
+  { key: '4', label: 'Tindak lanjut' },
+] as const
+
+// Tahapan supervisi dibaca berurutan: satu bilah proporsi, lalu jumlah per tahap.
+function PrincipalOverview({ overview }: { overview: DashboardOverview }) {
+  const total = supervisionStages.reduce((sum, stage) => sum + overview.supervision_stages[stage.key], 0)
+  return <section className="dashboard-section principal-overview" data-reveal aria-labelledby="principal-overview-title">
+    <div className="section-heading"><h2 id="principal-overview-title">Ringkasan kepala sekolah</h2><p>Jumlah sesi menurut tahap terakhir dan modul ajar yang perlu ditinjau. Draf pribadi guru tidak dihitung.</p></div>
+    <div className="principal-grid">
+      <div className="principal-block">
+        <p className="principal-block-label">Sesi supervisi <span>{total} sesi</span></p>
+        <div className="stage-bar" aria-hidden="true">{total > 0 && supervisionStages.map(stage => <span key={stage.key} className={`stage-bar-segment stage-${stage.key}`} style={{ flexGrow: overview.supervision_stages[stage.key] }}/>)}</div>
+        <div className="stage-list">{supervisionStages.map(stage => <article key={stage.key} className={`principal-metric supervision stage-${stage.key}`} aria-label={stage.label}><span>{stage.label}</span><strong>{overview.supervision_stages[stage.key]}</strong></article>)}</div>
+        <Link className="principal-link" to="/supervisi">Buka supervisi</Link>
+      </div>
+      <div className="principal-block principal-block--modules">
+        <p className="principal-block-label">Modul ajar</p>
+        <div className="module-list">
+          <article className="principal-metric submitted" aria-label="Perlu ditinjau"><span>Perlu ditinjau</span><strong>{overview.teaching_modules.submitted}</strong></article>
+          <article className="principal-metric returned" aria-label="Dikembalikan"><span>Dikembalikan</span><strong>{overview.teaching_modules.returned}</strong></article>
+        </div>
+        <Link className="principal-link" to="/modul-ajar">Buka modul ajar</Link>
+      </div>
+    </div>
   </section>
 }

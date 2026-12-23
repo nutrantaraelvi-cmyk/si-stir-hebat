@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpRight, History, Pin, Settings2, type LucideIcon } from 'lucide-react'
-import { MAX_PINNED, greetingFor, loadPreferences, movePinned, pickAllowed, savePreferences, todayLabel, togglePinned, type WorkspacePreferences } from './personalization'
+import { ArrowLeft, ArrowRight, ArrowUpRight, History, Settings2, type LucideIcon } from 'lucide-react'
+import { MAX_PINNED, loadPreferences, movePinned, pickAllowed, savePreferences, togglePinned, type WorkspacePreferences } from './personalization'
 import { useTrackVisit, useWorkspaceIdentity } from './workspace-context'
 import { personaFor } from './role-persona'
 import '../../styles/app/dashboard/PersonalizedShortcuts.css'
@@ -24,7 +24,6 @@ function ShortcutPanel({ userId, role, services, defaults }: { userId: string; r
   const titleId = useId()
   const editorId = useId()
   const track = useTrackVisit()
-  const [now] = useState(() => new Date())
   const [stored, setStored] = useState(() => loadPreferences(userId, role))
   const [editing, setEditing] = useState(false)
 
@@ -45,8 +44,7 @@ function ShortcutPanel({ userId, role, services, defaults }: { userId: string; r
   return <section className="ws-shortcuts" data-reveal aria-labelledby={titleId}>
     <header className="ws-shortcuts-heading">
       <div>
-        <p className="ws-shortcuts-greeting">{greetingFor(now)} · <time dateTime={now.toISOString().slice(0, 10)}>{todayLabel(now)}</time></p>
-        <h3 id={titleId}><Pin size={18} aria-hidden="true"/> {text.title}</h3>
+        <h3 id={titleId}>{text.title}</h3>
         <p>{text.intro}</p>
       </div>
       <button type="button" className="ws-shortcuts-toggle" aria-expanded={editing} aria-controls={editing ? editorId : undefined} onClick={() => setEditing(value => !value)}>
@@ -56,7 +54,7 @@ function ShortcutPanel({ userId, role, services, defaults }: { userId: string; r
 
     {pinned.length ? <ul className="ws-shortcut-grid" aria-label="Layanan yang disematkan">
       {pinned.map(({ to, icon: Icon, title }, index) => <li key={to}>
-        <Link className="ws-shortcut" to={to} onClick={() => track(to)}><span className="ws-shortcut-icon"><Icon size={19} aria-hidden="true"/></span><strong>{title}</strong><ArrowUpRight size={16} aria-hidden="true"/></Link>
+        <Link className="ws-shortcut" to={to} onClick={() => track(to)}><span className="ws-shortcut-icon"><Icon size={18} strokeWidth={1.5} aria-hidden="true"/></span><strong>{title}</strong><ArrowUpRight size={16} aria-hidden="true"/></Link>
         {editing && <span className="ws-shortcut-order">
           <button type="button" aria-label={`Majukan ${title}`} disabled={index === 0} onClick={() => update(prefs => movePinned(prefs, to, -1))}><ArrowLeft size={15} aria-hidden="true"/></button>
           <button type="button" aria-label={`Mundurkan ${title}`} disabled={index === pinned.length - 1} onClick={() => update(prefs => movePinned(prefs, to, 1))}><ArrowRight size={15} aria-hidden="true"/></button>

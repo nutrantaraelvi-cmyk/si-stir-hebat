@@ -2,63 +2,11 @@ body { background: var(--bg); color: var(--ink); }
 .header { border-bottom: 1px solid var(--line); background: var(--paper); }
 .board, .dashboard { color: var(--ink); }
 .board h1, .dashboard h1 { letter-spacing: -.025em; line-height: 1.15; }
-.eyebrow { color: var(--brand-accent); font-weight: 700; letter-spacing: .06em; }
+.eyebrow { color: var(--muted); font-weight: 500; letter-spacing: 0; }
 .board .table-scroll, .data-table { border-color: var(--line); }
-.table-scroll th, .data-table th { background: #f2eef8; color: var(--ink); }
-.table-scroll tbody tr:hover, .data-table tbody tr:hover { background: #faf8fd; }
-.dashboard-stats article, .announcement-editor { border-color: #e3dfeb; box-shadow: 0 3px 14px rgb(36 22 52 / 5%); }
-.dashboard-stats svg { color: var(--brand-accent); }
-.role-persona { display: flex; align-items: center; gap: .85rem; margin-bottom: .75rem; }
-.dashboard--student { --student-purple: #51318a; --student-pink: #be185d; }
-.dashboard--student .board-heading > div > p { max-width: 44rem; }
-.student-service-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-width: 0; min-height: 84px; padding: .85rem; border: 1px solid #e8e2ef; border-radius: 1rem; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: 0 3px 12px rgb(48 29 76 / 4%); transition: transform var(--motion-base) var(--ease-standard), border-color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
-.student-service-card:hover { transform: translateY(-2px); border-color: #c8b4e5; box-shadow: 0 10px 22px rgb(81 49 138 / 10%); }
-.student-service-icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .85rem; background: #f0eaff; color: var(--student-purple); }
-.student-service-card:nth-child(even) .student-service-icon { background: var(--sky-soft); color: #1d4ed8; }
-.student-service-copy { display: grid; gap: .2rem; min-width: 0; }
-.student-service-copy strong { font-family: var(--font-body); font-size: .9rem; }
-.student-service-copy small { color: var(--muted); font-family: var(--font-body); font-size: .75rem; line-height: 1.4; }
-.student-service-card > svg:last-child { color: var(--brand-accent); transition: transform var(--motion-fast) ease; }
-.student-service-card:hover > svg:last-child { transform: translate(2px, -2px); }
-.dashboard--teacher { --teacher-purple: #4c1d95; --teacher-blue: #1d4ed8; }
-.teacher-service-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-width: 0; min-height: 84px; padding: .85rem; border: 1px solid #e3dfeb; border-radius: 1rem; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: 0 3px 12px rgb(48 29 76 / 4%); transition: transform var(--motion-base) var(--ease-standard), border-color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
-.teacher-service-card:hover { transform: translateY(-2px); border-color: #b9a4df; box-shadow: 0 10px 22px rgb(76 29 149 / 10%); }
-.teacher-service-icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .85rem; background: #eee8fb; color: var(--teacher-purple); }
-.teacher-service-card:nth-child(even) .teacher-service-icon { background: var(--sky-soft); color: var(--teacher-blue); }
-.teacher-service-copy { display: grid; gap: .2rem; min-width: 0; }
-.teacher-service-copy strong { font-size: .9rem; }
-.teacher-service-copy small { color: var(--muted); font-size: .75rem; line-height: 1.4; }
-.teacher-service-card > svg:last-child { color: var(--brand-accent); transition: transform var(--motion-fast) ease; }
-.teacher-service-card:hover > svg:last-child { transform: translate(2px, -2px); }
-.dashboard--principal { --portal-primary: #4c1d95; --portal-accent: #1d4ed8; }
-.dashboard--parent { --portal-primary: #1d4ed8; --portal-accent: #be185d; }
-.portal-workspace { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); }
-.portal-welcome { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .36fr); align-items: center; min-height: 220px; padding: clamp(1.25rem, 4vw, 2.25rem); overflow: hidden; border: 1px solid #ddd5eb; border-radius: 1.5rem; }
-.portal-welcome::after { position: absolute; right: -3rem; bottom: -7rem; width: 17rem; height: 17rem; border-radius: 50%; background: rgb(196 181 253 / 20%); content: ''; }
-.portal-welcome-copy { position: relative; z-index: 1; max-width: 44rem; }
-.portal-kicker { display: flex; align-items: center; gap: .45rem; margin: 0 0 .7rem; color: var(--portal-primary); font-size: .73rem; font-weight: 850; letter-spacing: .07em; }
-.portal-welcome h2 { margin: 0; color: var(--ink); font-size: clamp(1.55rem, 4vw, 2.25rem); letter-spacing: -.035em; }
-.portal-welcome-copy > p:not(.portal-kicker) { max-width: 38rem; margin: .6rem 0 1.15rem; color: var(--ink-soft); line-height: 1.65; }
-.portal-welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
-.portal-primary-action, .portal-secondary-action { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: .5rem; padding: .65rem .95rem; border-radius: .85rem; font-size: .88rem; font-weight: 800; text-decoration: none; transition: transform var(--motion-fast) ease, background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
-.portal-primary-action { background: var(--portal-primary); color: var(--paper); box-shadow: 0 5px 13px rgb(76 29 149 / 18%); }
-.portal-primary-action:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 9px 20px rgb(76 29 149 / 18%); }
-.portal-secondary-action { color: var(--portal-primary); }
-.portal-secondary-action:hover { transform: translateY(-1px); background: rgb(255 255 255 / 72%); }
-.portal-welcome-art { position: relative; z-index: 1; display: grid; min-height: 155px; place-items: center; }
-.portal-art-orbit { position: absolute; width: 126px; height: 126px; border: 1px dashed color-mix(in srgb, var(--portal-primary) 55%, white); border-radius: 50%; animation: teacher-orbit 18s linear infinite; }
-.portal-art-icon { display: grid; width: 88px; height: 88px; place-items: center; transform: rotate(-5deg); border: 1px solid rgb(255 255 255 / 88%); border-radius: 26px; background: linear-gradient(145deg, #fff, #e7e0ff); box-shadow: 0 14px 28px rgb(76 29 149 / 14%); color: var(--portal-primary); animation: student-book-float 4.2s ease-in-out infinite; }
-.portal-art-spark { position: absolute; top: 12%; right: 20%; color: var(--portal-accent); font-size: 1.5rem; animation: student-sparkle 2.8s ease-in-out infinite; }
-.portal-art-note { position: absolute; right: 0; bottom: 8%; padding: .35rem .65rem; transform: rotate(4deg); border: 1px solid #d7d0eb; border-radius: 999px; background: #fff; color: var(--portal-primary); font-size: .72rem; font-weight: 700; }
-.portal-service-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-width: 0; min-height: 84px; padding: .85rem; border: 1px solid #e3dfeb; border-radius: 1rem; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: 0 3px 12px rgb(48 29 76 / 4%); transition: transform var(--motion-base) var(--ease-standard), border-color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
-.portal-service-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--portal-primary) 35%, white); box-shadow: 0 10px 22px rgb(76 29 149 / 9%); }
-.portal-service-icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .85rem; background: #eee8fb; color: var(--portal-primary); }
-.portal-service-card:nth-child(even) .portal-service-icon { background: var(--sky-soft); color: var(--portal-accent); }
-.portal-service-copy { display: grid; gap: .2rem; min-width: 0; }
-.portal-service-copy strong { font-size: .9rem; }
-.portal-service-copy small { color: var(--muted); font-size: .75rem; line-height: 1.4; }
-.portal-service-card > svg:last-child { color: var(--portal-primary); transition: transform var(--motion-fast) ease; }
-.portal-service-card:hover > svg:last-child { transform: translate(2px, -2px); }
+.table-scroll th, .data-table th { background: var(--surface); color: var(--ink); }
+.table-scroll tbody tr:hover, .data-table tbody tr:hover { background: #faf9f7; }
+.dashboard-stats article, .announcement-editor { border-color: var(--line); box-shadow: var(--shadow-card); }
 .login, .board, .dashboard { min-width: 0; }
 .role-number { color: var(--brand-accent); }
 .role-ledger { border-color: var(--line); }
@@ -72,33 +20,22 @@ body { background: var(--bg); color: var(--ink); }
 .board :where(.table-scroll, .data-table), .dashboard :where(.table-scroll, .data-table) { max-width: 100%; }
 .board :where(h2, h3), .dashboard :where(h2, h3) { line-height: 1.25; overflow-wrap: anywhere; }
 .board input:not([type=checkbox]):not([type=radio]), .board select, .board textarea { border-color: #a9a1b5; }
-:where(a, button, input, select, textarea):focus-visible { outline: 3px solid #7650b5; outline-offset: 3px; }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 640px) {
   .board { padding-inline: 1rem; margin-block: 1.5rem; }
   .board h1, .dashboard h1 { font-size: clamp(1.75rem, 7vw, 2.25rem); }
   .login { min-width: 0; }
   .table-scroll { max-width: 100%; overscroll-behavior-inline: contain; }
-  .portal-welcome { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .portal-welcome-art { position: absolute; right: -1rem; bottom: -.6rem; width: 115px; min-height: 110px; opacity: .4; }
-  .portal-art-orbit { width: 90px; height: 90px; }
-  .portal-art-icon { width: 66px; height: 66px; border-radius: 20px; }
-  .portal-art-icon svg { width: 32px; }
-  .portal-art-note { display: none; }
 }
-@keyframes student-book-float { 0%, 100% { transform: translateY(0) rotate(-7deg); } 50% { transform: translateY(-7px) rotate(-3deg); } }
-@keyframes student-sparkle { 0%, 100% { opacity: .55; transform: scale(.85) rotate(-8deg); } 50% { opacity: 1; transform: scale(1.12) rotate(8deg); } }
-@keyframes teacher-orbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .student-service-card, .student-service-card > svg:last-child, .teacher-service-card, .teacher-service-card > svg:last-child, .portal-primary-action, .portal-secondary-action, .portal-service-card, .portal-service-card > svg:last-child, .portal-art-orbit, .portal-art-icon, .portal-art-spark { transition: none; animation: none; } .student-service-card:hover, .teacher-service-card:hover, .portal-primary-action:hover, .portal-secondary-action:hover, .portal-service-card:hover { transform: none; } }
 @keyframes home-ribbon-drift { to { transform: translateX(-50%); } }
 
 /* Shared controls use the same purple focus and action hierarchy across pages. */
-.board button:not(.button):not(.text-button):not(.refresh-button),
-.workspace button:not(.button):not(.text-button):not(.refresh-button) { min-height: var(--touch); border-color: var(--brand-soft); border-radius: var(--radius-sm); background: var(--lilac); color: var(--brand); font: inherit; transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease; }
-.board button:not(.button):not(.text-button):not(.refresh-button):hover:not(:disabled),
-.workspace button:not(.button):not(.text-button):not(.refresh-button):hover:not(:disabled) { border-color: var(--brand); background: var(--brand); color: var(--paper); }
-.board .button, .workspace .button { min-height: var(--touch); border-color: var(--brand); border-radius: 12px; background: var(--brand); color: var(--paper); box-shadow: 0 3px 0 #321461; transition: transform var(--motion-fast) ease, background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+/* :where menjaga spesifisitas rendah agar gaya komponen tetap bisa menimpa. */
+:where(.board, .workspace) :where(button:not(.button):not(.text-button):not(.refresh-button)) { min-height: var(--touch); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); font: inherit; transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease; }
+:where(.board, .workspace) :where(button:not(.button):not(.text-button):not(.refresh-button):hover:not(:disabled)) { border-color: #cfccc6; background: var(--surface); color: var(--ink); }
+.board .button, .workspace .button { min-height: var(--touch); border-color: var(--brand); border-radius: var(--radius-sm); background: var(--brand); color: var(--paper); box-shadow: none; transition: transform var(--motion-fast) ease, background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
 /* Touch screens keep :hover after a tap; moving the button there makes it jitter under the pointer. */
-@media (hover: hover) { .board .button:hover:not(:disabled), .workspace .button:hover:not(:disabled) { transform: translateY(-1px); background: var(--brand-accent); box-shadow: 0 4px 0 #321461; } }
+@media (hover: hover) { .board .button:hover:not(:disabled), .workspace .button:hover:not(:disabled) { background: var(--brand-accent); } }
 .board .button.secondary, .workspace .button.secondary { border-color: var(--line); background: var(--paper); color: var(--ink); box-shadow: none; }
 .board .button.secondary:hover:not(:disabled), .workspace .button.secondary:hover:not(:disabled) { border-color: var(--brand-soft); background: var(--lilac); color: var(--brand); }
 .board .button.danger, .workspace .button.danger { border-color: var(--danger); background: var(--danger); color: var(--paper); box-shadow: none; }

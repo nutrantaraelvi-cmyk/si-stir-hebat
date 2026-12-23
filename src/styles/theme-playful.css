@@ -1,90 +1,89 @@
 /*
- * Tema ceria SI STIR HEBAT.
- * Pola visual diadaptasi dari situs acara kampus yang ramah pelajar: bingkai tebal,
- * bayangan keras, tombol pil, latar bertitik, pita teks miring, dan judul tebal.
- * Palet tetap mengikuti keputusan D8 (ungu tua, lilac, biru muda, pink).
- * Berkas ini dimuat terakhir dan hanya mengubah tampilan, bukan logika halaman.
+ * Shell bersama SI STIR HEBAT: latar, sidebar, tombol, kartu, tabel, formulir, footer.
+ * Arah unslop (19 Des 2026): ruang TU sekolah yang tertib, hangat, dan sabar.
+ * Permukaan abu netral bernuansa kertas, garis rambut tipis, ungu tua sebagai
+ * satu-satunya aksen. Nama berkas dipertahankan agar impor di main.tsx tetap.
+ * Berkas ini hanya mengubah tampilan, bukan logika halaman.
  */
 
 /* Token ada di tokens.css. */
 
-/* Latar bertitik halus; konten tetap berada di atas kartu putih. */
-body {
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1.4px, transparent 1.6px);
-  background-size: 22px 22px;
-}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+::selection { background: #ddd3ee; color: var(--ink); }
 
-h1, h2, h3 { font-family: var(--font-heading); }
-.board h1, .dashboard h1, .board-heading h1, .workspace > h1 { font-weight: 800; letter-spacing: -.025em; }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; }
+.board h1, .dashboard h1, .board-heading h1, .workspace > h1 { font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.board h2, .board h3, .workspace h2, .workspace h3 { font-weight: 600; letter-spacing: 0; }
 
-.button, .refresh-button { font-family: var(--font-ui); }
-
-/* ---------- Header dan navigasi ---------- */
+/* ---------- Header dan sidebar ---------- */
 .header { background: var(--paper); }
-
 @media (max-width: 999px) {
-  /* Header ponsel mengambang seperti kapsul. */
-  .header { margin: 12px 12px 0; padding: 10px 14px; border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2); }
-  body { padding-bottom: 96px; }
+  .header { margin: 0; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+  body { padding-bottom: 84px; }
 }
-
 @media (min-width: 1000px) {
-  /* Sidebar: jangan membungkus menu ke kolom kedua yang terpotong; cukup gulir. */
-  .header { flex-wrap: nowrap; border-right: 3px solid var(--outline); }
+  .header { flex-wrap: nowrap; border-right: 1px solid var(--line); }
 }
 
-/* ---------- Tombol pil dengan bayangan keras ---------- */
+/* ---------- Tombol: radius kontrol, tanpa bingkai tebal atau bayangan keras ---------- */
 .button, .board .button, .workspace .button, .portal-primary-action {
-  border: 2.5px solid var(--outline); border-radius: 999px; box-shadow: var(--pop-1);
-  font-family: var(--font-ui); font-weight: 700;
+  min-height: var(--touch); border: 1px solid var(--brand); border-radius: var(--radius-sm);
+  background: var(--brand); color: var(--paper); box-shadow: none;
+  font-family: var(--font-ui); font-weight: 500;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
-.button.secondary, .board .button.secondary, .workspace .button.secondary, .portal-secondary-action, .refresh-button {
-  border: 2.5px solid var(--outline); border-radius: 999px; background: var(--paper); color: var(--brand); box-shadow: var(--pop-1); font-weight: 700;
-}
-.button:active:not(:disabled), .refresh-button:active, .portal-primary-action:active {
-  transform: translateY(2px); box-shadow: 0 1px 0 var(--outline);
+.button.secondary, .board .button.secondary, .workspace .button.secondary, .portal-secondary-action, .refresh-button, .board .refresh-button, .workspace .refresh-button {
+  min-height: var(--touch); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--paper); color: var(--ink); box-shadow: none; font-weight: 500;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 @media (hover: hover) {
-  .button:hover:not(:disabled), .board .button:hover:not(:disabled), .workspace .button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 0 var(--outline); }
-}
-.button:disabled { box-shadow: none; }
-
-/* ---------- Kartu berbingkai tebal ---------- */
-.student-service-card, .teacher-service-card, .portal-service-card, .portal-welcome, .dashboard-stats article, .announcement-editor {
-  border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
-}
-
-@media (hover: hover) {
-  .student-service-card:hover, .teacher-service-card:hover, .portal-service-card:hover {
-    transform: translateY(-2px); border-color: var(--outline); box-shadow: 0 7px 0 var(--outline);
+  .button:hover:not(:disabled), .board .button:hover:not(:disabled), .workspace .button:hover:not(:disabled), .portal-primary-action:hover {
+    transform: none; border-color: var(--brand-accent); background: var(--brand-accent); box-shadow: none; filter: none;
+  }
+  .button.secondary:hover:not(:disabled), .board .button.secondary:hover:not(:disabled), .workspace .button.secondary:hover:not(:disabled),
+  .refresh-button:hover:not(:disabled), .board .refresh-button:hover:not(:disabled), .portal-secondary-action:hover {
+    transform: none; border-color: #cfccc6; background: var(--surface); color: var(--ink);
   }
 }
+.button:active:not(:disabled), .refresh-button:active:not(:disabled), .portal-primary-action:active { transform: scale(.98); box-shadow: none; }
+.button:disabled { box-shadow: none; }
+.board .button.danger, .workspace .button.danger { border-color: var(--danger); background: var(--danger); }
 
-/* Lencana nomor bulat. */
+/* ---------- Kartu: permukaan putih dengan garis rambut ---------- */
+.student-service-card, .teacher-service-card, .portal-service-card, .portal-welcome, .dashboard-stats article, .announcement-editor, .announcement, .tile, .login {
+  border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+}
 
-/* Label kecil di atas judul menjadi chip. */
+/* Label kecil di atas judul: teks biasa, bukan chip. */
 .board-heading .eyebrow {
-  display: inline-flex; width: fit-content; align-items: center; padding: .3rem .75rem;
-  border: 2px solid var(--outline); border-radius: 999px; background: var(--pink-soft); color: #9d174d;
-  font-family: var(--font-ui); font-weight: 800; letter-spacing: .06em;
+  display: block; width: auto; padding: 0; border: 0; border-radius: 0; background: none;
+  color: var(--muted); font-family: var(--font-ui); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none;
 }
 
-/* ---------- Tabel, formulir, tab ---------- */
+/* ---------- Tabel dan formulir ---------- */
 .table-scroll, .board .table-scroll, .workspace .table-scroll, .data-table {
-  border: 2.5px solid var(--outline); border-radius: 18px; box-shadow: var(--pop-1);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); box-shadow: none;
 }
-.table-scroll th, .data-table th { background: var(--lilac); color: var(--outline); font-family: var(--font-ui); font-weight: 700; }
+.table-scroll th, .data-table th, .board .table-scroll th, .workspace .table-scroll th {
+  background: var(--surface); color: var(--ink-soft); font-family: var(--font-ui); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none;
+}
+.data-table td::before { text-transform: none; letter-spacing: 0; }
+.table-scroll tbody tr:hover, .data-table tbody tr:hover, .board .table-scroll tbody tr:hover, .workspace .table-scroll tbody tr:hover { background: #faf9f7; }
 
 .board input:not([type=checkbox]):not([type=radio]):not([type=file]), .board select, .board textarea,
 .workspace input:not([type=checkbox]):not([type=radio]):not([type=file]), .workspace select, .workspace textarea,
 .login input {
-  border: 2px solid var(--muted); border-radius: 14px;
+  border: 1px solid #c9c6c0; border-radius: var(--radius-sm); background: var(--paper);
 }
 .board input:focus-visible, .board select:focus-visible, .board textarea:focus-visible,
 .workspace input:focus-visible, .workspace select:focus-visible, .workspace textarea:focus-visible, .login input:focus-visible {
-  border-color: var(--brand); outline: 3px solid var(--brand-soft); outline-offset: 1px;
+  border-color: var(--brand); outline: 2px solid var(--brand); outline-offset: 1px; box-shadow: none;
 }
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Lencana status: teks tenang, bukan pil berpendar. */
+.board .badge, .workspace .badge { border-radius: 6px; font-weight: 500; }
 
 /* ---------- Beranda ---------- */
 /* Pita miring boleh melebar penuh; sisi yang keluar layar dipotong tanpa scroll horizontal. */
@@ -92,11 +91,10 @@ h1, h2, h3 { font-family: var(--font-heading); }
 
 /* ---------- Footer ---------- */
 footer {
-  margin-top: 56px; padding: 32px 20px 40px; border-top: 3px solid var(--outline);
-  background-color: var(--brand); background-image: radial-gradient(rgb(255 255 255 / 12%) 1.4px, transparent 1.6px); background-size: 22px 22px;
-  color: var(--paper); font-family: var(--font-ui); font-weight: 600; text-align: center;
+  margin-top: 48px; padding: 24px 20px 32px; border-top: 1px solid var(--line);
+  background: none; color: var(--muted); font-family: var(--font-ui); font-size: 13px; font-weight: 400; text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button:active, .refresh-button:active, .portal-primary-action:active, .student-service-card:hover, .teacher-service-card:hover, .portal-service-card:hover, .button:hover, .board .button:hover, .workspace .button:hover { transform: none; }
+  .button:active, .refresh-button:active, .portal-primary-action:active { transform: none; }
 }

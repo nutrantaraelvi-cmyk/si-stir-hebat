@@ -1,13 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, HeartHandshake as HeartHandshakeIcon, KeyRound, MessageSquare, PenLine, Sparkles, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, MessageSquare, PenLine, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
 import { canAccessCommunication, canReadAbsenceReports, canReadAttendance, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../../utils/permissions'
 import { ServiceCard, type ServiceLink } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
-import { rolePersonas } from './role-persona'
 import '../../styles/app/dashboard/TeacherWorkspace.css'
-
-const persona = rolePersonas.teacher
 
 export function TeacherWorkspace() {
   const planning: ServiceLink[] = [
@@ -31,7 +28,7 @@ export function TeacherWorkspace() {
     ...(canReadTeacherAttendance('teacher') ? [{ to: '/absensi-guru', icon: ClipboardCheck, title: 'Absensi guru', detail: 'Catat waktu masuk/keluar dan ajukan koreksi.' }] : []),
     ...(canReadSupervision('teacher') ? [{ to: '/supervisi', icon: Eye, title: 'Supervisi akademik', detail: 'Lihat jadwal dan hasil supervisi yang tersedia.' }] : []),
     ...(canReadNotifications('teacher') ? [{ to: '/notifikasi', icon: Bell, title: 'Notifikasi', detail: 'Periksa pembaruan untuk akun dan kelas Anda.' }] : []),
-    ...(canReadAnnouncements('teacher') ? [{ to: '/pengumuman', icon: Sparkles, title: 'Pengumuman sekolah', detail: 'Baca informasi dan kegiatan terbaru.' }] : []),
+    ...(canReadAnnouncements('teacher') ? [{ to: '/pengumuman', icon: Megaphone, title: 'Pengumuman sekolah', detail: 'Baca informasi dan kegiatan terbaru.' }] : []),
   ]
   const account: ServiceLink[] = [
     { to: '/akun', icon: UserRound, title: 'Profil saya', detail: 'Periksa identitas dan peran akun.' },
@@ -46,13 +43,13 @@ export function TeacherWorkspace() {
 
   return <div className="teacher-workspace">
     <section className="teacher-welcome" data-reveal aria-labelledby="teacher-welcome-title">
-      <div className="teacher-welcome-copy"><p className="teacher-kicker"><persona.icon size={16} aria-hidden="true"/> {persona.character}</p><h2 id="teacher-welcome-title">Siap mendampingi kelas?</h2><p>Perangkat mengajar, kegiatan kelas, dan layanan sekolah untuk Anda ada di satu tempat.</p><div className="teacher-welcome-actions">
+      <div className="teacher-welcome-copy"><h2 id="teacher-welcome-title">Kegiatan mengajar hari ini</h2><p>Perangkat mengajar, kegiatan kelas, dan layanan sekolah untuk Anda ada di satu tempat.</p><div className="teacher-welcome-actions">
         {canReadAttendance('teacher') && <Link className="teacher-primary-action" to="/absensi"><UserCheck size={18} aria-hidden="true"/> Buka absensi kelas</Link>}
         {canReadJournals('teacher') && <Link className="teacher-secondary-action" to="/jurnal">Isi jurnal mengajar <ArrowUpRight size={16} aria-hidden="true"/></Link>}
       </div></div>
-      <div className="teacher-welcome-art" aria-hidden="true"><span className="teacher-art-orbit"/><span className="teacher-art-icon"><persona.icon size={38}/></span><span className="teacher-art-spark">✦</span><span className="teacher-art-note">{persona.motto}</span></div>
+      
     </section>
     <PersonalizedShortcuts services={groups.flatMap(group => group.services)} defaults={['/absensi', '/jurnal', '/materi', '/tugas']}/>
-    {groups.map(group => group.services.length > 0 && <section className="teacher-service-group" key={group.id} aria-labelledby={group.id}><header><span className="teacher-group-number">{group.number}</span><div><h3 id={group.id}>{group.title}</h3><p>{group.detail}</p></div></header><div className="teacher-service-grid">{group.services.map(service => <ServiceCard key={service.to} service={service} prefix="teacher"/>)}</div></section>)}
+    {groups.map(group => group.services.length > 0 && <section className="teacher-service-group" key={group.id} aria-labelledby={group.id}><header><div><h3 id={group.id}>{group.title}</h3><p>{group.detail}</p></div></header><div className="teacher-service-grid">{group.services.map(service => <ServiceCard key={service.to} service={service} prefix="teacher"/>)}</div></section>)}
   </div>
 }

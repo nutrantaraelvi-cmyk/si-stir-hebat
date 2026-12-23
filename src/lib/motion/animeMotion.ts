@@ -125,6 +125,12 @@ export function startAnimeMotion(root: HTMLElement): () => void {
 
   return () => {
     io.disconnect(); mo.disconnect()
+    // Lepas tanda dari elemen yang belum tampil, agar pemasangan berikutnya
+    // (StrictMode di dev, atau pasang ulang) mengamatinya lagi.
+    root.querySelectorAll<HTMLElement>('[data-am="reveal"]:not(.is-in)').forEach(el => {
+      delete el.dataset.am
+      el.style.removeProperty('--am-i')
+    })
     document.removeEventListener('pointermove', onMove)
     window.removeEventListener('scroll', onScroll)
     if (magnet) magnet.style.translate = ''

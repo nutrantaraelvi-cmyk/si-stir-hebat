@@ -20,6 +20,11 @@ export const SUPABASE_STUB_SQL = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+  $$;
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null);
+  create role authenticator nologin;
   create function public.rls_auto_enable() returns event_trigger
     language plpgsql security definer set search_path = '' as $$ begin return; end; $$;
   grant usage on schema auth, public to anon, authenticated;

@@ -59,7 +59,7 @@ Saat ini:
 
 Akibatnya, kerusakan yang hanya terjadi di ponsel tertentu baru diketahui ketika guru mengeluh.
 
-**Usulan** (perlu keputusan pemilik, bagian 8 O1). Pelaporan galat klien boleh dibangun hanya dengan batasan keras berikut:
+**Usulan** (perlu keputusan pemilik, bagian 9 O1). Pelaporan galat klien boleh dibangun hanya dengan batasan keras berikut:
 
 | Aturan | Alasan |
 | --- | --- |
@@ -105,7 +105,7 @@ Hitungan budget:
 
 **Temuan penting:** smoke saat ini berjalan **sekali per jam** (`17 * * * *`) dengan satu ulangan 2 menit kemudian. Gangguan 40 menit bisa jatuh di antara dua sampel dan tidak tercatat sama sekali. Deteksi terlambat bisa mencapai ~60 menit. Dengan resolusi itu, SLO 15 menit per minggu **tidak bisa diukur maupun dibuktikan**. Jadwal GitHub Actions juga bisa tertunda saat beban tinggi.
 
-Pilihan (bagian 8 O2):
+Pilihan (bagian 9 O2):
 
 | Opsi | Resolusi | Biaya | Catatan |
 | --- | --- | --- | --- |
@@ -182,9 +182,11 @@ Skenario kedua membuktikan risiko nomor 2 di SYSTEM_DESIGN (batas laju Auth per 
 
 Sampai paket naik, RPO bisa dibatasi dengan dump manual:
 
-1. Pemilik menjalankan `npx supabase db dump --linked` (skema dan data) seminggu sekali dan setelah setiap migrasi.
-2. Hasilnya dienkripsi dan disimpan di penyimpanan milik sekolah, di luar repo.
-3. Berkas Storage diunduh terpisah dengan cadence yang sama.
+1. Seminggu sekali dan setelah setiap migrasi, pemilik menjalankan tiga perintah dump di [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 2 (`--role-only`, skema, lalu `--use-copy --data-only`). **Satu `db dump` tanpa opsi hanya berisi skema, tanpa data dan tanpa role.** Bila hanya perintah itu yang dijalankan, sekolah merasa punya backup padahal datanya tidak ada.
+2. Prasyarat: Docker Desktop berjalan, karena CLI menjalankan `pg_dump` di dalam kontainer.
+3. Hasilnya dienkripsi dan disimpan di penyimpanan milik sekolah, di luar repo.
+4. Berkas Storage diunduh terpisah dengan jadwal yang sama.
+5. Sekali saja, buktikan dump bisa dipulihkan ke project uji. Dump yang belum pernah dipulihkan belum bisa disebut backup.
 
 **Jangan** menjalankan dump di GitHub Actions. Repo publik, dan artefak atau log workflow bisa dibuka orang lain. Dump berisi data anak.
 

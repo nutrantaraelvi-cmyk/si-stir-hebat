@@ -12,6 +12,8 @@
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "test:browser": "playwright test",
     "check:supabase": "node --env-file=.env.local scripts/check-supabase.mjs",
+    "types": "node scripts/gen-types.mjs",
+    "types:check": "node scripts/gen-types.mjs --check",
     "check": "node scripts/check-migrations.mjs && node scripts/check-ci.mjs && npm run lint && npm run typecheck && npm test && npm run build:isolated",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit --pretty false -p tsconfig.app.json && tsc --noEmit --pretty false -p tsconfig.node.json"

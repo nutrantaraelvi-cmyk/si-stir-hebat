@@ -121,6 +121,20 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+      # Kontrak API: tipe TypeScript harus sama dengan skema hasil migration (docs/KOMUNIKASI_LAYANAN.md 3.1).
+      - name: Tipe database sesuai migration
+        id: types
+        run: npm run types:check
+      # Bila beda, hasil generate diunggah agar bisa langsung di-commit tanpa Docker lokal.
+      - name: Tulis tipe hasil migration
+        if: failure() && steps.types.outcome == 'failure'
+        run: npm run types
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.types.outcome == 'failure'
+        with:
+          name: database-types-${{ github.sha }}
+          path: src/lib/database.types.ts
+          retention-days: 7
       - name: Hentikan Supabase lokal
         if: always()
         run: npx supabase stop --no-backup

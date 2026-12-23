@@ -170,8 +170,8 @@ Setiap langkah PR kecil terpisah dengan tes ditulis lebih dulu.
 
 | Langkah | Isi | Bukti selesai |
 | --- | --- | --- |
-| 1 | Periksa `pg_graphql`: nonaktif atau tanpa grant `anon`/`authenticated` | Tangkapan konfigurasi atau query `pg_extension` dicatat di PROJECT_STATUS |
-| 2 | C2: skrip `types` + job CI pembanding | CI gagal bila tipe tidak sesuai migrasi |
+| 1 | Periksa `pg_graphql`: nonaktif atau tanpa grant `anon`/`authenticated` | Tangkapan konfigurasi atau query `pg_extension` dicatat di PROJECT_STATUS. **Tertunda 23 Des 2026:** proyek hosted berstatus INACTIVE (di-pause), query baca ditolak. Catatan: `supabase/config.toml` mengekspos skema `graphql_public` ke API |
+| 2 | C2: skrip `types` + job CI pembanding | CI gagal bila tipe tidak sesuai migrasi. **Sebagian 23 Des 2026:** `npm run types`, `npm run types:check`, dan langkah di job `db` sudah ada; berkas awal `src/lib/database.types.ts` belum ada (butuh Docker lokal atau artefak `database-types-<sha>` dari run CI pertama) |
 | 3 | C1: checklist migrasi di RUNBOOK_STAGING_DAN_MIGRASI.md | Review migrasi berikutnya memakai checklist |
 | 4 | Audit RPC tanpa `request_id` yang dipanggil dari tombol "Coba lagi" | Daftar RPC + tes PGlite untuk kirim ganda |
 | 5 | C3: ajakan muat ulang versi baru | Tes browser: SW baru terpasang memunculkan ajakan |

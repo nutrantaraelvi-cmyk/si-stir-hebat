@@ -3,13 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export type Notification = {
   id: string
   recipient_profile_id: string
-  category: 'announcement' | 'absence_report' | 'supervision' | 'assessment' | 'document' | 'teaching_module' | 'communication' | 'learning' | 'teacher_attendance' | 'schedule' | 'account' | 'habit' | 'system'
+  category: 'announcement' | 'absence_report' | 'supervision' | 'assessment' | 'document' | 'teaching_module' | 'communication' | 'learning' | 'teacher_attendance' | 'schedule' | 'account' | 'habit' | 'attendance' | 'system'
   priority: 'normal' | 'important' | 'urgent'
   title: string
   body: string
   read_at: string | null
   created_at: string
-  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | 'habit_record' | 'student_data_change' | null
+  reference_type: 'announcement' | 'absence_report' | 'supervision' | 'document' | 'teaching_module' | 'communication' | 'assessment' | 'class_material' | 'task_feedback' | 'teacher_attendance_correction' | 'schedule_proposal' | 'account' | 'habit_record' | 'student_data_change' | 'school_class' | 'student' | null
   reference_id: string | null
   event_key: string
 }
@@ -55,12 +55,27 @@ export function umumkanNotifikasiBerubah() {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Tautan tujuan dari notifikasi. Tujuan memeriksa izin terkini saat dibuka.
-export function tautanNotifikasi(item: Pick<Notification, 'reference_type' | 'reference_id' | 'recipient_profile_id' | 'category'>): { to: string; label: string } | null {
+// Pengingat terjadwal (event_key 'reminder:...') diarahkan ke halaman kerjanya.
+const reminderLinks: ReadonlyArray<readonly [prefix: string, to: string, label: string]> = [
+  ['reminder:attendance:', '/absensi', 'Buka absensi'],
+  ['reminder:task_due:', '/tugas', 'Buka tugas'],
+  ['reminder:review:absence_report:', '/laporan-ketidakhadiran', 'Tinjau laporan ketidakhadiran'],
+  ['reminder:review:teacher_attendance_correction:', '/absensi-guru', 'Tinjau koreksi absensi'],
+]
+
+type LinkSource = Pick<Notification, 'reference_type' | 'reference_id' | 'recipient_profile_id' | 'category'> & Partial<Pick<Notification, 'event_key'>>
+
+export function tautanNotifikasi(item: LinkSource): { to: string; label: string } | null {
   if (!item.reference_id) return null
+  const eventKey = item.event_key ?? ''
+  const reminder = uuidPattern.test(item.reference_id)
+    ? reminderLinks.find(([prefix]) => eventKey.startsWith(prefix))
+    : undefined
+  if (reminder) return { to: reminder[1], label: reminder[2] }
   if (item.reference_type === 'assessment' && uuidPattern.test(item.reference_id)) {
     return { to: `/asesmen?asesmen=${encodeURIComponent(item.reference_id)}`, label: 'Lihat asesmen' }
   }
-  if (item.category === 'habit' && item.reference_type === 'habit_record') {
+  if (item.category === 'habit' && (item.reference_type === 'habit_record' || item.reference_type === 'student')) {
     return { to: '/kebiasaan', label: 'Buka 7 Kebiasaan' }
   }
   if (item.category === 'account' && item.reference_type === 'student_data_change' && uuidPattern.test(item.reference_id)) {

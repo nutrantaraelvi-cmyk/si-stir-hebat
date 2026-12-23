@@ -20,6 +20,7 @@ const categoryLabels: Record<Notification['category'], string> = {
   schedule: 'Jadwal',
   account: 'Akun',
   habit: '7 Kebiasaan',
+  attendance: 'Absensi',
   system: 'Sistem',
 }
 

@@ -1,3 +1,16 @@
+## Pengingat terjadwal dalam aplikasi (Claude) - 23 Desember 2026
+
+- Migration `20261223100000_scheduled_reminders.sql` (branch `ai/claude-pengingat-terjadwal`, dari `origin/main`): fungsi `school_private.run_scheduled_reminders(kind, as_of)` dengan empat jenis, yaitu `pending_review`, `attendance`, `task_deadline`, dan `habit`. Fungsi ini dijalankan empat job `pg_cron` (`si-stir-pengingat-*`, UTC `0 23`, `0 1`, `0 8`, `0 11` = 07.00, 09.00, 16.00, 19.00 WITA). Job dibuat hanya bila `pg_cron` tersedia, jadi PGlite tetap bisa memutar migration. Hari sekolah adalah Senin-Sabtu di dalam tahun ajaran aktif. Libur semester perlu dicatat sebagai rentang `libur` di kalender sekolah.
+- Aturan penerima ditulis dengan join eksplisit yang setara dengan fungsi izin (`can_manage_attendance`, `can_review_guardian_absence`, `can_write_habits`, `student_audience`), karena pg_cron berjalan tanpa JWT. Semua fungsi `security definer` dan dicabut dari `public`/`anon`/`authenticated`.
+- Pilihan yang diambil (bisa direvisi pemilik):
+  - Yang dilewati hanya tanggal berjenis `libur`. Tanggal `hari_besar` tetap dihitung hari sekolah.
+  - Tinjauan tertunda dikirim sebagai satu ringkasan per penerima per hari. Isinya hanya jumlah, dan tautannya ke item yang paling lama menunggu.
+  - Masa tunggu pendaftar dihitung sejak email terverifikasi.
+  - Tugas yang sudah dikumpulkan tidak diingatkan.
+  - Tanggal sekolah dihitung dalam WITA.
+- Kategori notifikasi baru `attendance` dan referensi `school_class`/`student`. Tautan pengingat dipetakan dari awalan `event_key` (`tautanNotifikasi`), sehingga tautan notifikasi lama tidak berubah.
+- Verifikasi pada Node 26: `npm run check` lulus (57 migration, lint, tipe, **228/228** tes termasuk 8 tes baru `tests/scheduled-reminders.test.mjs` dan 1 tes tautan), `build:isolated` lulus. Yang belum: job CI `db` (Supabase lokal dengan pg_cron asli), penerapan hosted, dan suite browser (UI hanya menambah label dan tautan).
+
 ## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
 
 - `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.

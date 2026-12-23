@@ -2,12 +2,13 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 5 Desember 2026 (Asia/Jakarta). Branch `ai/claude-roadmap-2-7`.
+Diperbarui: 23 Desember 2026 (Asia/Jakarta). Branch `ai/claude-pengingat-terjadwal`.
 
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |
 | --- | --- |
+| Pengingat terjadwal (23 Desember, Claude) | Node 26: `npm run check` lulus (57 migration, lint, tipe, **228/228** tes termasuk 8 tes `scheduled-reminders` dan 1 tes tautan), `build:isolated` lulus. Jalur `pg_cron` asli belum diuji: menunggu job CI `db` (Supabase lokal). Suite browser tidak diulang (UI hanya menambah label dan tautan). |
 | Pipeline CI/CD tahap 1–5 (5 Desember, Claude) | Node 26: `npm run check` lulus (55 migration, `check-ci` 5 workflow, lint, tipe, **210/210** tes termasuk 6 tes aturan workflow dan 1 tes header bypass smoke, build terisolasi). Kode aplikasi tidak berubah, jadi suite browser tidak diulang. GitHub Actions commit `7530c51` (Node 24): CI **hijau semua**, yaitu `static`, `unit`, `build`, `db` (Supabase lokal: 55 migration, `db lint`, `profiles.sql` lulus), dan e2e desktop + ponsel, dengan gerbang `verify` lulus. Security juga hijau (gitleaks, CodeQL, npm audit). `release`, `drift`, `smoke`, dan Preview belum pernah berjalan karena menunggu penyiapan pemilik ([CI_RUNBOOK](CI_RUNBOOK.md)). |
 | 2FA TOTP, gerbang sesi, dan audit Codex (5 Desember, Claude) | Node 26, API tiruan: `npm run check` lulus (55 migration, lint, tipe, **203/203** tes, build terisolasi), `npm run build` dengan konfigurasi sintetis lulus, suite browser penuh **506/506** lulus (16,6 menit, desktop + ponsel), termasuk tes baru perpanjangan token yang gagal bila perbaikan dibatalkan. CI Node 24 berjalan saat push. |
 | Skenario UAT rekap absensi (5 Desember) | Panduan dan checklist memakai fixture sintetis yang sama untuk rentang 31/32 hari, status kosong, serta ekspor CSV/XLSX. Tes unit rekap 2/2 pada Node 26. UAT staging masih terbuka. |
@@ -35,7 +36,7 @@ Mesin ini memakai Node 26. `engines` dan CI memakai Node 24 (`.nvmrc`). Tes brow
 
 Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
-- Lokal: **55 migration**, 57 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **81/81**, `npm test` **199/199** (1 Desember).
+- Lokal (23 Desember): **57 migration** (`20261206090000` sudah di produksi; `20261223100000_scheduled_reminders` belum), 57 tabel `public`. Angka 1 Desember: 55 migration (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **81/81**, `npm test` **199/199** (1 Desember).
 - **Produksi (`rsvoodhdxyrrprqogwop`)**, 1 Desember: **55 migration** sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
 - Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
 - Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).
@@ -77,6 +78,8 @@ Ditambahkan 29 November (migration `20261129120000_student_data_change_requests.
 Diperbaiki 1 Desember (migration ke-55 `20261201100000_admin_account_lookup.sql`, **sudah diterapkan** ke produksi 1 Desember): **penautan akun** di `/tautan-akun` sebelumnya selalu gagal di database nyata karena membaca profil akun lain yang ditolak RLS. Kini admin mencari akun lewat email (`find_school_account`), dan halaman Akun sekolah menawarkan tombol penautan setelah aktivasi. Deploy yang tercatat dari commit `6466d72` memuat perbaikan ini. Uji penautan dengan akun sekolah masih terbuka.
 
 Ditambahkan 29 November (tanpa migration): **halaman profil per peran** di `/akun` (identitas guru + penugasan, kartu murid + kelas, ananda terverifikasi + ringkasan kehadiran, ringkasan sekolah untuk admin/kepsek).
+
+Ditambahkan 23 Desember (migration `20261223100000_scheduled_reminders.sql`, **belum diterapkan** ke produksi): **pengingat terjadwal** dalam aplikasi lewat `pg_cron`, hanya hari sekolah (Senin-Sabtu, bukan tanggal `libur` di kalender sekolah). Jadwal dalam WITA: 07.00 tinjauan tertunda lebih dari 2 hari (guru: laporan wali; kepala sekolah: koreksi absensi guru; admin: pendaftar terverifikasi email), 09.00 absensi kelas yang belum dibuat untuk guru berjadwal, 16.00 tenggat tugas sampai hari sekolah berikutnya yang belum dikumpulkan (murid dan wali), 19.00 ajakan 7 Kebiasaan untuk wali. Rincian di [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
 Belum ada: integrasi Google Drive/Sheets dan WhatsApp Business API (perlu keputusan pemilik soal akun, kredensial, dan Edge Function penyimpan token).
 

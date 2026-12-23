@@ -31,6 +31,13 @@ Kode sudah siap dan nonaktif selama site key kosong. Urutan wajib diikuti. Bila 
 - [ ] Sebelum UAT modul baru, setujui dan terapkan migration yang masih tercatat belum hosted di `docs/archive/MIGRATION_REVIEW_2026-11-20.md` (notifikasi, laporan ketidakhadiran, 7 Kebiasaan, dokumen sekolah, absensi guru); catat versi yang diterapkan.
 - [ ] Setelah migration diterapkan, jalankan baris UAT bagian 9 di `docs/UAT_CHECKLIST.md` dengan akun uji sintetis tiap peran; jangan memakai data siswa nyata.
 
+## Pengingat terjadwal (pg_cron)
+
+- [ ] Setelah job CI `db` lulus, setujui penerapan `20261223100000_scheduled_reminders.sql` ke produksi (project sedang paused per 23 Desember 2026; aktifkan dulu).
+- [ ] Sesudah diterapkan, pastikan `select jobname, schedule from cron.job where jobname like 'si-stir-pengingat-%'` menampilkan 4 job, lalu pantau `cron.job_run_details` pada hari sekolah pertama.
+- [ ] Catat libur semester dan libur panjang sebagai rentang `libur` di kalender sekolah, agar pengingat tidak terkirim pada hari itu.
+- [ ] Untuk mematikan satu pengingat: `select cron.unschedule('si-stir-pengingat-<jenis>')` (tinjauan, absensi, tugas, kebiasaan).
+
 ## Vercel
 
 - [ ] Hubungkan repository dan branch produksi yang disetujui ke proyek Vercel.

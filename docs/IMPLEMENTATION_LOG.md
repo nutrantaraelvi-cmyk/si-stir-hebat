@@ -1,3 +1,10 @@
+## Timeout global klien Supabase dan dokumen ketahanan (Claude) - 23 Desember 2026
+
+- Celah: klien Supabase memakai `fetch` tanpa batas waktu, sehingga permintaan bisa menggantung selamanya di jaringan sekolah. `src/lib/supabase.ts` kini memakai `buatFetchDenganTimeout` (`src/lib/api/timeout.ts`): 15 dtk untuk REST/RPC/Auth, 120 dtk untuk Storage. Lewat batas menjadi `TimeoutError` dengan pesan Indonesia, termasuk di browser lama yang mengabaikan alasan abort.
+- `normalisasiError` memetakan `TimeoutError` ke `timeout` (dapat diulang). `isNetworkFailure` di antrean absensi offline mengenali `TimeoutError`, sehingga absensi yang kena timeout masuk antrean dan dicoba lagi, bukan ditandai ditolak.
+- Dokumen baru [KETAHANAN_SISTEM.md](KETAHANAN_SISTEM.md): pemetaan timeout, retry, backoff/jitter, circuit breaker, rate limit, bulkhead, load shedding, backpressure, graceful degradation, isolasi, redundansi; keputusan R1-R3 dan rencana bertahap.
+- Tes: `tests/api-timeout.test.mjs` (11 tes baru) dan tambahan di `tests/offline-queue.test.mjs`; lint berkas yang diubah dan typecheck lulus. Tidak ada perubahan migrasi, konfigurasi hosted, atau deploy.
+
 ## Verifikasi independen Materi dan Tugas Kelas (Antigravity) - 6 Desember 2026
 
 - Memeriksa branch `ai/codex-peran-materi` (commit `4a00228`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-materi`). Verdict: **DITERIMA DENGAN CATATAN**.

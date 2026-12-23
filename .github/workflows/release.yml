@@ -128,7 +128,10 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Kandidat deployment: $url" >> "$GITHUB_STEP_SUMMARY"
 
+      # Kandidat wajib membawa <meta name="app-version"> = SHA yang disetujui.
       - name: Smoke kandidat
+        env:
+          SMOKE_EXPECTED_SHA: ${{ steps.sha.outputs.sha }}
         run: node --env-file-if-exists=.vercel/.env.production.local scripts/smoke-production.mjs "${{ steps.deploy.outputs.url }}"
 
       - name: Catat deployment produksi saat ini (untuk rollback)
@@ -143,8 +146,17 @@ jobs:
         id: promote
         run: $VERCEL promote "${{ steps.deploy.outputs.url }}" --yes --token="$VERCEL_TOKEN"
 
+      # Promote butuh beberapa detik sampai semua edge melayani HTML baru. Ulangi sampai
+      # tiga kali agar rilis sehat tidak di-rollback hanya karena edge belum berpindah.
       - name: Smoke domain produksi
-        run: node --env-file-if-exists=.vercel/.env.production.local scripts/smoke-production.mjs "$PRODUCTION_URL"
+        env:
+          SMOKE_EXPECTED_SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          for attempt in 1 2 3; do
+            if node --env-file-if-exists=.vercel/.env.production.local scripts/smoke-production.mjs "$PRODUCTION_URL"; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then echo "Percobaan $attempt gagal; mengulang dalam 20 detik."; sleep 20; fi
+          done
+          exit 1
 
       - name: Rollback frontend
         if: failure() && steps.promote.outcome == 'success'

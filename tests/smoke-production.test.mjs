@@ -47,6 +47,36 @@ test('smoke requires a JavaScript bundle and a database-level denial for a row-f
   await assert.rejects(check(), { code: 1, stderr: /bundel produksi/ })
 })
 
+test('smoke compares the deployed app-version with SMOKE_EXPECTED_SHA only when it is set', async t => {
+  const deployed = 'a'.repeat(40)
+  let page = html.replace('<title>', `<meta name="app-version" content="${deployed}"><title>`)
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost')
+    if (url.pathname === '/assets/main.js') {
+      response.writeHead(200, { 'content-type': 'text/javascript' }).end('export {}')
+    } else {
+      response.writeHead(200, { 'content-type': 'text/html' }).end(page)
+    }
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const env = { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', SMOKE_EXPECTED_SHA: '' }
+  const check = expected => run(process.execPath, [smoke, origin], { env: { ...env, SMOKE_EXPECTED_SHA: expected } })
+
+  const unchecked = await check('')
+  assert.match(unchecked.stdout, /Smoke 4\/4 lulus/)
+  assert.match(unchecked.stdout, new RegExp(`Versi tayang: ${deployed}`))
+
+  assert.match((await check(deployed.toUpperCase())).stdout, /LULUS Versi tayang sesuai SHA rilis[\s\S]*Smoke 5\/5 lulus/)
+  await assert.rejects(check('b'.repeat(40)), { code: 1, stderr: /Versi tayang sesuai SHA rilis/ })
+  await assert.rejects(check('main'), { code: 2, stderr: /SMOKE_EXPECTED_SHA/ })
+
+  page = html
+  await assert.rejects(check(deployed), { code: 1, stderr: /Versi tayang sesuai SHA rilis/ })
+})
+
 test('smoke sends the Vercel automation bypass header only to the app, never to Supabase', async t => {
   const seen = { app: [], api: [] }
   const server = createServer((request, response) => {

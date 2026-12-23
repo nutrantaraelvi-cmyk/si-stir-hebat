@@ -263,6 +263,8 @@ jobs:
       # Deployment Preview dilindungi Vercel Authentication; smoke butuh secret bypass otomasi.
       - name: Smoke Preview
         if: steps.secrets.outputs.ready == 'true'
+        env:
+          SMOKE_EXPECTED_SHA: ${{ github.sha }}
         run: |
           if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
             echo "::notice::VERCEL_AUTOMATION_BYPASS_SECRET belum disetel; smoke Preview dilewati."

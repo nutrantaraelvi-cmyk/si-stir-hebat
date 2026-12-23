@@ -1,5 +1,10 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 23 Desember 2026 (observabilitas dan pemulihan)
+
+- **O4 — Administrator pegang kendali operasional:** administrator sekolah menerima alert (issue `smoke-produksi` dan drift) dan memegang akses backup/restore Supabase. Pemilik tetap memegang akses yang sama sebagai cadangan. Akses dashboard Supabase dan GitHub terpisah dari peran aplikasi `administrator`. Rincian: [OBSERVABILITAS_PEMULIHAN_BIAYA.md](OBSERVABILITAS_PEMULIHAN_BIAYA.md) bagian 9.1.
+- **Zona waktu sekolah WITA (UTC+8):** jam sekolah, SLO, dan jadwal workflow baru ditulis dalam WITA.
+
 ## Keputusan pemilik — 25 November 2026 (menggantikan bagian acuan yang bertentangan)
 
 - **D9 — Pendaftaran mandiri diizinkan (menggantikan PRD 6.2):** pengguna boleh mendaftar sendiri di `/daftar`. Akun baru berstatus `pending` tanpa akses layanan. Pengguna wajib memverifikasi email, lalu **administrator** memeriksa identitas dan menetapkan peran di halaman Akun sekolah (RPC `assign_school_role` menolak email yang belum terverifikasi). Metadata peran dari pendaftar tetap diabaikan. Pembuatan akun oleh admin tetap boleh dilakukan.

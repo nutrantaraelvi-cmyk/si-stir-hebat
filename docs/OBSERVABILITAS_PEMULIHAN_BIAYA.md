@@ -95,7 +95,7 @@ Persentil lebih jujur daripada rata-rata. Rata-rata 200 ms bisa menyembunyikan 5
 | Istilah | Definisi untuk proyek ini |
 | --- | --- |
 | SLI | Persentase pemeriksaan smoke yang lulus pada jam sekolah |
-| SLO (usulan) | 99,5% pada jam sekolah (06.30-15.00, Senin-Sabtu) |
+| SLO (usulan) | 99,5% pada jam sekolah (06.30-15.00 WITA, Senin-Sabtu) |
 | Error budget | Sisa 0,5% yang boleh gagal |
 
 Hitungan budget:
@@ -110,12 +110,12 @@ Pilihan (bagian 9 O2):
 | Opsi | Resolusi | Biaya | Catatan |
 | --- | --- | --- | --- |
 | A. Tetap per jam, turunkan SLO menjadi "deteksi < 1 jam" | 60 menit | Nol | Jujur, tetapi bukan SLO ketersediaan |
-| B. Smoke tiap 10 menit, hanya pada jam sekolah | 10 menit | Nol (repo publik) | Dua baris cron UTC, karena 06.00 WIB jatuh pada hari sebelumnya di UTC: `*/10 23 * * 0-5` dan `*/10 0-8 * * 1-6` (06.00-15.59 WIB, Senin-Sabtu). Issue tetap satu per insiden |
+| B. Smoke tiap 10 menit, hanya pada jam sekolah | 10 menit | Nol (repo publik) | Dua baris cron UTC, karena pagi WITA (UTC+8) jatuh pada hari sebelumnya di UTC: `*/10 22-23 * * 0-5` dan `*/10 0-7 * * 1-6` (06.00-15.59 WITA, Senin-Sabtu). Issue tetap satu per insiden |
 | C. Layanan uptime eksternal gratis | 1-5 menit | Nol sampai kecil | Pihak ketiga; hanya boleh memeriksa URL publik, tanpa kunci |
 
 **Rekomendasi:** B. Tidak menambah layanan baru, dan smoke sudah tidak membawa data.
 
-Catatan zona waktu: SYSTEM_DESIGN menulis jam sekolah dalam WITA, sedangkan workflow memakai WIB. Pastikan zona sekolah sebelum menulis cron; untuk WITA, geser jam UTC satu jam lebih awal.
+Zona waktu sekolah: **WITA** (keputusan pemilik, 23 Desember 2026). Komentar jadwal di workflow masih ditulis dalam WIB; jam UTC-nya tetap benar, hanya labelnya. Semua jadwal baru dan target SLO memakai WITA.
 
 Error budget dipakai untuk keputusan, bukan hanya laporan: bila budget minggu ini habis, rilis fitur berikutnya ditahan sampai penyebabnya dipahami.
 
@@ -269,16 +269,28 @@ Kesimpulannya, biaya ditentukan oleh **paket tetap**, bukan oleh volume. Mengura
 | O1 | Boleh mencatat galat klien ke tabel sendiri dengan batasan di bagian 2.2? | Ya, tabel sendiri, tanpa pihak ketiga, retensi 30 hari |
 | O2 | Resolusi smoke: per jam, tiap 10 menit di jam sekolah, atau layanan eksternal? | Tiap 10 menit di jam sekolah (opsi B) |
 | O3 | Tetapkan RPO 24 jam dan RTO 4 jam? | Ya, dengan Pro dan backup harian; tanpa PITR |
-| O4 | Siapa penerima alert dan siapa yang memegang akses restore? | Pemilik + satu cadangan; catat di RUNBOOK_OPERASIONAL |
+| O4 | Siapa penerima alert dan siapa yang memegang akses restore? | **Diputuskan 23 Desember 2026: administrator.** Lihat 9.1 |
+
+### 9.1 Akibat keputusan O4 (administrator pegang kendali)
+
+Administrator sekolah menerima alert dan memegang akses restore. Akibatnya:
+
+| Hal | Yang perlu disiapkan |
+| --- | --- |
+| Alert | Akun GitHub administrator diberi akses ke repo dan menyalakan notifikasi email untuk label `smoke-produksi` dan drift |
+| Restore dan backup | Administrator menjadi anggota organisasi Supabase dengan peran yang bisa melihat Backups dan memulai restore. Peran aplikasi `administrator` **tidak** memberi akses ini; keduanya akun terpisah |
+| Dump mingguan (6.3) | Dijalankan administrator, termasuk menyimpan hasil terenkripsi |
+| Cadangan | Pemilik tetap memegang akses yang sama sebagai cadangan bila administrator berhalangan, agar tidak ada satu orang sebagai titik gagal tunggal |
+| Latihan restore (6.5) | Dipimpin administrator, didampingi agen untuk pencatatan |
 
 ## 10. Rencana bertahap
 
 | Tahap | Isi | Pemilik | Syarat |
 | --- | --- | --- | --- |
-| 1 | Dump mingguan manual selama masih Free (6.3) | Pemilik | Segera |
+| 1 | Dump mingguan manual selama masih Free (6.3) | Administrator | Segera |
 | 2 | Naik ke Pro; verifikasi backup harian muncul | Pemilik | Sebelum data sekolah asli |
-| 3 | Latihan restore pertama ke staging; isi tabel 6.4 | Pemilik + agen | Setelah tahap 2 |
-| 4 | Notifikasi email untuk issue alert | Pemilik | Kapan saja |
+| 3 | Latihan restore pertama ke staging; isi tabel 6.4 | Administrator + agen | Setelah tahap 2 |
+| 4 | Notifikasi email untuk issue alert | Administrator | Kapan saja |
 | 5 | Smoke tiap 10 menit di jam sekolah | Agen | O2 disetujui |
 | 6 | Pelaporan galat klien (migrasi + `ErrorBoundary` + penangan global) | Agen | O1 disetujui |
 | 7 | Skrip k6 dan uji jam masuk di staging | Agen | Project staging tersedia |

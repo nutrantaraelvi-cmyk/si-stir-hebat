@@ -11,8 +11,10 @@ const applicantId = '20000000-0000-4000-8000-0000000000a1'
 
 type Account = { profile_id: string; full_name: string; email: string; created_at: string; requested_role: string | null; verified_role: string | null; verified_at: string | null }
 
-async function setup(page: Page, role = 'administrator') {
-  const accounts: Account[] = [{ profile_id: applicantId, full_name: 'Data Contoh Wali', email: 'wali-baru@example.test', created_at: '2026-11-26T01:00:00Z', requested_role: 'parent', verified_role: null, verified_at: null }]
+const fillerAccount = (index: number): Account => ({ profile_id: `30000000-0000-4000-8000-${String(index).padStart(12, '0')}`, full_name: `Data Contoh Pendaftar ${index}`, email: `pendaftar-${index}@example.test`, created_at: '2026-11-25T01:00:00Z', requested_role: 'parent', verified_role: null, verified_at: null })
+
+async function setup(page: Page, role = 'administrator', extraAccounts = 0) {
+  const accounts: Account[] = [{ profile_id: applicantId, full_name: 'Data Contoh Wali', email: 'wali-baru@example.test', created_at: '2026-11-26T01:00:00Z', requested_role: 'parent', verified_role: null, verified_at: null }, ...Array.from({ length: extraAccounts }, (_, index) => fillerAccount(index + 1))]
   const calls: { path: string; body: unknown }[] = []
   await page.addInitScript(({ storedSession }) => {
     localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(storedSession))
@@ -103,4 +105,20 @@ test('non-administrators do not see the registrant bell', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Akun', exact: true }).first()).toBeAttached()
   await expect(page.getByRole('button', { name: /Notifikasi pendaftar/ })).toHaveCount(0)
   expect(calls.some(call => call.path === 'list_pending_school_accounts')).toBe(false)
+})
+
+test('a full page of 200 pending accounts is flagged as truncated', async ({ page }) => {
+  await setup(page, 'administrator', 199)
+  await page.goto('/akun-sekolah')
+  await expect(page.getByRole('status').filter({ hasText: 'Menampilkan 200 akun terlama' })).toBeVisible()
+  await page.getByLabel('Cari nama atau email').fill('tidak-ada-di-halaman-ini')
+  await expect(page.getByText(/Tidak ada akun yang cocok di 200 akun terlama/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Notifikasi pendaftar: 200 akun atau lebih menunggu verifikasi' })).toBeVisible()
+})
+
+test('a short pending list shows no truncation notice', async ({ page }) => {
+  await setup(page)
+  await page.goto('/akun-sekolah')
+  await expect(page.getByRole('cell', { name: 'wali-baru@example.test' })).toBeVisible()
+  await expect(page.getByText(/akun terlama/)).toHaveCount(0)
 })

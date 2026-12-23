@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { supabase } from '../../lib/supabase'
-import { aktifkanAkun, batalkanVerifikasi, daftarAkunMenunggu, roleLabels, verifikasiIdentitas, type AssignableRole, type LinkPrefill, type PendingAccount } from './accounts-api'
+import { aktifkanAkun, batalkanVerifikasi, daftarAkunMenunggu, PENDING_ACCOUNTS_LIMIT, roleLabels, verifikasiIdentitas, type AssignableRole, type LinkPrefill, type PendingAccount } from './accounts-api'
 import '../../styles/features/school/SchoolAccounts.css'
 
 const roleOptions = Object.entries(roleLabels) as [AssignableRole, string][]
@@ -59,6 +59,7 @@ function AccountReview({ account, busy, onVerify, onReset, onActivate, onClose }
 export function SchoolAccounts() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [accounts, setAccounts] = useState<PendingAccount[]>([])
+  const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -87,8 +88,8 @@ export function SchoolAccounts() {
     setLoading(true)
     setError('')
     daftarAkunMenunggu(client)
-      .then(rows => { if (active) setAccounts(rows) })
-      .catch(() => { if (active) { setError('Daftar akun menunggu gagal dimuat. Pastikan migration terbaru sudah diterapkan dan akun Anda administrator.'); setAccounts([]) } })
+      .then(page => { if (active) { setAccounts(page.accounts); setHasMore(page.hasMore) } })
+      .catch(() => { if (active) { setError('Daftar akun menunggu gagal dimuat. Pastikan migration terbaru sudah diterapkan dan akun Anda administrator.'); setAccounts([]); setHasMore(false) } })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [attempt])
@@ -120,7 +121,8 @@ export function SchoolAccounts() {
     {message && <p className="status" role="status">{message}</p>}
     {activated && <p className="actions account-link-next">Langkah berikutnya: tautkan akun ini ke data sekolah agar layanannya terbuka. <Link className="button" to="/tautan-akun" state={activated}>{linkTargets[activated.kind]}</Link></p>}
     {error && <ErrorNotice onRetry={() => setAttempt(value => value + 1)}>{error}</ErrorNotice>}
-    {loading && !accounts.length ? <LoadingState/> : !accounts.length ? (!error && <EmptyState>Belum ada akun terverifikasi yang menunggu penetapan peran. Jika akun belum muncul, minta pemiliknya membuka email verifikasi, lalu muat ulang daftar.</EmptyState>) : !visibleAccounts.length ? <EmptyState>Tidak ada akun yang cocok. Periksa kata pencarian atau hapus pencarian.</EmptyState> : <>
+    {hasMore && <p className="help" role="status">Menampilkan {PENDING_ACCOUNTS_LIMIT} akun terlama. Masih ada pendaftar lain yang belum tampil dan belum ikut dicari. Selesaikan verifikasi akun di daftar ini, lalu muat ulang daftar.</p>}
+    {loading && !accounts.length ? <LoadingState/> : !accounts.length ? (!error && <EmptyState>Belum ada akun terverifikasi yang menunggu penetapan peran. Jika akun belum muncul, minta pemiliknya membuka email verifikasi, lalu muat ulang daftar.</EmptyState>) : !visibleAccounts.length ? <EmptyState>{hasMore ? `Tidak ada akun yang cocok di ${PENDING_ACCOUNTS_LIMIT} akun terlama. Akun yang dicari mungkin belum tampil; selesaikan akun di daftar ini lalu muat ulang.` : 'Tidak ada akun yang cocok. Periksa kata pencarian atau hapus pencarian.'}</EmptyState> : <>
       <p className="help">Peran Administrator tidak dapat diberikan dari halaman ini.</p>
       <div className="table-scroll" role="region" aria-label="Daftar akun menunggu" tabIndex={0}>
         <table><caption>Akun menunggu verifikasi sekolah</caption><thead><tr><th scope="col">Nama</th><th scope="col">Email terverifikasi</th><th scope="col">Terdaftar</th><th scope="col">Mendaftar sebagai</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead>

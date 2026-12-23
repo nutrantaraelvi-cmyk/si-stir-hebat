@@ -16,3 +16,7 @@ dist-check
 /test-results-*.log
 /check-*.log
 /.arsip-lokal/
+
+# Hasil buat-akun berisi kata sandi awal
+*-hasil.csv
+akun.csv

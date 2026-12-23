@@ -128,8 +128,8 @@ Trace (Jaeger, OpenTelemetry) berguna ketika satu permintaan melewati banyak lay
 | Workflow | Jadwal | Memeriksa | Alert |
 | --- | --- | --- | --- |
 | `smoke.yml` | Tiap jam, menit ke-17 | HTML beranda, fallback `/login`, modul JS utama, penolakan anonim Data API (SQLSTATE `42501`) | Gagal 2 kali berturut-turut → issue `smoke-produksi`; pulih → issue ditutup |
-| `drift.yml` | Harian 06.00 WIB | Skema produksi vs migrasi di repo | Ada drift → issue; hilang → ditutup. Isi diff tidak ditulis, hanya jumlah baris |
-| `security.yml` | Mingguan, Senin 04.00 WIB | `npm audit` dependensi produksi | Gagal → status workflow |
+| `drift.yml` | Harian 07.00 WITA | Skema produksi vs migrasi di repo | Ada drift → issue; hilang → ditutup. Isi diff tidak ditulis, hanya jumlah baris |
+| `security.yml` | Mingguan, Senin 05.00 WITA | `npm audit` dependensi produksi | Gagal → status workflow |
 
 **Aturan alert di repo publik:** issue dan log Actions bisa dibaca siapa saja. Alert hanya boleh memuat status, waktu, dan tautan run. Jangan pernah menulis isi respons, baris data, pesan galat Postgres mentah, atau nama pengguna.
 

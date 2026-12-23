@@ -2,7 +2,7 @@
 
 Dibuat 23 Desember 2026. Dokumen ini menerapkan kerangka "System Design Fundamentals" (kebutuhan, estimasi kasar, RPS, penyimpanan, latensi, ketersediaan, skalabilitas, stateful/stateless, biaya) pada SI STIR HEBAT. Tujuannya menjawab satu pertanyaan sebelum memilih teknologi tambahan: **beban apa yang benar-benar harus ditangani sistem ini?**
 
-Angka status terkini tetap di [PROJECT_STATUS.md](PROJECT_STATUS.md). Rincian cache, DNS, dan dashboard Supabase ada di [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md). Dokumen ini tidak mengubah keputusan pemilik di [DECISIONS.md](DECISIONS.md).
+Angka status terkini tetap di [PROJECT_STATUS.md](PROJECT_STATUS.md). Rincian cache, DNS, dan dashboard Supabase ada di [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md). Pemeriksaan pola arsitektur (modular monolith, saga, outbox, CQRS, dan lainnya) ada di [ARSITEKTUR_POLA_DESAIN.md](ARSITEKTUR_POLA_DESAIN.md). Dokumen ini tidak mengubah keputusan pemilik di [DECISIONS.md](DECISIONS.md).
 
 > **Asumsi ukuran sekolah.** Dokumen referensi tidak menyebut jumlah murid. Estimasi di bawah memakai SD satu sekolah dengan **250 murid, 12 rombel, 20 guru/staf, 250 akun wali, 1 kepala sekolah, 2 administrator** (sekitar 525 akun). Bila angka nyata berbeda, kalikan hasilnya secara linear. Kesimpulan tidak berubah sampai sekitar 10 kali ukuran ini.
 

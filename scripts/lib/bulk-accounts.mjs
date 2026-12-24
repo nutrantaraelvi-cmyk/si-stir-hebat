@@ -88,3 +88,24 @@ export function parseAccountsCsv(text) {
 
   return { rows: result.rows, errors: result.errors }
 }
+
+// Peran di CSV harus sama dengan peran akun, supaya salah ketik email tidak
+// mengganti kata sandi orang lain. Administrator ikut tertolak karena perannya
+// tidak bisa ditulis di CSV.
+function resetProblem(row, role) {
+  return role === row.role ? '' : `peran akun ini ${ROLE_LABELS[role] ?? role}, bukan ${ROLE_LABELS[row.role]}`
+}
+
+export async function resetPassword(client, user, row) {
+  const withoutPassword = (status) => ({ ...row, password: '', status })
+  if (!user) return withoutPassword('dilewati: email belum terdaftar')
+
+  const { data, error } = await client.from('profiles').select('role').eq('id', user.id).single()
+  if (error) return withoutPassword(`gagal: ${error.message}`)
+  const problem = resetProblem(row, data.role)
+  if (problem) return withoutPassword(`dilewati: ${problem}`)
+
+  const password = generatePassword()
+  const update = await client.auth.admin.updateUserById(user.id, { password })
+  return update.error ? withoutPassword(`gagal: ${update.error.message}`) : { ...row, password, status: 'kata sandi diganti' }
+}

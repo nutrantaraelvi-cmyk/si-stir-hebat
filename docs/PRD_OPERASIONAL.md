@@ -32,7 +32,7 @@ Kriteria berikut berlaku untuk implementasi lokal. Kolom verifikasi menunjukkan 
 
 ## Batas rilis dan keputusan produk
 
-- **Implementasi lokal.** Cakupan dan format laporan berbeda tiap modul. Rekap absensi kelas mengekspor CSV. Rekap asesmen juga menyediakan XLSX dan PDF. Daftar berpaginasi menyebutkan cakupan ekspor. Sistem mengikuti hari sekolah Asia/Jakarta sesuai keputusan aplikasi.
+- **Implementasi lokal.** Cakupan dan format laporan berbeda tiap modul. Rekap absensi kelas mengekspor CSV. Rekap asesmen juga menyediakan XLSX dan PDF. Daftar berpaginasi menyebutkan cakupan ekspor. Sistem mengikuti hari sekolah WITA sesuai keputusan pemilik 24 Desember 2026.
 - **Usulan untuk fase berikutnya.** Antrean sinkronisasi luring, integrasi Drive/Sheets, notifikasi WhatsApp, lampiran tugas dan impor massal master memerlukan desain terpisah. Saat koneksi putus pengguna perlu mengetahui apakah penyimpanan terkonfirmasi dan cara mengulangnya.
 - **Keputusan sekolah yang terbuka.** Kurikulum dan bobot rapor akhir, instrumen supervisi resmi, dokumen wajib per periode, target pemakaian serta operator pemulihan perlu ditetapkan sekolah. Skema nilai sementara menyimpan nilai mentah, maksimum dan status publikasi. Retensi sementara mengikuti revisi 21 November, termasuk satu tahun ajaran untuk bukti supervisi.
 - **Pengalaman pengguna.** Uji alur utama di ponsel 360–428 px, tablet sekitar 768 px dan desktop 1280 px. Periksa label, fokus keyboard, kesalahan per bidang, status menyimpan dan konfirmasi tindakan. Target awal PRD sekitar tiga detik untuk halaman inti perlu diukur pada perangkat dan koneksi sekolah. Suite browser menggunakan viewport dan mesin yang tercantum pada konfigurasi Playwright.

@@ -1,16 +1,17 @@
 # Panduan UAT per Peran
 
 Status: rancangan pengujian — belum dijalankan pada akun sekolah nyata
-Tanggal: 14 November 2026
-Penulis: Qoder
+Tanggal: 14 November 2026, diperbarui 24 Desember 2026 (target uji mengikuti D20; skenario 2FA dan absensi offline)
+Penulis: Qoder, Codex, Claude
 
-Gunakan panduan ini bersama [checklist UAT](UAT_CHECKLIST.md). Bagian 9 mencakup komunikasi, kebiasaan siswa, notifikasi, laporan ketidakhadiran wali, dokumen sekolah di `/dokumen`, dan absensi guru. Pengujian unit/database dan browser dengan API tiruan memberi bukti lokal. Catat hasil UAT akun sekolah pada revisi kandidat secara terpisah.
+Gunakan panduan ini bersama [checklist UAT](UAT_CHECKLIST.md). Bagian 9 mencakup komunikasi, kebiasaan siswa, notifikasi, laporan ketidakhadiran wali, dokumen sekolah di `/dokumen`, dan absensi guru. Pengujian unit/database dan browser dengan API tiruan memberi bukti lokal. Catat hasil UAT akun sekolah pada salinan checklist kandidat. Sertakan alias peran dan perangkat yang diuji agar bukti dapat ditelusuri saat versi kandidat berganti. Isi checklist hanya dengan hasil dari target yang tercatat di tabel kandidat. Skenario yang harus lulus sebelum guru mulai terdaftar di [Skenario kritis](UAT_CHECKLIST.md#skenario-kritis-sebelum-5-januari).
 
 ## 1. Prasyarat
 
-- Lingkungan: proyek Supabase staging bila tersedia. Jika memakai proyek hosted produksi, gunakan **hanya data sintetis** dan dapatkan persetujuan pemilik; jangan memakai identitas siswa/guru nyata.
-- Build: deployment Vercel atau `npm run build` + `npm run preview` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` terisi. Jika halaman login menampilkan panel "Mode demo aktif", konfigurasi Supabase tidak valid — hentikan UAT dan perbaiki konfigurasi.
-- Siapkan akun sintetis A/K/G/S/W untuk skenario peran. Untuk administrator pertama, ikuti [panduan aktivasi](AKTIVASI_DAN_RILIS.md). Siapkan P untuk pemeriksaan akun menunggu dan pendaftar terpisah P-AKT dengan email uji terkonfirmasi untuk skenario AD-14.
+- Lingkungan: sampai baris data nyata pertama masuk, UAT dijalankan di project produksi yang masih kosong (D20). Pakai **hanya data sintetis** berlabel "Data Contoh", bukan identitas siswa, guru, atau wali nyata. Data uji dibersihkan lewat uji restore pada [GO_LIVE langkah 11](GO_LIVE_2027-01.md). Setelah ada data nyata, UAT kembali ke project staging.
+- Build: alamat Cloudflare dari GO_LIVE langkah 5, atau `npm run build` + `npm run preview` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` terisi. Jika halaman login menampilkan panel "Mode demo aktif", konfigurasi Supabase tidak valid — hentikan UAT dan perbaiki konfigurasi.
+- Siapkan akun sintetis K, G, S, dan W lewat [CSV](BUAT_AKUN_MASSAL.md). Untuk administrator, ikuti [panduan aktivasi](AKTIVASI_DAN_RILIS.md).
+- Akun P (menunggu) dan P-AKT (calon yang diaktifkan) harus mendaftar sendiri. Selama fase guru pendaftaran ditutup (D19), jadi bagian 4, AD-14, dan pemulihan kata sandi lewat email (UM-05) dijalankan pada fase 2, setelah pendaftaran dibuka dan email siap.
 
 | Kode | Peran | Keperluan data |
 |------|-------|----------------|
@@ -22,7 +23,7 @@ Gunakan panduan ini bersama [checklist UAT](UAT_CHECKLIST.md). Bagian 9 mencakup
 | P | pending | akun baru tanpa penetapan peran |
 
 - Data sintetis minimum: satu tahun ajaran aktif, satu semester aktif, satu mata pelajaran, satu kelas (kapasitas cukup), dua siswa (S dan siswa kedua), keanggotaan kelas, satu penugasan guru, satu pengumuman terbit, satu jadwal, satu modul ajar, satu materi, satu tugas, satu asesmen.
-- Tambahkan kelas dan penugasan guru kedua untuk memeriksa batas antar kelas. Siapkan relasi wali yang bisa dicabut setelah uji akses dan alamat email uji untuk konfirmasi akun serta pemulihan kata sandi. Periksa pengalihan `/login` dan `/kata-sandi` pada kandidat staging.
+- Tambahkan kelas dan penugasan guru kedua untuk memeriksa batas antar kelas. Siapkan relasi wali yang bisa dicabut setelah uji akses dan alamat email uji untuk konfirmasi akun serta pemulihan kata sandi. Periksa pengalihan `/login` dan `/kata-sandi` pada kandidat.
 - Browser: desktop 1280×900 dan ponsel 390×844. Uji keyboard (Tab/Shift+Tab/Enter/Escape) pada tiap formulir utama.
 - Jangan mencatat kata sandi, token, atau isi `.env.local` di laporan; gunakan label akun A/K/G/S/W/P.
 
@@ -48,6 +49,16 @@ Isi kolom **Hasil** dengan `Lulus`, `Gagal`, atau `Terblokir`, diikuti tanggal d
 | UM-12 | W buka `/laporan-ketidakhadiran`, kirim laporan sakit/izin; G tinjau dan konfirmasi. | Laporan tersimpan dan tampil ke wali; guru kelas dapat mengonfirmasi dengan catatan; tanggal mendatang ditolak. | |
 
 UAT dengan akun sekolah masih terbuka. Cocokkan versi migrasi dan revisi frontend pada lingkungan pengujian dengan [status proyek](PROJECT_STATUS.md) sebelum mengisi hasil di checklist.
+
+### UM-13 Verifikasi dua langkah (TOTP)
+
+Gunakan akun guru sintetis khusus tanpa faktor aktif. Sebelum mulai, pastikan **MFA TOTP** sudah aktif di Supabase Auth pada target yang tercatat. Siapkan aplikasi autentikator uji. Jika prasyarat belum tersedia, catat B (terblokir) di checklist.
+
+1. Masuk dengan akun uji. Buka **Keamanan dan akses** di `/akun`, pilih **Aktifkan verifikasi dua langkah**, pindai QR dengan autentikator uji, lalu isi **Kode 6 angka** dan pilih **Konfirmasi dan aktifkan**. Kartu menampilkan **Aktif sejak**.
+2. Keluar dan masuk kembali dengan kata sandi. Layar **Verifikasi dua langkah** muncul sebelum dasbor, tanpa data sekolah apa pun. Isi kode terbaru dan pilih **Verifikasi**. Dasbor terbuka normal sesudahnya. Bila muncul galat izin padahal kodenya benar, hentikan rilis dan laporkan ke agen.
+3. Kembali ke `/akun`, pilih **Matikan verifikasi dua langkah** lalu **Ya, matikan**. Pastikan tombol aktivasi kembali. Keluar lalu masuk kembali dan pastikan dasbor terbuka tanpa tantangan. Setelah pemeriksaan, keluar dari akun uji dan hapus entri dari autentikator. Jika faktor gagal dimatikan, simpan entri itu, minta operator darurat menghapus faktornya di Supabase, dan catat penghalangnya.
+
+Catat ID kandidat, alias akun, perangkat, dan hasil tiap tahap. Jangan simpan QR, rahasia TOTP, kode sekali pakai, atau kredensial dalam bukti. Hasil ini mencakup alur Auth dan gerbang aplikasi. Catat verifikasi akses data per peran pada skenario keamanan yang terkait.
 
 ## 4. Akun pending (P)
 
@@ -109,6 +120,16 @@ UAT dengan akun sekolah masih terbuka. Cocokkan versi migrasi dan revisi fronten
 | GR-14 | Buka `/sekolah/teachers` dan `/sekolah/students`. | G hanya melihat profil guru sendiri dan siswa pada kelas penugasannya; siswa di luar penugasan tidak tampil. | |
 | GR-15 | Buka `/tautan-akun` dan coba ubah pengumuman. | Keduanya ditolak; navigasi pengelolaan tidak tampil. | |
 
+### GR-16 Sinkronisasi absensi offline
+
+Gunakan target yang tercatat di checklist, akun guru sintetis dengan penugasan aktif, dan satu sesi yang dapat dibuka dari dua perangkat. Gunakan dua catatan siswa sintetis agar uji sinkronisasi dan uji konflik terpisah.
+
+1. Pada perangkat A, buka sesi di `/absensi` saat online. Putuskan koneksi, ubah satu status, lalu simpan. Pastikan bagian **Absensi di perangkat ini** menunjukkan **Belum tersinkron**. Sambungkan kembali A dan tunggu entri uji hilang dari antrean. Muat ulang sesi dan periksa bahwa status yang dipilih tersimpan.
+2. Buka sesi yang sama pada A dan B saat keduanya online. Putuskan koneksi A, ubah status pada catatan kedua, lalu simpan ke antrean. Saat A masih offline, simpan status berbeda pada catatan yang sama dari B. Pilih status A dan B yang berbeda satu sama lain dan berbeda dari status awal. Isi alasan jika aplikasi meminta koreksi.
+3. Sambungkan kembali A. Pastikan antrean menampilkan **Konflik: data sudah diubah di perangkat lain**. Pilih **Muat ulang absensi** pada panel sesi dan pastikan status terakhir dari B tetap tampil. Pilih **Buang antrean** dan konfirmasi setelah bukti dicatat. Periksa bahwa entri hilang dari perangkat A.
+
+Catat ID kandidat, alias akun, perangkat, dan hasil tiap tahap. Gunakan status dan penanda sintetis dalam bukti.
+
 ## 8. Siswa (S)
 
 | ID | Langkah | Hasil diharapkan | Hasil |
@@ -140,7 +161,7 @@ UAT dengan akun sekolah masih terbuka. Cocokkan versi migrasi dan revisi fronten
 | SEC-01 | Untuk tiap peran, buka rute yang diizinkan lalu buka langsung rute yang dibatasi dalam sesi akun yang sama. Gunakan pasangan di bawah. | Rute pertama menampilkan halaman yang sesuai. Rute kedua menunjukkan pembatasan peran tanpa menampilkan data modul. Jika sesi habis dan aplikasi kembali ke login, masuk kembali lalu ulangi skenario. | |
 | SEC-02 | Sebagai G, coba akses data siswa di kelas yang tidak ditugaskan (cari lewat UI atau panggilan Data API dengan sesi G). | Tidak ada baris yang dikembalikan; penolakan berasal dari database. | |
 | SEC-03 | Sebagai G, unggah bukti supervisi; sebagai G lain, coba unduh URL bukti tersebut. | Unduhan ditolak; bucket tetap privat. | |
-| SEC-04 | Jalankan `npm run check:supabase` dari repo dengan `.env.local` yang benar. | Auth aktif; seluruh tabel pada daftar ditolak untuk anonim; skrip tidak membaca baris data. | |
+| SEC-04 | Jalankan `npm run check:supabase` dari repo dengan `.env.local` yang menunjuk target pada tabel **Kandidat pengujian** di checklist. | Endpoint pengaturan Auth merespons. Pemeriksaan anonim ditolak pada tabel yang diperiksa dan RPC `dashboard_overview`. Pemeriksaan tabel tidak membaca baris data. | |
 | SEC-05 | Periksa permintaan jaringan saat login/ubah profil. | Tidak ada secret/service role key di bundle atau permintaan; peran tidak dikirim sebagai metadata yang dapat diubah pengguna. | |
 
 ### Pasangan rute SEC-01
@@ -159,4 +180,4 @@ Catat alias peran, rute, perangkat, dan hasil yang terlihat. Jika UI tidak mengi
 
 1. Isi seluruh kolom Hasil; kumpulkan kegagalan ke bagian "Permintaan Lintas AI" di `docs/AI_COORDINATION.md` dengan modul dan langkah yang gagal.
 2. Jangan memperbaiki kode/migration saat sesi UAT; perbaikan dilakukan pemilik modul.
-3. Perbarui `README.md` hanya setelah hasil UAT diverifikasi; status "sudah diuji akun sekolah" tidak boleh diklaim sebelum seluruh skenario kritis Lulus.
+3. Perbarui `README.md` hanya setelah hasil UAT diverifikasi; status "sudah diuji akun sekolah" tidak boleh diklaim sebelum seluruh [skenario kritis](UAT_CHECKLIST.md#skenario-kritis-sebelum-5-januari) Lulus.

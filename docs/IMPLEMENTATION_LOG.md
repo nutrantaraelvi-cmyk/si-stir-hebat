@@ -1,3 +1,13 @@
+## Keputusan launch D16-D35 dan setel ulang kata sandi (Claude) - 24 Desember 2026
+
+- Pemilik mendelegasikan 36 pertanyaan launch. Jawabannya tercatat sebagai D16-D35 di [DECISIONS.md](DECISIONS.md). [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) ditulis ulang menjadi dua fase: guru 5 Januari, wali menyusul. Yang baru di dalamnya: gerbang rilis Cloudflare, pendaftaran ditutup selama fase guru, uji restore yang sekaligus membersihkan data UAT, dan persetujuan orang tua sebelum data murid dimasukkan.
+- Dokumen baru: [BACKLOG_SETELAH_LAUNCH.md](BACKLOG_SETELAH_LAUNCH.md) dan [TEMPLAT_PERSETUJUAN_ORANG_TUA.md](TEMPLAT_PERSETUJUAN_ORANG_TUA.md). CHECKLIST_PEMILIK, PROJECT_STATUS, dan AI_COORDINATION disesuaikan.
+- `npm run akun:buat -- akun.csv --sandi-baru` menyetel ulang kata sandi akun yang sudah ada. Selama SMTP belum siap, pemulihan lewat email tidak berfungsi. Peran di CSV harus sama dengan peran akun, sehingga administrator dan email yang salah ketik dilewati. Tes: `tests/bulk-accounts.test.mjs`.
+- Templat CSV yang dirujuk panduan tidak pernah masuk repo karena nama `akun.csv` diabaikan git. Gantinya `docs/templates/contoh-akun.csv`.
+- UAT disiapkan untuk 31 Desember. [PANDUAN_UAT.md](PANDUAN_UAT.md) dan [UAT_CHECKLIST.md](UAT_CHECKLIST.md) memuat skenario 2FA dan absensi offline yang ditulis Codex (worktree `si-stir-uat-hasil`, belum pernah digabung). Target ujinya mengikuti D20, dan daftar skenario kritis sebelum 5 Januari sekarang tertulis.
+- [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md) menandai bagian yang hanya berlaku untuk project lama dan memakai Cloudflare. Sebutan Asia/Jakarta yang tertinggal di tujuh dokumen diganti WITA.
+- Tidak ada perubahan hosted, pengaturan Auth, atau deploy.
+
 ## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
 
 - Enam skill ditambahkan ke `.agents/skills/` dari commit yang dipatok, isinya dicocokkan dengan hash git sumber: `anti-slop-design`, `caveman`, `codebase-design`, `design-taste-frontend`, `micro-interactions`, `web-design-guidelines`. Semuanya hanya teks, tanpa hook atau skrip. Sumber, lisensi, dan aturan prioritas ada di `CLAUDE.md` bagian 6.

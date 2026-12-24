@@ -1,5 +1,59 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan launch — 24 Desember 2026 (didelegasikan pemilik)
+
+Pemilik menyerahkan 36 pertanyaan launch kepada agen. Kutipan pemilik: *"berikan jawaban dengan rekomendasi dan solusi terbaik, analisis lah masalah nya dengan detail dan sesuaikan dengan kebutuhan project, kemudian kerjakan semuanya untuk saya"*. Butir di bawah berlaku sekarang dan dapat direvisi pemilik kapan saja. Angka dalam kurung adalah nomor pertanyaannya. **Menunggu pemilik** berarti butir itu butuh fakta yang hanya diketahui sekolah. Nama orang, nomor telepon, dan alamat tidak ditulis di sini karena repo ini publik. Langkah pelaksanaannya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md).
+
+### Rilis dan infrastruktur
+
+- **D16 (1) — Aplikasi memakai domain sekolah sendiri.** Pakai domain sekolah yang sudah ada; bila belum ada, beli satu. `*.workers.dev` hanya untuk fase guru dan tidak dibagikan ke wali: alamat itu tidak bisa menjadi pengirim email, dan mengganti alamat setelah sosialisasi membingungkan wali. Zone domain harus aktif di Cloudflare agar bisa dipasang ke Worker. *Menunggu pemilik: nama domain.*
+- **D17 (2) — Supabase memakai paket Pro sebelum data sekolah masuk.** Paket Free dijeda otomatis saat sepi (sudah terjadi sekitar 23 Desember) dan tidak punya backup otomatis. Backup manual lewat `supabase db dump` butuh Docker, yang tidak ada di mesin pemilik. Pro menyimpan backup harian selama 7 hari.
+- **D18 (3) — SMTP memakai penyedia luar dengan domain D16**, pengirim `noreply@DOMAIN`. Usulan pertama Brevo karena kuota gratis hariannya lebih besar, cadangannya Resend. *Menunggu pemilik: akun penyedia, setelah domain ada.*
+- **D19 (4) — Launch bertahap.** Administrator, kepala sekolah, dan guru mulai 5 Januari 2027. Akun guru dan kepala sekolah dibuat dengan `scripts/buat-akun.mjs` dan langsung aktif, jadi fase ini tidak bergantung pada email. Selama fase guru, pendaftaran mandiri (D9) ditutup di Supabase, karena email, CAPTCHA, dan persetujuan privasi belum siap untuk wali; halaman Daftar sudah punya pesan untuk keadaan ini. Wali dan murid menyusul setelah semua syarat fase 2 di GO_LIVE terpenuhi.
+- **D20 (5) — Staging dan verdict Antigravity dilonggarkan sementara** (mengubah syarat merge dan migration pada D14). Kelonggaran berakhir sendiri begitu baris murid, guru, atau wali nyata pertama masuk ke produksi; sejak saat itu syarat D14 berlaku penuh lagi tanpa keputusan baru. CI `verify` dan Security hijau, backup sebelum migration, dan smoke sesudah rilis tetap wajib sepanjang waktu.
+- **D21 (6) — Rilis Cloudflare lewat gerbang.** Workers Builds hanya mengunggah versi (`npx wrangler versions upload`); versi itu tayang setelah dinaikkan lewat **Deployments → Promote deployment**. Urutan setiap rilis: merge, CI hijau, backup, migration, promote, smoke. Tanpa gerbang ini, merge langsung menayangkan frontend sebelum database siap. Pengecualian hanya deploy pertama, karena Worker yang belum pernah di-deploy menolak `versions upload` dan alamatnya belum dibagikan.
+
+### Orang, akun, dan data pribadi
+
+- **D22 (7, 8, 17, 18) — Penanggung jawab.** Administrator minimal dua orang, supaya satu HP hilang tidak mengunci sekolah. Aplikasi sengaja tidak bisa menetapkan peran administrator, jadi keduanya diaktifkan lewat prosedur SQL di [AKTIVASI_DAN_RILIS.md](AKTIVASI_DAN_RILIS.md). Operator darurat adalah pemilik, sejalan dengan O4. *Menunggu pemilik: nama administrator utama dan cadangan, persetujuan menjadi operator darurat, penguji UAT tiap peran (usulan 31 Desember-2 Januari), identitas resmi sekolah (nama, NPSN, alamat, nomor WhatsApp, logo), dan penyusun data kelas, guru, serta murid.* Agen tidak mengisi perkiraan.
+- **D23 (9) — Satu akun kepala sekolah.** Wakil dengan hak yang sama tidak dibuat; keputusan supervisi, dokumen, dan penghapusan data harus jelas pemiliknya.
+- **D24 (10) — 2FA wajib untuk administrator dan kepala sekolah.** Untuk launch cukup lewat checklist: keduanya mengaktifkan 2FA sebelum data sekolah diisi. Migration `20261224090000` baru memaksa akun yang sudah mendaftarkan faktor, jadi penolakan otomatis bagi akun yang belum mendaftar masuk daftar sesudah launch.
+- **D25 (11) — Wali tanpa email memakai email keluarga.** Bila belum punya, administrator membantu membuat email keluarga lalu membuatkan akunnya. Nomor HP tidak dipakai untuk login karena butuh layanan SMS berbayar dan mengubah D10.
+- **D26 (12) — Dasar menautkan wali dan anak: Kartu Keluarga atau akta kelahiran.** Dokumen cukup diperlihatkan kepada administrator; salinannya tidak disimpan di aplikasi. Pencabutan memakai putusan hak asuh atau permintaan tertulis wali yang bersangkutan.
+- **D27 (13) — Kebijakan Privasi dan persetujuan tayang sebelum wali mendaftar**, setelah pemilik membaca teksnya (branch `ai/claude-privasi-galat`, PR terpisah). Sebaiknya PR itu digabung bersama rilis launch, sebelum data nyata masuk; sesudahnya migration-nya wajib lewat staging (D20). Data murid baru dimasukkan setelah ada persetujuan tertulis orang tua atau wali: UU 27/2022 Pasal 25 ayat (2) mewajibkannya, dan data anak termasuk data spesifik (Pasal 4). Formulirnya ada di [TEMPLAT_PERSETUJUAN_ORANG_TUA.md](TEMPLAT_PERSETUJUAN_ORANG_TUA.md). PP 33/2026 berlaku 16 Januari 2027, sehingga sebelum tanggal itu sekolah perlu menunjuk petugas pelindungan data (Pasal 53 UU PDP, layanan publik) dan menyusun penilaian dampak (Pasal 34). Ini bukan nasihat hukum; konfirmasikan ke Dinas Pendidikan.
+- **D28 (14) — Galat aplikasi dicatat di database sendiri**, tanpa pihak ketiga, terbaca 30 hari, dan hanya oleh administrator. Teksnya disamarkan sebelum dikirim.
+- **D29 (15, 16) — Ganti peran akun dan pengingat terjadwal menyusul sesudah launch.** Keduanya menambah migration dan tidak dibutuhkan pada hari pertama. Pengingat sudah teruji di branch `ai/claude-pengingat-terjadwal`.
+
+### Kebijakan sekolah (dikerjakan sesudah launch)
+
+Sampai dikerjakan, perilaku yang berjalan sekarang tetap berlaku. Urutan dan lingkupnya ada di [BACKLOG_SETELAH_LAUNCH.md](BACKLOG_SETELAH_LAUNCH.md).
+
+- **D30 (19, 20) — Skema nilai dan instrumen supervisi mengikuti dokumen resmi sekolah.** *Menunggu pemilik: kedua dokumen itu.* Sampai diterima, KKM 75 dan format supervisi sekarang tetap dipakai; tidak ada bobot, predikat, atau rapor otomatis.
+- **D31 (21-32) — Kebijakan per modul:**
+
+| No. | Keputusan | Alasan |
+| --- | --- | --- |
+| 21 | Hasil supervisi terbit dua tahap: hasil observasi lebih dulu, tindak lanjut menyusul. | Guru butuh hasil observasi untuk memperbaiki pembelajaran, bukan setelah tindak lanjut ditutup. |
+| 22 | Administrator dan kepala sekolah hanya membaca asesmen yang sudah terbit. | Sama dengan aturan draf umpan balik (D2), dan mengurangi pembaca data nilai anak. |
+| 23 | Batas akses lain tetap seperti di [RBAC_MATRIX.md](RBAC_MATRIX.md). | Belum ada kebutuhan yang membenarkan akses lebih luas. |
+| 24 | Guru pengganti memakai penugasan sementara dari administrator. | Sudah bisa sekarang: tambah penugasan, lalu nonaktifkan. Jejaknya jelas. |
+| 25 | Satu penanda wali kelas per kelas. | Laporan wali dan 7 Kebiasaan perlu satu penanggung jawab. |
+| 26 | Guru yang juga wali memakai satu akun dengan relasi anak. | Sampai selesai dikerjakan, pakai dua akun dengan email berbeda. |
+| 27 | Draf guru yang berhenti diserahkan ke pengganti lewat administrator, dengan jejak audit. | Draf modul ajar hanya terbaca penulisnya selama penugasannya aktif, jadi hilang dari pandangan bila dibiarkan. |
+| 28 | Tugas boleh dikirim ulang sebelum tenggat dan boleh terlambat dengan tanda. Versi lama disimpan. | Sekarang hanya sekali kirim; salah unggah tidak bisa diperbaiki. |
+| 29 | 7 Kebiasaan divalidasi mingguan, isi mundur paling lama 7 hari, murid belum mengisi draf. | Beban guru lebih ringan, dan D6 tetap menempatkan pengisian pada wali. |
+| 30 | Izin boleh sampai 7 hari ke depan, wali diberi tahu di aplikasi saat Alpa, dan ada rekap bulanan. | Izin terencana sekarang ditolak; kabar Alpa penting untuk keselamatan anak. |
+| 31 | Pengajuan ditandai lama setelah 7 hari. Penolakan koreksi absensi wajib bercatatan. | Guru perlu tahu alasan penolakan; sekarang catatan boleh kosong. |
+| 32 | Hanya jam layanan chat. WhatsApp Business dan Google Drive tidak dikerjakan. | Keduanya butuh akun berbayar, token, dan pemrosesan data anak di pihak lain. |
+
+- **D32 (33) — Masa simpan D5 disahkan.** Penghapusan disetujui kepala sekolah; alur di aplikasi sudah begitu. Arsip yang dikecualikan: buku induk, rapor, dan ijazah beserta daftar kelulusan. *Menunggu pemilik: konfirmasi daftar arsip itu.*
+- **D33 (34) — Target pemulihan: kehilangan data paling banyak 24 jam, pulih dalam 4 jam.** Uji restore pertama dilakukan setelah UAT dan sebelum data asli masuk: backup harian yang dibuat sebelum UAT dipulihkan, sehingga data uji ikut bersih. Setelah itu diulang tiap semester.
+
+### Repo dan bersih-bersih
+
+- **D34 (35) — Repo tetap publik; PR #3 ditutup; project Supabase lama diperiksa pemilik sebelum diarsipkan.** Pada GitHub Free, repo privat kehilangan branch protection, reviewer wajib, dan CodeQL. PR #4 tidak perlu ditutup manual karena isinya sudah termuat di PR launch. Agen tidak membuka project lama (pengecualian D14).
+- **D35 (36) — Worktree dan branch lama dihapus hanya setelah pemilik menyetujui daftarnya.** Cadangan semua branch dan perubahan yang belum di-commit dari 39 worktree sudah dibuat pada 24 Desember di luar repo.
+
 ## Keputusan pemilik — 24 Desember 2026 (batas hari WITA)
 
 - **Semua batas "hari ini" memakai WITA (`Asia/Makassar`, UTC+8)**, termasuk trigger dan RPC database (absensi, jurnal, 7 Kebiasaan, laporan wali, tugas, penilaian, check-in dan koreksi jam guru) dan `schoolToday()` di frontend. Kutipan pemilik: *"zona nya tetapkan WITA"*. Menggantikan "tanggal operasional mengikuti zona `Asia/Jakarta`" (20 November 2026) dan rujukan "hari ini menurut Asia/Jakarta" pada keputusan absensi dan jurnal di bawah. Diterapkan oleh migration `20261224100000_school_day_wita`.
@@ -24,7 +78,7 @@
     5. Memakai data murid, guru, atau wali yang nyata; hanya Data Contoh.
     6. Menyasar project lama `ysworvoaqqwppwcrnmqk` atau remote `mariomagfii`.
     7. Melewati pemeriksaan: merge, deploy, atau migrasi produksi saat CI, tes, atau backup gagal. Kata "lulus" hanya dipakai bila perintahnya benar-benar dijalankan.
-  - Syarat merge, migrasi, deploy, dan perubahan Auth tetap berlaku: CI `verify` dan Security hijau, `npm run check` di Node 24, dan verdict Antigravity untuk merge. Migrasi produksi harus lolos staging dan didahului backup. Deploy produksi berjalan dari `main` dengan smoke sesudahnya. Nilai Auth sebelum dan sesudah perubahan dicatat.
+  - Syarat merge, migrasi, deploy, dan perubahan Auth tetap berlaku (staging dan verdict Antigravity dilonggarkan sementara oleh D20): CI `verify` dan Security hijau, `npm run check` di Node 24, dan verdict Antigravity untuk merge. Migrasi produksi harus lolos staging dan didahului backup. Deploy produksi berjalan dari `main` dengan smoke sesudahnya. Nilai Auth sebelum dan sesudah perubahan dicatat.
   - Izin teknis di mesin pemilik tetap berlaku. Bila tindakan ditolak oleh pengaturan izin alat (mis. push langsung ke `main`), agen tidak mencari jalan memutar; tindakan itu ditulis di "Tinggal dijalankan pemilik".
 - **D15 — Hosting frontend pindah dari Vercel ke Cloudflare Workers** (menggantikan "Deploy sebagai SPA di Vercel" pada ADR-001 dan butir Vercel di AGENTS.md). Aset statis `dist/` dilayani Workers Static Assets lewat Workers Builds yang terhubung ke repo; konfigurasinya di `wrangler.jsonc`, header di `public/_headers`, dan `worker/index.js` meniru rewrite SPA Vercel. Selama transisi Vercel tetap berjalan dan `vercel.json` dijaga sama oleh tes. Vercel dilepas setelah situs Cloudflare lulus smoke dan URL Auth Supabase dipindahkan.
 

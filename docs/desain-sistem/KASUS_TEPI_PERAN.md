@@ -75,7 +75,7 @@ Bagian dari [desain sistem](README.md). Label status: **Ada**, **Celah**, **Kepu
 | Kode | Situasi | Perilaku sistem | Status |
 | --- | --- | --- | --- |
 | M-01 | Salah kirim jawaban tugas | Pengumpulan sekali, tanpa ubah | **Ada** (sengaja). **Keputusan**: izinkan kirim ulang sebelum tenggat? |
-| M-02 | Terlambat mengumpulkan | Tenggat berupa tanggal; pengumpulan diterima sampai akhir hari tenggat (Asia/Jakarta), ditolak sesudahnya | **Ada**. **Keputusan**: perlu jalur "terlambat" yang ditandai? |
+| M-02 | Terlambat mengumpulkan | Tenggat berupa tanggal; pengumpulan diterima sampai akhir hari tenggat (WITA), ditolak sesudahnya | **Ada**. **Keputusan**: perlu jalur "terlambat" yang ditandai? |
 | M-03 | Murid kelas 1–2 belum lancar membaca | Bahasa sederhana dan ikon; wali mengisi kebiasaan | **Ada**. Tugas kelas rendah sebaiknya dikerjakan bersama wali |
 | M-04 | Murid dan wali memakai satu HP keluarga | Dua akun bergantian di satu perangkat. Personalisasi disimpan per perangkat | **Celah**: risiko murid membuka akun wali yang belum keluar. Logout otomatis 30 menit membantu. **Usulan**: tombol ganti akun yang jelas |
 | M-05 | Melihat nilai teman | RLS hanya mengembalikan hasil sendiri | **Ada** |

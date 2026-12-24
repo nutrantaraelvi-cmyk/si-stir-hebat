@@ -194,7 +194,7 @@ function daftarKoreksiAbsensiGuru(client: SupabaseClient,
   status?: TeacherAttendanceCorrection['status'], page?: number): Promise<Page<TeacherAttendanceCorrection>>
 ```
 
-Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti `Asia/Jakarta`.
+Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti WITA (`Asia/Makassar`).
 
 ## 7 Kebiasaan
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { HabitDayEditor } from './HabitDayEditor'
-import { schoolToday } from '../../utils/date'
+import { formatSchoolDate, schoolToday } from '../../utils/date'
 import { supabase } from '../../lib/supabase'
 import { daftarKebiasaan, habitLabels, ringkasanKebiasaanMingguan, validasiKebiasaan, type HabitRecord, type HabitWeeklySummary } from './api'
 import { canReadHabits, canSubmitHabits, canValidateHabits, isStudent, isTeacher } from '../../utils/permissions'
@@ -185,7 +185,7 @@ function HabitStudent({ student, role }: { student: RosterStudent; role: string 
       <div className="habit-list-heading"><h2>Riwayat catatan</h2>{rowsError && <p className="error" role="alert">{rowsError} <button className="text-button" type="button" onClick={() => setRowsAttempt(value => value + 1)}>Coba lagi</button></p>}</div>
       {rowsLoading ? <LoadingState>Memuat catatan…</LoadingState> : !rowsError && !rows.length ? <EmptyState>Belum ada catatan kebiasaan. Tanggal tanpa catatan berarti belum diisi, bukan berarti tidak dilakukan.</EmptyState> : rows.length > 0 && <div className="announcement-list">{rows.map(row => <article className="announcement habit-record" key={row.id}>
         <div className="announcement-meta">
-          <time dateTime={row.record_date}>{new Date(`${row.record_date}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+          <time dateTime={row.record_date}>{formatSchoolDate(row.record_date)}</time>
           <span className={row.validation_status === 'validated' ? 'badge published' : 'badge'}>{row.validation_status === 'validated' ? 'Tervalidasi' : 'Menunggu validasi guru'}</span>
         </div>
         <h3>{student.name}</h3>

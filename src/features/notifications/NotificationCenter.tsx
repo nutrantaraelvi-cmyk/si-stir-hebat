@@ -4,6 +4,7 @@ import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
+import { formatSchoolDateTime } from '../../utils/date'
 import { daftarNotifikasi, tandaiNotifikasiDibaca, tautanNotifikasi, umumkanNotifikasiBerubah, type Notification } from './api'
 import '../../styles/features/notifications/NotificationCenter.css'
 
@@ -36,7 +37,7 @@ type PageState =
   | { state: 'ready'; items: Notification[]; hasMore: boolean }
 
 function formatTime(value: string) {
-  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+  return formatSchoolDateTime(value, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function NotificationCenter() {

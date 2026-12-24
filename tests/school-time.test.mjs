@@ -60,3 +60,13 @@ test('zona waktu hanya ditulis di src/utils/date.ts', async () => {
   }
   assert.deepEqual(offenders, [])
 })
+
+test('tanggal dan jam di layar tidak mengikuti zona perangkat', async () => {
+  const offenders = []
+  for await (const file of sourceFiles(new URL('../src/', import.meta.url))) {
+    if (file.pathname.endsWith('/src/utils/date.ts')) continue
+    const text = await readFile(file, 'utf8')
+    if (/new Date\([^\n]*\)\.toLocale(Date|Time)?String\(/.test(text)) offenders.push(file.pathname.split('/src/')[1])
+  }
+  assert.deepEqual(offenders, [], 'pakai formatSchoolDate/formatSchoolTime/formatSchoolDateTime')
+})

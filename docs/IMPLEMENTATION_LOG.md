@@ -1,3 +1,12 @@
+## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
+
+- Enam skill ditambahkan ke `.agents/skills/` dari commit yang dipatok, isinya dicocokkan dengan hash git sumber: `anti-slop-design`, `caveman`, `codebase-design`, `design-taste-frontend`, `micro-interactions`, `web-design-guidelines`. Semuanya hanya teks, tanpa hook atau skrip. Sumber, lisensi, dan aturan prioritas ada di `CLAUDE.md` bagian 6.
+- `design-taste-frontend` memakai edisi teks. Versi terbaru di hulu berisi 3.531 berkas dan hook `Stop` yang menjalankan skrip otomatis, jadi tidak dipasang.
+- Tailwind memindai semua berkas teks repo, sehingga dokumen skill menambah CSS utilitas dari 8,3 KB menjadi 27,5 KB (sebelum minify). `src/styles/tailwind.css` kini mengecualikan `.agents`, `.claude`, dan `.qoder`.
+- Tinjauan `web-design-guidelines` pada navigasi dan dashboard menemukan dua bug yang diperbaiki: menu ponsel "Perubahan data" tanpa ikon, dan jam di riwayat komunikasi, notifikasi, serta tanggal aktif 2FA yang mengikuti zona perangkat. Tanggal 7 Kebiasaan ikut memakai `formatSchoolDate`.
+- Tes: `tests/ui-guards.test.mjs` (baru) dan satu penjaga di `tests/school-time.test.mjs`; ketiganya gagal sebelum perbaikan.
+- Tidak ada perubahan gaya, migration, hosted, atau push.
+
 ## Batas hari WITA di database (Claude) - 24 Desember 2026
 
 - Keputusan pemilik 24 Desember: semua batas "hari ini" memakai WITA. Migration `20261224100000_school_day_wita` mendefinisikan ulang 10 fungsi (2 RPC check-in/koreksi jam guru, 8 trigger/fungsi `school_private`: absensi, jurnal, tugas, pengumpulan tugas, penilaian, 7 Kebiasaan, ringkasan mingguan, laporan wali) dan 44 komentar skema. Isinya diambil dari definisi terbaru hasil replay semua migration, hanya `Asia/Jakarta` diganti `Asia/Makassar`; `create or replace` mempertahankan grant dan trigger.

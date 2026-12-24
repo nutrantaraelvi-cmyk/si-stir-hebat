@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UsersRound, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UserPen, UsersRound, type LucideIcon } from 'lucide-react'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
@@ -15,7 +15,7 @@ type NavItem = { to: string; label: string }
 
 // Ikon hanya untuk navigasi ponsel (bilah bawah dan menu "Lainnya").
 const NAV_ICONS: Record<string, LucideIcon> = {
-  '/': House, '/dashboard': LayoutDashboard, '/sekolah': School, '/akun-sekolah': UsersRound,
+  '/': House, '/dashboard': LayoutDashboard, '/sekolah': School, '/akun-sekolah': UsersRound, '/perubahan-data': UserPen,
   '/absensi': ClipboardCheck, '/absensi-guru': UserCheck, '/jurnal': NotebookPen, '/modul-ajar': BookOpen,
   '/materi': Library, '/tugas': ListTodo, '/asesmen': GraduationCap, '/jadwal': CalendarDays,
   '/komunikasi': MessagesSquare, '/supervisi': Eye, '/pengumuman': Megaphone, '/dokumen': FileText,

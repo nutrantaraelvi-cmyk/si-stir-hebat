@@ -137,3 +137,41 @@ test('a background token refresh keeps the open page mounted', async ({ page }) 
     gateShown: (window as Window & { gateShown?: boolean }).gateShown === true,
   }))).toEqual({ kept: true, gateShown: false })
 })
+
+// Migration 20261224090000: database menolak semua permintaan data dari akun
+// ber-2FA selama sesinya masih aal1. Navigasi di luar gerbang 2FA harus membaca
+// peran lagi setelah sesi naik ke aal2, tanpa memuat ulang halaman.
+test('header reloads the role after the session upgrades to aal2', async ({ page }) => {
+  const tokenFor = (aal: string) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ sub: userId, role: 'authenticated', aal, amr: [{ method: 'password', timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.sig-${aal}`
+  const enrolledUser = { ...user, factors: [{ id: 'factor-1', factor_type: 'totp', status: 'verified', friendly_name: 'Uji', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }] }
+  const aal1 = { ...session, access_token: tokenFor('aal1'), user: enrolledUser }
+  await page.addInitScript(stored => localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(stored)), aal1)
+  await page.route('https://fonts.googleapis.com/**', route => route.abort())
+  await page.route('https://fonts.gstatic.com/**', route => route.abort())
+  await page.route('https://school-abc.supabase.co/**', async route => {
+    const url = new URL(route.request().url())
+    const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+    if (url.pathname.endsWith('/user')) return json(enrolledUser)
+    if (url.pathname.endsWith('/rpc/record_auth_event')) return route.fulfill({ status: 204 })
+    if ((route.request().headers().authorization ?? '').includes('sig-aal1')) return json({ code: '42501', message: 'mfa_required' }, 403)
+    if (url.pathname.endsWith('/profiles')) return json([{ role: 'administrator', full_name: 'Data Contoh Admin' }])
+    if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
+    if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
+    if (url.pathname.endsWith('/teachers')) return json([])
+    if (url.pathname.endsWith('/rpc/dashboard_overview')) return json({ message: 'Unavailable' }, 503)
+    if (url.pathname.endsWith('/announcements')) return json([])
+    return json([])
+  })
+  await page.goto('/akun')
+  await expect(page.getByText('Akun ini dilindungi verifikasi dua langkah.')).toBeVisible()
+  const nav = page.getByRole('banner')
+  await expect(nav.getByRole('link', { name: 'Data sekolah', exact: true })).toHaveCount(0)
+
+  const aal2 = { ...aal1, access_token: tokenFor('aal2') }
+  await page.evaluate(next => {
+    localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(next))
+    new BroadcastChannel('sb-school-abc-auth-token').postMessage({ event: 'MFA_CHALLENGE_VERIFIED', session: next })
+  }, aal2)
+  await expect(nav.getByRole('link', { name: 'Data sekolah', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Notifikasi pendaftar/ })).toBeVisible()
+})

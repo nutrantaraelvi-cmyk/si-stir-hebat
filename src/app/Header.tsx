@@ -61,7 +61,10 @@ function navItems(role: string | null): NavItem[] {
   return items
 }
 
-function useRole(userId: string | null) {
+// Dibaca ulang setiap token berganti. Akun ber-2FA mendapat token aal1 lebih
+// dulu; database menolak permintaannya (42501) sampai kode dimasukkan, lalu
+// token aal2 baru memicu pembacaan ulang tanpa perlu memuat ulang halaman.
+function useRole(userId: string | null, token: string | null) {
   const [role, setRole] = useState<string | null>(null)
 
   useEffect(() => {
@@ -86,7 +89,7 @@ function useRole(userId: string | null) {
     }
     void loadRole()
     return () => { active = false }
-  }, [userId])
+  }, [userId, token])
 
   return role
 }
@@ -140,8 +143,8 @@ function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unre
   </dialog>
 }
 
-function SessionNavigation({ userId }: { userId: string }) {
-  const role = useRole(userId)
+function SessionNavigation({ userId, token }: { userId: string; token: string }) {
+  const role = useRole(userId, token)
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const items = navItems(role)
@@ -179,7 +182,7 @@ export function Header() {
       <span>{SCHOOL.appNameParts[0]} <strong>{SCHOOL.appNameParts[1]}</strong><small>{SCHOOL.name.toUpperCase()}</small></span>
     </Link>
     {!loading && (session
-      ? <SessionNavigation key={session.user.id} userId={session.user.id} />
+      ? <SessionNavigation key={session.user.id} userId={session.user.id} token={session.access_token} />
       : <nav className="guest-nav" aria-label="Navigasi utama"><NavLink to="/" end>Beranda</NavLink><NavLink to="/login">Masuk</NavLink></nav>)}
   </header>
 }

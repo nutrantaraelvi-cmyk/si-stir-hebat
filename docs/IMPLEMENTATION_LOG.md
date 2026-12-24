@@ -1,3 +1,13 @@
+## Persiapan launch dan personalisasi (Claude) - 24 Desember 2026
+
+- Identitas sekolah satu sumber di `src/config/school.ts` (header, beranda, login, daftar, akun, pengumuman, PDF rekap, nama di aplikasi autentikator 2FA). `index.html` mendapat favicon, manifest PWA (`public/manifest.webmanifest`, mulai di `/dashboard`), dan meta Open Graph untuk tautan WhatsApp. `tests/school-identity.test.mjs` menjaga config, HTML, manifest, dan token `--brand` tetap sama, serta menolak nama sekolah yang ditulis langsung di komponen.
+- Jam sekolah WITA: semua tampilan tanggal/jam lewat `src/utils/date.ts` (`Asia/Makassar`), termasuk check-in guru, audit, riwayat, rekap, dan PDF. "Hari ini" untuk penulisan data sengaja tetap memakai batas hari database (UTC+7) agar tidak bertentangan dengan trigger; migration WITA dicatat sebagai tindak lanjut.
+- Ruang per peran: sapaan sesuai jam WITA dengan nama akun (murid nama depan, orang dewasa nama lengkap) dan catatan hari sekolah/libur per persona. Tanpa pembacaan data baru.
+- Email Auth berbahasa Indonesia: 8 template dari `scripts/build-email-templates.mjs`, dirujuk `supabase/config.toml` lokal. Template tidak memakai `{{ .Data }}` (metadata pendaftaran dapat diisi siapa pun). Panduan pemasangan dan SMTP: [EMAIL_AUTH.md](EMAIL_AUTH.md).
+- Migration 2FA diberi versi `20261224090000` (sebelumnya `20261223090000`, bertabrakan dengan migration di `ai/claude-kepsek-f1-f3`), stub `auth.jwt`/`auth.mfa_factors` ditambahkan ke replay PGlite bersama, dan `tests/mfa-enforcement.test.mjs` menguji perilakunya (aal1 ditolak, aal2 dan akun tanpa faktor lolos, audit login tetap tercatat, policy ada di semua tabel).
+- Checklist pemilik: [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md).
+- Tidak ada perubahan hosted, `config push`, atau deploy.
+
 ## Timeout global klien Supabase dan dokumen ketahanan (Claude) - 23 Desember 2026
 
 - Celah: klien Supabase memakai `fetch` tanpa batas waktu, sehingga permintaan bisa menggantung selamanya di jaringan sekolah. `src/lib/supabase.ts` kini memakai `buatFetchDenganTimeout` (`src/lib/api/timeout.ts`): 15 dtk untuk REST/RPC/Auth, 120 dtk untuk Storage. Lewat batas menjadi `TimeoutError` dengan pesan Indonesia, termasuk di browser lama yang mengabaikan alasan abort.

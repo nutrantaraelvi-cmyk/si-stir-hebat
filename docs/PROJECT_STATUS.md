@@ -4,6 +4,8 @@ Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2
 
 Diperbarui: 6 Desember 2026 (Asia/Jakarta). `main` setelah integrasi Modul Ajar dan Materi/Tugas (Claude).
 
+**Launch 5 Januari 2027:** urutan langkah pemilik dan blocker ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (24 Desember). Blocker utama: project produksi paused, SMTP belum ada, konfigurasi Cloudflare belum di `main`, UAT lima peran belum dijalankan. Tampilan jam kini WITA; aturan "hari ini" di database masih UTC+7 (tindak lanjut di dokumen yang sama).
+
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |

@@ -13,6 +13,7 @@ import { IdleSessionGuard } from './IdleSessionGuard'
 import { MotionLayer, StaggerGrid } from './MotionLayer'
 import '../styles/app/App.css'
 import '../styles/app/Home.css'
+import { SCHOOL } from '../config/school'
 const Announcements = lazy(() => import('./Announcements').then(module => ({ default: module.Announcements })))
 const MasterData = lazy(() => import('../features/school/MasterData').then(module => ({ default: module.MasterData })))
 const AccountRelationships = lazy(() => import('../features/school/AccountRelationships').then(module => ({ default: module.AccountRelationships })))
@@ -48,7 +49,7 @@ const homeServices = [
 function Home() { return <div className="home-page">
   <section className="home-hero" aria-labelledby="home-title">
     <div className="home-hero-copy">
-      <p className="home-eyebrow"><Sparkles size={15} aria-hidden="true"/> SDN 03 Wonosari <span>Boalemo, Gorontalo</span></p>
+      <p className="home-eyebrow"><Sparkles size={15} aria-hidden="true"/> {SCHOOL.name} <span>{SCHOOL.region}</span></p>
       <h1 id="home-title">Ekosistem digital sekolah <span>yang terintegrasi.</span></h1>
       <p className="home-hero-lede">Menghubungkan supervisi berkualitas, pembelajaran terorganisasi, perkembangan karakter peserta didik, serta kolaborasi sekolah dan keluarga.</p>
       <div className="home-hero-actions"><Link to="/login" className="button">Masuk ke aplikasi <ArrowRight size={18} aria-hidden="true"/></Link><a className="home-text-link" href="#ruang-peran">Kenali ruang peran <ArrowRight size={16} aria-hidden="true"/></a></div>
@@ -78,11 +79,11 @@ function Home() { return <div className="home-page">
   </section>
 
   <section className="home-section home-services" aria-labelledby="home-services-title">
-    <header className="home-section-heading"><div><p className="home-section-tag">ARAH PENGEMBANGAN</p><h2 id="home-services-title">Visi dan misi SI STIR HEBAT</h2><p><strong>Visi:</strong> Membangun ekosistem digital sekolah yang terintegrasi untuk mendukung supervisi berkualitas, pembelajaran yang terorganisasi, perkembangan karakter peserta didik, serta kolaborasi antara sekolah dan keluarga.</p></div><span className="home-section-mark" aria-hidden="true">02</span></header>
+    <header className="home-section-heading"><div><p className="home-section-tag">ARAH PENGEMBANGAN</p><h2 id="home-services-title">Visi dan misi {SCHOOL.appName}</h2><p><strong>Visi:</strong> {SCHOOL.vision}</p></div><span className="home-section-mark" aria-hidden="true">02</span></header>
     <div className="home-service-grid">{homeServices.map(({icon: Icon,tag,title,detail})=><article className="home-service-card" key={tag}><span className="home-service-icon"><Icon size={22} aria-hidden="true"/></span><p>{tag}</p><h3>{title}</h3><span>{detail}</span></article>)}</div>
   </section>
 
-  <section className="home-closing"><div><p className="home-section-tag">BERSAMA WUJUDKAN ANAK INDONESIA HEBAT</p><h2>Siap memulai hari belajar?</h2><p>Masuk dengan akun sekolah atau daftar untuk mulai menghubungkan keluarga dengan layanan sekolah.</p></div><div className="home-closing-actions"><Link to="/login" className="button">Masuk ke SI STIR HEBAT <ArrowRight size={18} aria-hidden="true"/></Link><Link to="/daftar" className="button secondary">Buat akun baru</Link></div></section>
+  <section className="home-closing"><div><p className="home-section-tag">{SCHOOL.slogan.toUpperCase()}</p><h2>Siap memulai hari belajar?</h2><p>Masuk dengan akun sekolah atau daftar untuk mulai menghubungkan keluarga dengan layanan sekolah.</p></div><div className="home-closing-actions"><Link to="/login" className="button">Masuk ke {SCHOOL.appName} <ArrowRight size={18} aria-hidden="true"/></Link><Link to="/daftar" className="button secondary">Buat akun baru</Link></div></section>
 </div> }
 export default function App() {
   if (!isConfigured && !demoAllowed) return <ErrorBoundary><ConfigMissing/></ErrorBoundary>
@@ -116,6 +117,6 @@ export default function App() {
     <Route path="/audit" element={<ProtectedRoute><AuditLog/></ProtectedRoute>}/>
     <Route path="/pengumuman" element={<ProtectedRoute><Announcements/></ProtectedRoute>}/>
     <Route path="*" element={<section className="login"><h1>Halaman tidak ditemukan</h1><Link to="/">Kembali</Link></section>}/>
-  </Routes></Suspense></main><footer>© SI STIR HEBAT · SDN 03 Wonosari · Tumbuh Bersama</footer></AuthProvider></BrowserRouter></ErrorBoundary>
+  </Routes></Suspense></main><footer>© {SCHOOL.appName} · {SCHOOL.name} · {SCHOOL.motto}</footer></AuthProvider></BrowserRouter></ErrorBoundary>
 }
 

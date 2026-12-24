@@ -8,6 +8,7 @@ import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
 import { clearThrottle, formatWait, isRateLimitError, readThrottle, registerFailure, registerServerLimit, remainingLockMs, writeThrottle, type ThrottleState } from '../lib/login-throttle'
+import { SCHOOL } from '../config/school'
 
 export function Login() {
   const navigate = useNavigate()
@@ -71,7 +72,7 @@ export function Login() {
   if (session) return <ActiveSessionNotice destination="login" />
   return <section className={`login login-page login-role-${activeRole.id}`} aria-labelledby="login-title" data-role={activeRole.id}>
     <div className="login-intro">
-      <p className="login-kicker">SDN 03 Wonosari</p>
+      <p className="login-kicker">{SCHOOL.name}</p>
       <h1 id="login-title">{activeRole.title}</h1>
       <p>{activeRole.detail}</p>
       <div className="login-role-art" aria-hidden="true">

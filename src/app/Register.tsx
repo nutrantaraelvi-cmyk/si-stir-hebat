@@ -6,6 +6,7 @@ import { Captcha, captchaEnabled, type CaptchaHandle } from '../components/auth/
 import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
+import { SCHOOL } from '../config/school'
 
 function registrationErrorMessage(message: string) {
   const normalized = message.toLowerCase()
@@ -60,8 +61,8 @@ export function Register() {
   if (session) return <ActiveSessionNotice destination="daftar" />
   return <section className="login login-page" aria-labelledby="register-title">
     <div className="login-intro">
-      <p className="login-kicker">SDN 03 Wonosari</p>
-      <h1 id="register-title">Buat akun SI STIR HEBAT</h1>
+      <p className="login-kicker">{SCHOOL.name}</p>
+      <h1 id="register-title">Buat akun {SCHOOL.appName}</h1>
       <p>Daftar satu kali. Sekolah akan memeriksa identitas dan menghubungkan akun dengan data yang sesuai.</p>
       <p className="login-role-note">Pilih peran yang sesuai. Sekolah akan memeriksa identitas dan menetapkan akses sebelum layanan dibuka.</p>
     </div>

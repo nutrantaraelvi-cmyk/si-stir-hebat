@@ -9,6 +9,7 @@ import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, can
 import { useAuth } from '../components/auth/auth-context'
 import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
 import '../styles/app/Header.css'
+import { SCHOOL } from '../config/school'
 
 type NavItem = { to: string; label: string }
 
@@ -175,7 +176,7 @@ export function Header() {
   return <header className="header">
     <Link className="brand" to="/">
       <span className="logo" aria-hidden="true">S</span>
-      <span>SI STIR <strong>HEBAT</strong><small>SDN 03 WONOSARI</small></span>
+      <span>{SCHOOL.appNameParts[0]} <strong>{SCHOOL.appNameParts[1]}</strong><small>{SCHOOL.name.toUpperCase()}</small></span>
     </Link>
     {!loading && (session
       ? <SessionNavigation key={session.user.id} userId={session.user.id} />

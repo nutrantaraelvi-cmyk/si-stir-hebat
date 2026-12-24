@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { SCHOOL } from '../../config/school.ts'
 
 // Verifikasi dua langkah (2FA) memakai aplikasi autentikator (TOTP) bawaan
 // Supabase Auth. Kode rahasia tidak pernah disimpan aplikasi ini: QR hanya
 // ditampilkan sekali saat aktivasi, lalu dibuang dari memori.
 
-export const FRIENDLY_NAME = 'SI STIR HEBAT'
+// Nama yang tampil di aplikasi autentikator; menyebut sekolah agar mudah dikenali.
+export const FRIENDLY_NAME = `${SCHOOL.appName} ${SCHOOL.name}`
 export const CODE_PATTERN = /^\d{6}$/
 
 export type TotpFactor = { id: string; createdAt: string }

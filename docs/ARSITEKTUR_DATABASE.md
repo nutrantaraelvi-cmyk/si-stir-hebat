@@ -92,7 +92,34 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 
 - **Pembacaan.** Browser memakai kunci publik dan JWT pengguna. Grant tabel/kolom membatasi operasi, RLS membatasi baris, dan fungsi di `school_private` mengevaluasi profil serta relasi. Kontrak lintas beberapa tabel diberikan melalui RPC terpilih seperti `guardian_attendance`, `dashboard_overview`, dan `habit_students`.
 - **Satu kebijakan permissive per tabel/aksi/peran.** Sejak migrasi ke-53 dan ke-54 tidak ada lagi kebijakan permissive ganda (Performance Advisor 0006). Contoh: `students.people_read` menggabungkan admin/kepsek, siswa pemilik, dan guru penugasan aktif; `habit_records.habits_update` menggabungkan pengisi (wali) dan validator (guru), sedangkan pembatasan kolom per peran ada di trigger `habits_guard`.
-- **RPC SECURITY DEFINER.** Security Advisor 0029 mencatat 20 RPC di `public` yang dapat dipanggil `authenticated`. Ini disengaja: setiap fungsi memeriksa peran/relasi pemanggil di badan fungsi (mis. `require_administrator()`, cek `role = 'principal'`, `can_review_guardian_absence`), memakai `search_path = ''`, dan `anon` tidak memiliki EXECUTE. Peran yang diizinkan untuk tiap RPC tertulis di `COMMENT ON FUNCTION`. Saat menambah RPC baru, ikuti pola yang sama dan tambahkan tes penolakan di `tests/database.test.mjs`.
+- **RPC SECURITY DEFINER.** Security Advisor 0029 mencatat 21 RPC di `public` yang dapat dipanggil `authenticated`. Ini disengaja: setiap fungsi memeriksa peran/relasi pemanggil di badan fungsi (mis. `require_administrator()`, cek `role = 'principal'`, `can_review_guardian_absence`), memakai `search_path = ''`, dan `anon` tidak memiliki EXECUTE. Peran yang diizinkan untuk tiap RPC tertulis di `COMMENT ON FUNCTION`. Saat menambah RPC baru, ikuti pola yang sama dan tambahkan tes penolakan di `tests/database.test.mjs`.
+
+**Daftar WARN 0029 per fungsi** (katalog produksi 6 Des 2026; semuanya `search_path=''`, tanpa EXECUTE untuk `anon`):
+
+| Fungsi | Boleh dipanggil oleh | Penjaga di badan fungsi |
+| --- | --- | --- |
+| `admin_revoke_sessions` | administrator | Cek `profiles.role = administrator` untuk `auth.uid()`; selain itu 42501 |
+| `assign_school_role` | administrator | `require_administrator()`; hanya akun `pending` dan peran sekolah yang sah |
+| `audit_actor_names` | administrator, kepala sekolah | Cek peran pemanggil (42501); maks. 100 ID; hanya `id` dan nama |
+| `cancel_student_data_change` | murid (pemilik pengajuan) | Peran `student` (42501); hanya pengajuan milik `auth.uid()` berstatus `submitted`; revisi dicek |
+| `dashboard_overview` | administrator, kepala sekolah | Cek peran pemanggil; peran lain 42501 |
+| `decide_deletion_request` | kepala sekolah | Peran `principal` |
+| `discard_unuploaded_school_document_draft` | administrator, guru | `can_write_school_document()`; revisi dicek |
+| `execute_deletion_request` | administrator | Peran `administrator` (42501); hanya permintaan berstatus `approved` |
+| `find_school_account` | administrator | `require_administrator()`; validasi format email; satu hasil |
+| `habit_students` | sesuai relasi/penugasan | Baris difilter `school_private.can_read_habits(student_id)` |
+| `list_pending_school_accounts` | administrator | `require_administrator()`; maks. 200 baris |
+| `mark_notification_read` | setiap akun | Hanya notifikasi milik `auth.uid()` |
+| `record_auth_event` | setiap akun | Sesi dan profil wajib ada (42501); hanya `login`, `logout`, `logout_all` untuk `auth.uid()` sendiri |
+| `record_teacher_attendance` | guru aktif | Profil `teacher` dengan data guru aktif (42501); mencatat atas nama `auth.uid()`; tanggal Asia/Jakarta |
+| `request_teacher_attendance_correction` | guru | Peran `teacher` (42501); diajukan atas nama `auth.uid()` |
+| `reset_school_account_verification` | administrator | `require_administrator()`; hanya akun `pending` |
+| `review_guardian_absence_report` | guru yang ditugaskan | `school_private.can_review_guardian_absence()` (42501); revisi dicek |
+| `review_student_data_change` | administrator | Peran `administrator`; revisi dicek |
+| `review_teacher_attendance_correction` | kepala sekolah | Peran `principal`; revisi dicek |
+| `submit_student_data_change` | murid aktif | Data murid aktif milik `auth.uid()` wajib ada (42501); kolom dibatasi `name`/`class`/`other` |
+| `verify_school_account_identity` | administrator | `require_administrator()`; hanya akun `pending` berstatus email terverifikasi |
+
 - **Koreksi.** Editor kebiasaan mengambil satu pasangan siswa/tanggal. Entri baru memakai INSERT dengan batas unik. Koreksi memakai filter siswa, tanggal, dan revisi awal. Trigger membatasi isi kepada wali dan bidang validasi kepada guru. Perubahan isi membatalkan validasi lama serta mencatat audit dalam transaksi yang sama.
 - **Histori dan pelaporan.** FK memelihara referensi, kolom snapshot memelihara identitas historis. Rekap absensi agregat memakai ID siswa dan snapshot terakhir dalam rentang. Perubahan kelompok absensi melalui RPC agar seluruh perubahan dan audit berhasil bersama. Validasi impor mengikat berkas ke satu sesi. View `audit_log` (security invoker) menyatukan jejak audit untuk admin dan kepala sekolah. [Aturan absensi dan asesmen](DECISIONS.md)
 - **Indeks.** Semua FK sudah memiliki indeks pendamping (migrasi `20261125090000`). Kunci unik `(student_id, record_date)` melayani editor harian, indeks keanggotaan aktif melayani pemeriksaan roster, dan indeks jadwal guru/kelas melayani pencarian benturan. Advisor "unused index" (INFO) wajar selama produksi belum berisi data; tinjau ulang setelah satu semester pemakaian sebelum menghapus indeks apa pun. [Kajian kapasitas](INFRA_SCALING_CACHE_DB.md)

@@ -20,3 +20,4 @@ dist-check
 # Hasil buat-akun berisi kata sandi awal
 *-hasil.csv
 akun.csv
+.wrangler

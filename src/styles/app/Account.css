@@ -173,6 +173,8 @@
 .account-role-skeleton span{height:44px;border-radius:12px;background:linear-gradient(90deg,var(--surface),var(--lilac),var(--surface));background-size:200% 100%;animation:account-shimmer 1.2s ease-in-out infinite}
 @keyframes account-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 @media (max-width:760px){
+  /* Aturan dua kolom di atas muncul setelah media query awal, jadi kembalikan ke satu kolom di sini. */
+  .account-grid{grid-template-columns:1fr}
   .account-heading{flex-direction:column;align-items:flex-start;gap:14px}
   .account-avatar{width:60px;height:60px;font-size:20px}
   .account-profile,.account-role,.account-actions{grid-column:auto;grid-row:auto}

@@ -119,6 +119,6 @@ test('a full page of 200 pending accounts is flagged as truncated', async ({ pag
 test('a short pending list shows no truncation notice', async ({ page }) => {
   await setup(page)
   await page.goto('/akun-sekolah')
-  await expect(page.getByRole('cell', { name: 'wali-baru@example.test' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'wali-baru@example.test', exact: true })).toBeVisible()
   await expect(page.getByText(/akun terlama/)).toHaveCount(0)
 })

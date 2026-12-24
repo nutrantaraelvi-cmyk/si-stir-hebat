@@ -44,6 +44,14 @@
 - `CLAUDE.md` baru: salinan master prompt pemilik dengan `@AGENTS.md` di atas, agar dimuat otomatis di setiap sesi Claude Code.
 - Fast-forward `main` ke `ai/claude-integrasi-6des` (CI `verify` + Security hijau, verdict Antigravity DITERIMA DENGAN CATATAN) **ditolak oleh pengaturan izin alat** di mesin ini, jadi dicatat sebagai tindakan pemilik.
 
+## Ruang kepala sekolah dan layar permintaan penghapusan data (Claude) - 23 Desember 2026
+
+- Tahap F1 dan F3 dari [alur kepala sekolah](desain-sistem/ALUR_KEPALA_SEKOLAH.md), branch `ai/claude-kepsek-f1-f3`.
+- F1: `PrincipalWorkspace` kini menautkan Jurnal mengajar, 7 Kebiasaan, Data sekolah, Audit log, dan Penghapusan data. Asesmen sengaja tidak ditautkan karena menu itu disembunyikan untuk kepala sekolah sejak temuan A-01.
+- F3: rute `/penghapusan-data` (`src/features/deletion-requests/`). Admin mencatat permintaan dan pelaksanaannya, kepala sekolah memutuskan dengan catatan wajib dan dialog konfirmasi. Tabel dan RPC sudah ada sejak `20261121090000`; sebelumnya tidak ada layar sama sekali.
+- Migrasi baru `20261223090000_deletion_request_notifications.sql`: notifikasi ke semua kepala sekolah saat permintaan dibuat dan ke admin pengaju saat diputuskan, `reference_type` `deletion_request`. **Belum diterapkan ke produksi**, perlu persetujuan pemilik dan job CI `db`.
+- Tes: PGlite (notifikasi dan cakupan baca), unit validasi, tautan notifikasi, dan Playwright alur admin, kepala sekolah, admin di desktop dan ponsel dengan API tiruan. Mesin lokal kehabisan memori virtual selama sesi karena banyak proses agen lain, sehingga beberapa run perlu diulang. Satu kegagalan Playwright desktop adalah batas waktu dan lulus saat diulang.
+
 ## Verifikasi independen Materi dan Tugas Kelas (Antigravity) - 6 Desember 2026
 
 - Memeriksa branch `ai/codex-peran-materi` (commit `4a00228`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-materi`). Verdict: **DITERIMA DENGAN CATATAN**.

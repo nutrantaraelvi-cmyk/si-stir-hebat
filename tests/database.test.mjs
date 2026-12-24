@@ -1956,6 +1956,31 @@ test('migrations and database permissions', async t => {
       group by tablename, cmd having count(*) > 1`)
     assert.deepEqual(duplicates.filter(row => ['habit_records', 'students'].includes(row.tablename)), [])
   })
+  await t.test('deletion requests notify principals on creation and the requesting administrator on decision', async () => {
+    await as('administrator')
+    const { rows: [created] } = await db.query("insert into public.deletion_requests (requester_name,subject_type,subject_description,reason) values ('Data Contoh Pemohon','student','Data Contoh murid pindah','Data Contoh alasan wali') returning id")
+    assert.deepEqual(await notificationsFor(created.id), [{ to: 'principal', category: 'system', title: 'Permintaan penghapusan data menunggu keputusan', body: 'Ada permintaan penghapusan data yang perlu Bapak/Ibu putuskan.' }])
+    await as('principal')
+    await db.query("select public.decide_deletion_request($1, false, 'Data Contoh belum lengkap')", [created.id])
+    assert.deepEqual((await notificationsFor(created.id)).map(row => [row.to, row.category, row.title]), [
+      ['principal', 'system', 'Permintaan penghapusan data menunggu keputusan'],
+      ['administrator', 'system', 'Permintaan penghapusan data ditolak'],
+    ])
+    await as('administrator')
+    const { rows: [second] } = await db.query("insert into public.deletion_requests (requester_name,subject_type,subject_description,reason) values ('Data Contoh Pemohon','parent','Data Contoh wali','Data Contoh alasan') returning id")
+    await as('principal')
+    await db.query("select public.decide_deletion_request($1, true, 'Data Contoh disetujui')", [second.id])
+    await as('administrator')
+    await db.query("select public.execute_deletion_request($1, 'Data Contoh dilaksanakan')", [second.id])
+    assert.deepEqual((await notificationsFor(second.id)).map(row => [row.to, row.title]), [
+      ['principal', 'Permintaan penghapusan data menunggu keputusan'],
+      ['administrator', 'Permintaan penghapusan data disetujui'],
+    ])
+    for (const role of ['teacher', 'student', 'parent', 'pending']) {
+      await as(role)
+      assert.equal((await db.query('select * from public.notifications where reference_id = any($1)', [[created.id, second.id]])).rows.length, 0)
+    }
+  })
   await t.test('removing a school role immediately removes read access', async () => {
     await db.exec('reset role')
     await db.query("update public.profiles set role = 'pending' where id = $1", [ids.teacher])

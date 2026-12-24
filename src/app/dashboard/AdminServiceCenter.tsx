@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, CalendarDays, ClipboardCheck, ClipboardList, FileText, HeartHandshake as HeartHandshakeIcon, KeyRound, Link2, PenLine, Search, ShieldCheck, UserCheck, UserPen, UserRound, X, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Bell, CalendarDays, ClipboardCheck, ClipboardList, FileText, HeartHandshake as HeartHandshakeIcon, KeyRound, Link2, PenLine, Search, ShieldCheck, Trash2, UserCheck, UserPen, UserRound, X, type LucideIcon } from 'lucide-react'
 import { canReadTeachingModules } from '../../utils/permissions'
 import { canReadMasterData } from '../../features/school/master'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
@@ -18,6 +18,7 @@ export function AdminServiceCenter() {
     { to: '/tautan-akun', icon: Link2, title: 'Tautan akun', detail: 'Periksa dan verifikasi hubungan akun sekolah dengan data warga sekolah.', group: 'Kelola sekolah' },
     { to: '/akun-sekolah', icon: UserCheck, title: 'Akun sekolah', detail: 'Tetapkan peran akun yang sudah memverifikasi email.', group: 'Kelola sekolah' },
     { to: '/perubahan-data', icon: UserPen, title: 'Perubahan data murid', detail: 'Tinjau pengajuan perbaikan nama, kelas, atau data lain dari murid.', group: 'Kelola sekolah' },
+    { to: '/penghapusan-data', icon: Trash2, title: 'Penghapusan data', detail: 'Catat permintaan penghapusan, tunggu keputusan kepala sekolah, lalu catat pelaksanaannya.', group: 'Kelola sekolah' },
     { to: '/pengumuman', icon: Bell, title: 'Pengumuman', detail: 'Buat, terbitkan, dan arsipkan informasi sekolah.', group: 'Kelola sekolah' },
     { to: '/dokumen', icon: FileText, title: 'Dokumen sekolah', detail: 'Lihat dokumen administratif dan status peninjauannya.', group: 'Kelola sekolah' },
     ...(canReadTeachingModules('administrator') ? [{ to: '/modul-ajar', icon: FileText, title: 'Modul ajar', detail: 'Pantau administrasi pembelajaran guru.', group: 'Pantau layanan' as const }] : []),

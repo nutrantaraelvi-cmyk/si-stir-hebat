@@ -21,3 +21,6 @@ dist-check
 *-hasil.csv
 akun.csv
 .wrangler
+
+# Tautan lokal ke .agents/skills agar terbaca Claude Code
+/.claude/skills/

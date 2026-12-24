@@ -143,6 +143,33 @@ Aturan agar tidak bentrok:
 - Gunakan subagen untuk pencarian luas (mis. menghitung `supabase.from()` per modul) agar konteks utama tetap ringkas.
 - Skill proyek di `.agents/skills/` (`supabase`, `supabase-postgres-best-practices`, `antislop-*`) dipakai sesuai area.
 
+### Skill tambahan (24 Des 2026)
+
+| Skill | Dipakai saat | Sumber (commit yang disalin) |
+| --- | --- | --- |
+| `web-design-guidelines` | Meninjau UI sebelum PR: aksesibilitas, fokus, form, gerak | `vercel-labs/agent-skills@18e8440` (MIT) |
+| `anti-slop-design` | Merancang atau meninjau layar baru | `ferousco-dev/anti-slop-design@484f99e` (MIT) |
+| `design-taste-frontend` | Halaman publik (beranda, login), bukan ruang kerja lima peran | `sickn33/agentic-awesome-skills@b1f2faa`, edisi teks dari `Leonxlnx/taste-skill` (MIT) |
+| `micro-interactions` | Umpan balik tombol, toggle, status berhasil | `dembrandt/dembrandt-skills@28a409a` (MIT) |
+| `codebase-design` | Memecah atau merapikan modul, menentukan letak antarmuka | `mattpocock/skills@688f28b` (MIT) |
+| `caveman` | Hanya bila pemilik memintanya, untuk balasan chat | `juliusbrussee/caveman@95227c7` (Apache-2.0) |
+
+`frontend-design`, `ponytail`, `ponytail-audit`, dan `ponytail-review` terpasang di tingkat pengguna (`~/.claude/skills`), tidak disalin ke repo.
+
+Bila skill bertentangan dengan proyek, proyek yang menang:
+
+- Palet ungu/lilac/biru muda/pink dan gaya di `PROJECT_CONTEXT.md` tetap dipakai, walau skill menolak ungu. Halaman yang sudah selesai tidak diubah gayanya tanpa permintaan pemilik.
+- Stack terkunci. Saran Next.js, React Server Components, shadcn/ui, GSAP, Three.js, atau paket ikon lain diabaikan.
+- Teks UI mengikuti kaidah Bahasa Indonesia, bukan aturan Inggris seperti Title Case atau "&".
+- Tombol tidak bergeser atau membesar saat ditekan (aturan `micro-interactions` mengalahkan contoh `scale` di skill lain).
+
+Claude Code membaca `.claude/skills/`, bukan `.agents/skills/`. Folder itu berisi tautan lokal dan tidak di-commit. Buat ulang di checkout atau worktree baru (PowerShell, dari root repo):
+
+```powershell
+New-Item -ItemType Directory -Force .claude\skills | Out-Null
+Get-ChildItem .agents\skills -Directory | Where-Object { -not (Test-Path ".claude\skills\$($_.Name)") } | ForEach-Object { New-Item -ItemType Junction -Path ".claude\skills\$($_.Name)" -Target $_.FullName }
+```
+
 ---
 
 ## 7. Protokol setiap sesi

@@ -10,13 +10,14 @@ node scripts/build-email-templates.mjs
 
 ## Mengapa tanpa nama pengguna
 
-Template sengaja tidak menyapa dengan nama. Metadata pendaftaran (`full_name`) diisi oleh siapa pun yang mendaftar, termasuk orang yang memakai alamat email orang lain. Bila nama itu dicetak di email, penipu dapat menitipkan teks atau tautan palsu di email resmi sekolah. Email cukup menyebut alamat penerima (`{{ .Email }}`).
+Template sengaja tidak menyapa dengan nama. Metadata pendaftaran (`full_name`) diisi oleh siapa pun yang mendaftar, termasuk orang yang memakai alamat email orang lain. Bila nama itu dicetak di email, penipu dapat menitipkan teks atau tautan palsu di email resmi sekolah. Mengikuti saran dokumentasi Supabase, email auth tidak memuat data milik pengguna kecuali alamat lama/baru pada template ganti email.
 
 ## Syarat di produksi
 
-1. **SMTP sendiri wajib.** Layanan email bawaan Supabase hanya untuk uji coba: kuotanya sangat kecil dan penerimanya terbatas. Selain itu, project Free plan yang dibuat sejak 3 Juni 2026 tidak dapat mengubah template selama memakai email bawaan. Siapkan SMTP lebih dulu (mis. Resend, Brevo, atau SMTP Google Workspace sekolah), lalu verifikasi domain pengirim (SPF dan DKIM). Verifikasi DNS bisa memakan waktu sampai 1-2 hari, jadi mulai sedini mungkin.
-2. **Confirm email aktif** (Authentication, lalu Providers, lalu Email). Tanpa itu, email konfirmasi tidak pernah dikirim.
-3. **Notifikasi keamanan**: aktifkan *Password changed*, *MFA factor enrolled*, dan *MFA factor unenrolled* di halaman yang sama dengan template.
+1. **SMTP sendiri wajib.** Layanan email bawaan Supabase hanya mengirim ke alamat anggota tim organisasi Supabase; alamat lain ditolak (`email_address_not_authorized`), dan kuotanya per jam sangat kecil. Selain itu, project Free plan yang dibuat sejak 3 Juni 2026 tidak dapat mengubah template selama memakai email bawaan. Siapkan SMTP lebih dulu (mis. Resend, Brevo, atau SMTP Google Workspace sekolah), lalu verifikasi domain pengirim (SPF dan DKIM). Verifikasi DNS bisa memakan waktu sampai 1-2 hari, jadi mulai sedini mungkin.
+2. **Naikkan batas email per jam.** Setelah SMTP dipasang lewat Dashboard, batasnya 30 email per jam untuk seluruh project. Pada hari pertama, banyak orang tua mendaftar dan meminta pemulihan bersamaan; atur di Authentication, lalu Rate Limits (mis. 150-300 per jam, sesuai kuota layanan SMTP). Bila batas habis, pengguna melihat galat `email rate limit exceeded`.
+3. **Confirm email aktif** (Authentication, lalu Providers, lalu Email). Tanpa itu, email konfirmasi tidak pernah dikirim.
+4. **Notifikasi keamanan**: aktifkan *Password changed*, *MFA factor enrolled*, dan *MFA factor unenrolled* di halaman yang sama dengan template.
 
 ## Memasang template di produksi
 

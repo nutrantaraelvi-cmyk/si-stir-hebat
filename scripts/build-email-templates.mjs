@@ -26,7 +26,7 @@ const layout = ({ heading, body }) => `<!doctype html>
       <h1 style="margin:0 0 16px;font-size:20px">${heading}</h1>
       ${body}
       <hr style="margin:24px 0;border:0;border-top:1px solid #e7e3f0">
-      <p style="margin:0;color:#5b5670;font-size:12px">Email ini dikirim otomatis oleh ${escape(SCHOOL.appName)} untuk {{ .Email }}. Petugas sekolah tidak pernah meminta kata sandi atau kode verifikasi Anda. Jangan teruskan email ini kepada siapa pun.</p>
+      <p style="margin:0;color:#5b5670;font-size:12px">Email ini dikirim otomatis oleh ${escape(SCHOOL.appName)} dari ${escape(SCHOOL.name)}. Petugas sekolah tidak pernah meminta kata sandi atau kode verifikasi Anda. Jangan teruskan email ini kepada siapa pun.</p>
     </div>
   </body>
 </html>

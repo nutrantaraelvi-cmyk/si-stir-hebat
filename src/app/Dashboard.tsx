@@ -14,7 +14,10 @@ import { PrincipalWorkspace } from './dashboard/PrincipalWorkspace'
 import { ParentWorkspace } from './dashboard/ParentWorkspace'
 import { WorkspaceContext } from './dashboard/workspace-context'
 import { personaFor } from './dashboard/role-persona'
+import { callName, greetingFor, isSchoolHoliday, todayLabel } from './dashboard/personalization'
+import { SCHOOL } from '../config/school'
 import '../styles/app/Dashboard.css'
+import { formatSchoolDate } from '../utils/date'
 
 type SchoolProfile = { full_name: string; role: string }
 function QuickLink({ to, icon: Icon, title, detail }: { to: string; icon: LucideIcon; title: string; detail: string }) {
@@ -144,20 +147,25 @@ function SchoolDashboard({ userId }: { userId: string }) {
   const canRead = canReadAnnouncements(profile?.role ?? null)
   const canManage = canManageAnnouncements(profile?.role ?? null)
   const persona = personaFor(profile?.role)
-  const today = new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const now = new Date()
+  const today = todayLabel(now)
+  const name = callName(profile?.role, profile?.full_name)
+  const greeting = `${greetingFor(now)}${name ? `, ${name}` : ''}${profile?.role === 'student' ? '!' : '.'}`
   const newsCounts = [publishedCount !== null && `${publishedCount} terbit`, canManage && draftCount !== null && `${draftCount} draf`].filter(Boolean).join(' · ')
   return <section className={`board dashboard${persona && profile ? ` dashboard--${profile.role}` : ''}`}>
     <div className="board-heading dashboard-heading"><div>
       <p className="dashboard-meta"><span>{today}</span>{profile?.full_name.trim() && <span>{profile.full_name}</span>}{profile && <span className="role-stamp"><span className="sr-only">Anda masuk sebagai </span><strong>{schoolRoleLabels[profile.role] ?? 'Belum tersedia'}</strong></span>}</p>
       <h1>{persona?.spaceTitle ?? 'Dashboard'}</h1>
+      {profile && <p className="dashboard-greeting">{persona ? `${persona.hello}! ` : ''}{greeting}</p>}
       <p>{persona?.lead ?? 'Kabar sekolah, ringkasan kelas, dan layanan akun Anda.'}</p>
+      {persona && <p className="dashboard-day-note">{isSchoolHoliday(now) ? persona.dayNote.holiday : persona.dayNote.school}</p>}
     </div><button className="refresh-button" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button></div>
     {loading ? <p role="status">Menyiapkan dashboard…</p> : <>
       {profileError && <p className="error" role="alert">{profileError}</p>}
       {profile && persona && <section className={`role-space role-space--${profile.role}`} data-reveal aria-labelledby="role-space-title">
         <span className="role-persona-emblem" aria-hidden="true"><persona.icon size={18} strokeWidth={1.5}/></span>
         <div className="role-persona">
-          <p className="role-space-label" id="role-space-title">{persona.character} di SDN 03 Wonosari</p>
+          <p className="role-space-label" id="role-space-title">{persona.character} di {SCHOOL.name}</p>
           <ul className="role-persona-traits" aria-label="Karakter ruang">{persona.traits.map(trait => <li key={trait}>{trait}</li>)}</ul>
           <p className="role-space-body">{persona.spaceBody}</p>
         </div>
@@ -178,7 +186,7 @@ function SchoolDashboard({ userId }: { userId: string }) {
         {newsError && <p className="error" role="alert">{newsError}</p>}
         <section className="dashboard-section dashboard-news" aria-labelledby="latest-news">
           <div className="section-heading section-heading--row"><div><h2 id="latest-news">Kabar terbaru</h2>{newsCounts && <p className="news-counts">Pengumuman {newsCounts}</p>}</div><Link to="/pengumuman">Lihat semua</Link></div>
-          {recent.length ? recent.map(item => <article className="news-preview" data-reveal key={item.id}><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}</time><h3>{item.title}</h3><p>{item.body.length > 220 ? `${item.body.slice(0, 220)}…` : item.body}</p></article>) : !newsError && <p className="empty">Belum ada pengumuman terbit. Kabar sekolah akan tampil di sini.</p>}
+          {recent.length ? recent.map(item => <article className="news-preview" data-reveal key={item.id}><time dateTime={item.created_at}>{formatSchoolDate(item.created_at)}</time><h3>{item.title}</h3><p>{item.body.length > 220 ? `${item.body.slice(0, 220)}…` : item.body}</p></article>) : !newsError && <p className="empty">Belum ada pengumuman terbit. Kabar sekolah akan tampil di sini.</p>}
         </section>
       </>}
     </>}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { personaFor, rolePersonas } from '../src/app/dashboard/role-persona.ts'
 
 const roles = ['student', 'teacher', 'parent', 'principal', 'administrator']
-const textOf = persona => [persona.lead, persona.spaceBody, persona.shortcuts.intro, persona.shortcuts.empty].join(' ')
+const textOf = persona => [persona.lead, persona.spaceBody, persona.shortcuts.intro, persona.shortcuts.empty, persona.dayNote.school, persona.dayNote.holiday].join(' ')
 
 test('kelima ruang peran punya karakter, lambang, dan sifat sendiri', () => {
   assert.deepEqual(Object.keys(rolePersonas).sort(), [...roles].sort())
@@ -35,4 +35,13 @@ test('peran tak dikenal atau belum ditetapkan tidak mendapat persona', () => {
   assert.equal(personaFor('pending'), null)
   assert.equal(personaFor('toString'), null)
   assert.equal(personaFor('teacher'), rolePersonas.teacher)
+})
+
+test('tiap ruang punya catatan hari sekolah dan hari libur yang berbeda', () => {
+  for (const role of roles) {
+    const { school, holiday } = rolePersonas[role].dayNote
+    assert.ok(school.length > 20 && holiday.length > 20, role)
+    assert.notEqual(school, holiday, role)
+    assert.match(holiday, /libur|tidak ada kegiatan sekolah/i, role)
+  }
 })

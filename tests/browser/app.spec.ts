@@ -1927,6 +1927,24 @@ for (const [role, character, trait, voice] of [
   await expect(page.locator('.board-heading').first()).toContainText(voice)
 })
 
+for (const [role, greeting, schoolDay, holiday] of [
+  ['student', 'Selamat siang, Pengguna!', 'Cek jadwal hari ini', 'Hari ini libur sekolah. Istirahat'],
+  ['teacher', 'Selamat siang, Pengguna Uji.', 'Mulai dari absensi kelas', 'Hari ini libur sekolah. Anda tetap'],
+] as const) test(`${role} dashboard greets by name in WITA and follows the school day`, async ({ page }) => {
+  // Senin 11.30 WITA (WIB masih 10.30, "pagi"): sapaan mengikuti jam sekolah.
+  await page.clock.setFixedTime(new Date('2026-12-28T03:30:00Z'))
+  await mockSchool(page, { role })
+  await page.goto('/dashboard')
+  const heading = page.locator('.dashboard-heading')
+  await expect(heading.locator('.dashboard-greeting')).toContainText(greeting)
+  await expect(heading.locator('.dashboard-day-note')).toContainText(schoolDay)
+  await expect(heading).toContainText('Senin, 28 Desember 2026')
+  // Minggu 00.30 WITA (WIB masih Sabtu 23.30).
+  await page.clock.setFixedTime(new Date('2026-12-26T16:30:00Z'))
+  await page.reload()
+  await expect(heading.locator('.dashboard-day-note')).toContainText(holiday)
+})
+
 test('school overview renders active registry counts from the overview call', async ({ page }) => {
   await mockSchool(page)
   await page.route('**/rpc/dashboard_overview', route => route.fulfill({ json: {

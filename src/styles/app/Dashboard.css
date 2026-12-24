@@ -6,7 +6,10 @@
 /* ---------- Judul halaman: nama ruang, tanggal, nama, stempel peran ---------- */
 .dashboard-heading { align-items: flex-end; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 .dashboard-heading h1 { margin: 8px 0 8px; font-size: 32px; line-height: 1.15; }
-.dashboard-heading > div > p:last-child { max-width: 40rem; margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.6; }
+.dashboard-heading > div > p:not(.dashboard-meta):not(.dashboard-greeting) { max-width: 40rem; margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.6; }
+/* Sapaan personal: jam WITA dan nama; catatan hari mengikuti peran. */
+.dashboard-heading .dashboard-greeting { margin: 0 0 4px; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.4; }
+.dashboard-heading .dashboard-day-note { margin-top: 8px; color: var(--brand); font-size: 14px; font-weight: 500; }
 .dashboard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; color: var(--muted); font-size: 13px; line-height: 20px; }
 .dashboard-meta > span:not(.role-stamp):not(:first-child)::before { margin-right: 12px; color: #c9c6c0; content: '·'; }
 /* Detail khas: label peran seperti cap stempel sekolah, garis ungu tipis dan sudut kecil. */

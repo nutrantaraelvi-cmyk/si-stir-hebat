@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_PINNED, MAX_RECENT, greetingFor, movePinned, parsePreferences, pickAllowed, preferencesKey, recordVisit, togglePinned } from '../src/app/dashboard/personalization.ts'
+import {
+  callName, isSchoolHoliday, MAX_PINNED, MAX_RECENT, greetingFor, movePinned, parsePreferences, pickAllowed, preferencesKey, recordVisit, togglePinned } from '../src/app/dashboard/personalization.ts'
 
 const empty = { pinned: [], recent: [], custom: false }
 
@@ -60,10 +61,23 @@ test('kunci penyimpanan dipisah per peran dan akun', () => {
   assert.notEqual(preferencesKey('u1', 'teacher'), preferencesKey('u2', 'teacher'))
 })
 
-test('sapaan mengikuti jam Asia/Jakarta', () => {
-  assert.equal(greetingFor(new Date('2026-11-25T00:30:00Z')), 'Selamat pagi') // 07.30 WIB
-  assert.equal(greetingFor(new Date('2026-11-25T05:00:00Z')), 'Selamat siang') // 12.00 WIB
-  assert.equal(greetingFor(new Date('2026-11-25T09:00:00Z')), 'Selamat sore') // 16.00 WIB
-  assert.equal(greetingFor(new Date('2026-11-25T14:00:00Z')), 'Selamat malam') // 21.00 WIB
-  assert.equal(greetingFor(new Date('2026-11-24T20:30:00Z')), 'Selamat malam') // 03.30 WIB
+test('sapaan mengikuti jam sekolah (WITA, Asia/Makassar)', () => {
+  assert.equal(greetingFor(new Date('2026-11-24T23:30:00Z')), 'Selamat pagi') // 07.30 WITA
+  assert.equal(greetingFor(new Date('2026-11-25T03:30:00Z')), 'Selamat siang') // 11.30 WITA (10.30 WIB masih pagi)
+  assert.equal(greetingFor(new Date('2026-11-25T08:00:00Z')), 'Selamat sore') // 16.00 WITA
+  assert.equal(greetingFor(new Date('2026-11-25T13:00:00Z')), 'Selamat malam') // 21.00 WITA
+  assert.equal(greetingFor(new Date('2026-11-24T19:30:00Z')), 'Selamat malam') // 03.30 WITA
+})
+
+test('murid dipanggil nama depan; orang dewasa nama lengkap; nama kosong tidak disapa', () => {
+  assert.equal(callName('student', '  Budi   Santoso '), 'Budi')
+  assert.equal(callName('teacher', 'Sari  Wulandari'), 'Sari Wulandari')
+  assert.equal(callName('parent', '   '), null)
+  assert.equal(callName('principal', undefined), null)
+})
+
+test('hari Minggu WITA adalah hari libur sekolah; Sabtu tetap hari sekolah', () => {
+  assert.equal(isSchoolHoliday(new Date('2026-12-26T23:30:00Z')), true) // Minggu 07.30 WITA
+  assert.equal(isSchoolHoliday(new Date('2026-12-26T15:30:00Z')), false) // Sabtu 23.30 WITA
+  assert.equal(isSchoolHoliday(new Date('2026-12-27T16:30:00Z')), false) // Senin 00.30 WITA (WIB masih Minggu)
 })

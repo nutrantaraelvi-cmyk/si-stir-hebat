@@ -26,6 +26,8 @@ export type RolePersona = {
   motto: string
   /** Panel pintasan. */
   shortcuts: { title: string; toggle: string; intro: string; empty: string }
+  /** Catatan di bawah sapaan: hari sekolah (Senin-Sabtu) dan hari libur (Minggu). */
+  dayNote: { school: string; holiday: string }
 }
 
 const formalShortcuts = {
@@ -46,6 +48,10 @@ export const rolePersonas: Record<PersonaRole, RolePersona> = {
     spaceBody: 'Materi, tugas, jadwal, dan catatan belajarmu ada di satu tempat.',
     spaceAction: 'Lihat kegiatan belajar',
     motto: 'Ayo belajar',
+    dayNote: {
+      school: 'Cek jadwal hari ini dan tugas yang belum kamu kumpulkan, ya.',
+      holiday: 'Hari ini libur sekolah. Istirahat yang cukup, lalu baca lagi materi favoritmu.',
+    },
     shortcuts: {
       title: 'Pintasanku',
       toggle: 'Atur pintasanku',
@@ -64,6 +70,10 @@ export const rolePersonas: Record<PersonaRole, RolePersona> = {
     spaceBody: 'Siapkan materi dan perangkat ajar, lalu lanjutkan kegiatan kelas sesuai penugasan Anda.',
     spaceAction: 'Buka ruang guru',
     motto: 'Ruang untuk berkarya',
+    dayNote: {
+      school: 'Mulai dari absensi kelas, lalu lanjutkan materi dan penilaian Anda.',
+      holiday: 'Hari ini libur sekolah. Anda tetap dapat menyiapkan materi untuk pekan depan.',
+    },
     shortcuts: { ...formalShortcuts, intro: 'Layanan mengajar yang paling sering Anda pakai tampil paling atas. Pilihan ini hanya tersimpan di perangkat ini.' },
   },
   // Orang tua/wali: hangat dan menenangkan, sapaan "Bapak/Ibu", anak disebut "ananda".
@@ -77,6 +87,10 @@ export const rolePersonas: Record<PersonaRole, RolePersona> = {
     spaceBody: 'Dampingi belajar ananda dan tetap terhubung dengan guru serta sekolah.',
     spaceAction: 'Buka ruang keluarga',
     motto: 'Dekat dan peduli',
+    dayNote: {
+      school: 'Bapak/Ibu dapat melihat kehadiran ananda dan kabar terbaru dari sekolah.',
+      holiday: 'Hari ini libur sekolah. Bapak/Ibu dapat menemani ananda membaca dan mengisi 7 Kebiasaan.',
+    },
     shortcuts: { ...formalShortcuts, empty: 'untuk menyematkan layanan yang sering Bapak/Ibu buka.', intro: 'Layanan pilihan Bapak/Ibu tampil paling atas. Pilihan ini hanya tersimpan di perangkat ini.' },
   },
   // Kepala sekolah: formal, ringkas, berorientasi keputusan dan tindak lanjut.
@@ -90,6 +104,10 @@ export const rolePersonas: Record<PersonaRole, RolePersona> = {
     spaceBody: 'Ringkasan supervisi, perangkat ajar yang menunggu keputusan, dan kondisi layanan sekolah.',
     spaceAction: 'Buka ruang kepsek',
     motto: 'Arahkan dengan bijak',
+    dayNote: {
+      school: 'Tinjau sesi supervisi dan modul ajar yang menunggu keputusan Bapak/Ibu.',
+      holiday: 'Hari ini libur sekolah. Ringkasan supervisi tetap dapat Bapak/Ibu tinjau kapan saja.',
+    },
     shortcuts: { ...formalShortcuts, intro: 'Hal yang perlu Bapak/Ibu pantau tampil paling atas. Pilihan ini hanya tersimpan di perangkat ini.', empty: 'untuk menyematkan layanan yang sering Bapak/Ibu pantau.' },
   },
   // Administrator: lugas, teliti, menyebut status dan objek data dengan tepat.
@@ -103,6 +121,10 @@ export const rolePersonas: Record<PersonaRole, RolePersona> = {
     spaceBody: 'Kelola data dasar, periksa tautan akun, dan pantau layanan sekolah dari satu tempat.',
     spaceAction: 'Buka pusat kendali',
     motto: 'Data rapi, sekolah tenang',
+    dayNote: {
+      school: 'Periksa akun yang menunggu verifikasi sebelum Anda mengubah data lain.',
+      holiday: 'Hari ini libur sekolah. Waktu yang tepat bagi Anda untuk merapikan data dasar.',
+    },
     shortcuts: { ...formalShortcuts, intro: 'Tugas pengelolaan yang sering Anda kerjakan tampil paling atas. Pilihan ini hanya tersimpan di perangkat ini.' },
   },
 }

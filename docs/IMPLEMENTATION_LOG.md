@@ -6,6 +6,8 @@
 - Email Auth berbahasa Indonesia: 8 template dari `scripts/build-email-templates.mjs`, dirujuk `supabase/config.toml` lokal. Template tidak memakai `{{ .Data }}` (metadata pendaftaran dapat diisi siapa pun). Panduan pemasangan dan SMTP: [EMAIL_AUTH.md](EMAIL_AUTH.md).
 - Migration 2FA diberi versi `20261224090000` (sebelumnya `20261223090000`, bertabrakan dengan migration di `ai/claude-kepsek-f1-f3`), stub `auth.jwt`/`auth.mfa_factors` ditambahkan ke replay PGlite bersama, dan `tests/mfa-enforcement.test.mjs` menguji perilakunya (aal1 ditolak, aal2 dan akun tanpa faktor lolos, audit login tetap tercatat, policy ada di semua tabel).
 - Checklist pemilik: [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md).
+- Branch `ai/claude-cloudflare`, `ai/claude-laporan-wali-jenis`, dan `ai/claude-kepsek-f1-f3` digabung ke branch ini (konflik `vite.config.ts`, `.gitignore`, `AbsenceReportCard.tsx`, `PrincipalWorkspace.tsx`, dan dokumen diselesaikan), sehingga launch cukup satu PR. `ai/claude-zona-wita` digantikan; tes belum ter-commit di worktree `wt-zona-wita` bertentangan dengan keputusan batas hari database.
+- Perbaikan: halaman Akun di ponsel (kartu identitas 52 px, sudah ada di produksi sejak e832a1f) dan navigasi yang tidak membaca ulang peran setelah sesi naik ke aal2.
 - Tidak ada perubahan hosted, `config push`, atau deploy.
 
 ## Timeout global klien Supabase dan dokumen ketahanan (Claude) - 23 Desember 2026

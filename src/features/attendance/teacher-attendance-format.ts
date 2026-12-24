@@ -1,4 +1,5 @@
 import type { TeacherAttendanceCorrection } from './api/teacher-attendance'
+import { formatSchoolDate, formatSchoolDateTime, formatSchoolTime, schoolDateOffset, schoolLocalToIso } from '../../utils/date'
 
 export type CorrectionStatus = TeacherAttendanceCorrection['status']
 
@@ -14,22 +15,22 @@ export function emptyDraft(): CorrectionDraft {
   return { request_id: crypto.randomUUID(), attendance_on: '', proposed_check_in_at: '', proposed_check_out_at: '', reason: '' }
 }
 
-export function jakartaDate(offsetDays = 0) {
-  return new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+export function schoolDate(offsetDays = 0) {
+  return schoolDateOffset(offsetDays)
 }
 
-export function jakartaIso(value: string) {
-  return value ? new Date(`${value}:00+07:00`).toISOString() : null
+export function schoolIso(value: string) {
+  return schoolLocalToIso(value)
 }
 
 export function formatDate(value: string) {
-  return new Date(`${value}T00:00:00+07:00`).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })
+  return formatSchoolDate(value)
 }
 
 export function formatTime(value: string | null) {
-  return value ? new Date(value).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) : '—'
+  return value ? formatSchoolTime(value) : '—'
 }
 
 export function formatMoment(value: string) {
-  return new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })
+  return formatSchoolDateTime(value, { dateStyle: 'medium', timeStyle: 'short' })
 }

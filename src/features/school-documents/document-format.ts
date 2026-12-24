@@ -1,4 +1,5 @@
 import type { DocumentCategory, SchoolDocumentCategory, SchoolDocumentStatus } from './api'
+import { formatSchoolDateTime } from '../../utils/date'
 
 export const statusLabels: Record<SchoolDocumentStatus, string> = {
   draft: 'Draf',
@@ -21,7 +22,7 @@ export const acceptedFiles = '.pdf,.jpg,.jpeg,.png,.docx,.xlsx'
 export const maxFileHelp = 'PDF, JPEG, PNG, DOCX, atau XLSX; maksimal 10 MB.'
 
 export function formatDate(value: string) {
-  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
+  return formatSchoolDateTime(value, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function formatSize(bytes: number) {

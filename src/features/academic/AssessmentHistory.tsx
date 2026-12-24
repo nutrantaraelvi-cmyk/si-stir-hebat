@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { SCHOOL_TIME_LABEL, formatSchoolDateTime } from '../../utils/date'
 
 type Event = { id: string; old_score: number | null; score: number | null; feedback: string; change_reason: string; revision: number; created_at: string }
 
@@ -32,7 +33,7 @@ export function AssessmentHistory({ resultId }: { resultId: string }) {
       : rows === null ? <p role="status">Memuat riwayat…</p>
         : !rows.length ? <p>Belum ada perubahan nilai pada halaman ini.</p>
           : rows.slice(0, 20).map(row => <article key={row.id}>
-            <p>Revisi {row.revision} · <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB</time></p>
+            <p>Revisi {row.revision} · <time dateTime={row.created_at}>{formatSchoolDateTime(row.created_at)} {SCHOOL_TIME_LABEL}</time></p>
             <p>{row.old_score ?? 'Belum dinilai'} → {row.score ?? 'Belum dinilai'}</p>
             {row.feedback && <p className="announcement-body">{row.feedback}</p>}
             {row.change_reason && <p>Alasan: {row.change_reason}</p>}

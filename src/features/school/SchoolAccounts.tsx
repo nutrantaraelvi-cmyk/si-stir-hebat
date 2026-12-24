@@ -5,6 +5,7 @@ import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedb
 import { supabase } from '../../lib/supabase'
 import { aktifkanAkun, batalkanVerifikasi, daftarAkunMenunggu, PENDING_ACCOUNTS_LIMIT, roleLabels, verifikasiIdentitas, type AssignableRole, type LinkPrefill, type PendingAccount } from './accounts-api'
 import '../../styles/features/school/SchoolAccounts.css'
+import { formatSchoolDate } from '../../utils/date'
 
 const roleOptions = Object.entries(roleLabels) as [AssignableRole, string][]
 const identityChecks: Record<AssignableRole, string[]> = {
@@ -14,7 +15,7 @@ const identityChecks: Record<AssignableRole, string[]> = {
   principal: ['Nama sama dengan data kepala sekolah.', 'Pemilik akun benar kepala sekolah (dikonfirmasi langsung).'],
 }
 const linkTargets: Partial<Record<AssignableRole, string>> = { teacher: 'Tautkan ke data guru', student: 'Tautkan ke data murid', parent: 'Tautkan ke data anak' }
-const dateLabel = (value: string) => new Date(value).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' })
+const dateLabel = (value: string) => formatSchoolDate(value, {})
 
 function AccountReview({ account, busy, onVerify, onReset, onActivate, onClose }: {
   account: PendingAccount

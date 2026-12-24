@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { isStaff } from '../../utils/permissions'
-import { schoolToday } from '../../utils/date'
+import { SCHOOL_TIME_LABEL, formatSchoolDateTime, schoolToday } from '../../utils/date'
 import { academicExportCells, academicExportHeaders, developmentPoints, orderAcademicRows, reportLimit, scorePercent, studentChoices, validateAcademicRange,
   type AcademicReportRow, type Choice, type ReportAssessment } from './academic-report-model'
 import '../../styles/features/academic/AcademicReport.css'
@@ -59,7 +59,7 @@ export function AcademicReport({ role }: { role: string }) {
         if (values.count === null || values.count > reportLimit || values.data.length !== values.count) {
           setError('Rekap melebihi 500 hasil atau belum lengkap. Persempit tanggal, kelas, atau mata pelajaran, lalu tampilkan kembali.'); return
         }
-        setResult({ rows: orderAcademicRows(values.data), loaded: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) })
+        setResult({ rows: orderAcademicRows(values.data), loaded: formatSchoolDateTime(new Date()) })
       } catch {
         if (!controller.signal.aborted) setError('Rekap gagal dimuat lengkap. Tampilkan kembali untuk mencoba lagi.')
       }
@@ -131,7 +131,7 @@ export function AcademicReport({ role }: { role: string }) {
     {error && <ErrorNotice>{error}</ErrorNotice>}
     {request && !result && !error && <LoadingState>Memuat rekap akademik…</LoadingState>}
     {result && request && <>
-      <p role="status">{result.rows.length} hasil dimuat · {request.start} sampai {request.end} · {result.loaded} WIB.</p>
+      <p role="status">{result.rows.length} hasil dimuat · {request.start} sampai {request.end} · {result.loaded} {SCHOOL_TIME_LABEL}.</p>
       {!result.rows.length ? <EmptyState>Tidak ada hasil yang dapat diakses pada filter ini.</EmptyState> : <>
         <label htmlFor="academic-student">Siswa rekap akademik</label>
         <select id="academic-student" value={student} disabled={exporting} onChange={event => { setStudent(event.target.value); setPage(0); setExportError('') }}>

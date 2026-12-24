@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { createCsv, downloadCsv } from '../../utils/csv'
-import { schoolToday } from '../../utils/date'
+import { SCHOOL_TIME_LABEL, formatSchoolDateTime, schoolToday } from '../../utils/date'
 import { catatanRekapSesi, sesiRekapAbsensi } from './api/student-attendance'
 import { summarizeReport, validateReportRange, type ReportRecord } from './report-model'
 import '../../styles/features/attendance/AttendanceReport.css'
@@ -45,7 +45,7 @@ export function AttendanceReport({ classes }: { classes: Choice[] }) {
         const batches = await Promise.all(list.slice(index,index+4).map(item=>catatanRekapSesi(client,item.id,abort.signal)))
         records.push(...batches.flat())
       }
-      if (!abort.signal.aborted) setResult({label:choice.label,start,end,sessions:list.length,rows:summarizeReport(records),loaded:new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})})
+      if (!abort.signal.aborted) setResult({label:choice.label,start,end,sessions:list.length,rows:summarizeReport(records),loaded:formatSchoolDateTime(new Date())})
     } catch { if (!abort.signal.aborted) setError('Rekap belum dapat dimuat lengkap. Periksa koneksi dan izin, lalu tampilkan kembali. Tidak ada hasil parsial yang diekspor.') }
     finally { if (!abort.signal.aborted) setLoading(false) }
   }
@@ -76,7 +76,7 @@ export function AttendanceReport({ classes }: { classes: Choice[] }) {
       <button className="button" disabled={!classId} type="submit">Tampilkan rekap</button>
     </fieldset></form>
     {loading && <LoadingState>Memuat rekap lengkap…</LoadingState>}{error && <ErrorNotice>{error}</ErrorNotice>}
-    {result && <><p role="status">{result.label} · {result.start} sampai {result.end} · {result.sessions} sesi terlihat. Dimuat {result.loaded} (Asia/Jakarta).</p><p className="help">Nama/kode mengikuti snapshot terakhir pada rentang ini. Rekap bukan persentase kehadiran atau bukti tidak adanya sesi yang tidak dapat diakses. Perubahan selama pemuatan dapat terlihat pada waktu berbeda; tampilkan kembali untuk memperbarui.</p>
+    {result && <><p role="status">{result.label} · {result.start} sampai {result.end} · {result.sessions} sesi terlihat. Dimuat {result.loaded} {SCHOOL_TIME_LABEL}.</p><p className="help">Nama/kode mengikuti snapshot terakhir pada rentang ini. Rekap bukan persentase kehadiran atau bukti tidak adanya sesi yang tidak dapat diakses. Perubahan selama pemuatan dapat terlihat pada waktu berbeda; tampilkan kembali untuk memperbarui.</p>
       {!result.rows.length ? <EmptyState>Tidak ada catatan absensi yang dapat Anda akses pada rentang ini.</EmptyState> : <>
         <div className="actions">
           <button className="refresh-button" type="button" onClick={exportReport}>Ekspor rekap (CSV)</button>

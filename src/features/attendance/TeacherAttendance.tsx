@@ -3,7 +3,7 @@ import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
-import { schoolToday } from '../../utils/date'
+import { SCHOOL_TIME_LABEL, schoolToday } from '../../utils/date'
 import { canCheckInTeacherAttendance, canReadTeacherAttendance, canReviewTeacherAttendance } from '../../utils/permissions'
 import {
   ajukanKoreksiAbsensiGuru,
@@ -16,7 +16,7 @@ import {
 } from './api/teacher-attendance'
 import { TeacherCorrectionForm } from './TeacherCorrectionForm'
 import { TeacherCorrectionList } from './TeacherCorrectionList'
-import { emptyDraft, formatDate, formatTime, jakartaDate, jakartaIso, type CorrectionDraft, type CorrectionStatus } from './teacher-attendance-format'
+import { emptyDraft, formatDate, formatTime, schoolDate, schoolIso, type CorrectionDraft, type CorrectionStatus } from './teacher-attendance-format'
 
 type PageState =
   | { state: 'loading' }
@@ -27,8 +27,8 @@ type PageState =
 export function TeacherAttendance() {
   const { session } = useAuth()
   const [pageState, setPageState] = useState<PageState>({ state: 'loading' })
-  const [from, setFrom] = useState(jakartaDate(-13))
-  const [through, setThrough] = useState(jakartaDate())
+  const [from, setFrom] = useState(schoolDate(-13))
+  const [through, setThrough] = useState(schoolDate())
   const [appliedFrom, setAppliedFrom] = useState(from)
   const [appliedThrough, setAppliedThrough] = useState(through)
   const [page, setPage] = useState(0)
@@ -159,8 +159,8 @@ export function TeacherAttendance() {
       await ajukanKoreksiAbsensiGuru(client, {
         request_id: request.request_id,
         attendance_on: request.attendance_on,
-        proposed_check_in_at: jakartaIso(request.proposed_check_in_at),
-        proposed_check_out_at: jakartaIso(request.proposed_check_out_at),
+        proposed_check_in_at: schoolIso(request.proposed_check_in_at),
+        proposed_check_out_at: schoolIso(request.proposed_check_out_at),
         reason: request.reason,
       })
       setCorrectionRequest(null)
@@ -245,7 +245,7 @@ export function TeacherAttendance() {
             <span className="badge">Masuk {formatTime(row.check_in_at)}</span>
             <span className="badge">Keluar {formatTime(row.check_out_at)}</span>
           </div>
-          <p className="help">Revisi {row.revision}. Waktu ditampilkan dalam zona Asia/Jakarta.</p>
+          <p className="help">Revisi {row.revision}. Waktu ditampilkan dalam {SCHOOL_TIME_LABEL}.</p>
         </article>)}</div>}
       <TruncationNotice hasMore={hasMore}/>
       <nav className="pagination" aria-label="Halaman riwayat absensi guru">

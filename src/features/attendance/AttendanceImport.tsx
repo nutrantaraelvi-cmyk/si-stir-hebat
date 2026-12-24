@@ -6,6 +6,7 @@ import { templateRows, validateImportFile, validateImportRows, type ImportPlan }
 import { parseAttendanceFile } from './xlsx-client'
 import { imporAbsensi, riwayatImporAbsensi, type AttendanceImportItem } from './api/student-attendance'
 import '../../styles/features/attendance/AttendanceImport.css'
+import { formatSchoolDateTime } from '../../utils/date'
 
 type ImportHistory=AttendanceImportItem
 type Prepared={plan:ImportPlan;requestId:string;name:string;sha:string}
@@ -101,6 +102,6 @@ export function AttendanceImport({sessionId,sessionLabel,sessionDate,records,can
       </div>}
     </>}
     <h3>Riwayat impor sesi ini</h3><p className="help">Menampilkan 20 impor terbaru. File asli tidak disimpan di server.</p>
-    {historyError ? <ErrorNotice onRetry={()=>setAttempt(value=>value+1)}>{historyError}</ErrorNotice> : !ready ? <p role="status">Memuat riwayat impor…</p> : !history.length ? <EmptyState>Belum ada impor pada sesi ini.</EmptyState> : <ul className="attendance-history">{history.map(item=><li key={item.id}><strong>{item.source_name}</strong><span>{item.changed_count} perubahan dari {item.row_count} baris</span><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</time></li>)}</ul>}
+    {historyError ? <ErrorNotice onRetry={()=>setAttempt(value=>value+1)}>{historyError}</ErrorNotice> : !ready ? <p role="status">Memuat riwayat impor…</p> : !history.length ? <EmptyState>Belum ada impor pada sesi ini.</EmptyState> : <ul className="attendance-history">{history.map(item=><li key={item.id}><strong>{item.source_name}</strong><span>{item.changed_count} perubahan dari {item.row_count} baris</span><time dateTime={item.created_at}>{formatSchoolDateTime(item.created_at)}</time></li>)}</ul>}
   </section>
 }

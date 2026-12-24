@@ -1,5 +1,6 @@
 import type { GuardianAbsenceReport } from './api/absence-reports'
 import { Attachments, absenceFiles } from '../../components/ui/Attachments'
+import { formatSchoolDate } from '../../utils/date'
 
 export const statusLabels: Record<GuardianAbsenceReport['status'], string> = {
   submitted: 'Menunggu pemeriksaan guru',
@@ -21,7 +22,7 @@ type Props = {
 export function AbsenceReportCard({ item, studentName, canReview, canAttach, note, reviewing, onNote, onReview }: Props) {
   return <article className="announcement">
           <div className="announcement-meta">
-            <time dateTime={item.report_date}>{new Date(`${item.report_date}T00:00:00+07:00`).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+            <time dateTime={item.report_date}>{formatSchoolDate(item.report_date)}</time>
             <span className="badge">{statusLabels[item.status]}</span>
           </div>
           <h3>{studentName ?? 'Murid terhubung'}</h3>

@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { useOwnRole } from '../components/auth/use-own-role'
 import { announcementStatuses, canManageAnnouncements, canReadAnnouncements, validateAnnouncement, type Announcement, type AnnouncementStatus } from '../lib/announcements'
+import { formatSchoolDate } from '../utils/date'
+import { SCHOOL } from '../config/school'
 
 const pageSize = 10
 const columns = 'id, title, body, status, created_at'
@@ -98,7 +100,7 @@ function AnnouncementBoard({ userId }: { userId: string }) {
   }
 
   return <section className="board">
-    <div className="board-heading"><div><div className="eyebrow">KABAR SEKOLAH</div><h1>Pengumuman</h1><p>Informasi dan kegiatan SDN 03 Wonosari.</p></div><Link to="/akun">Akun saya</Link></div>
+    <div className="board-heading"><div><div className="eyebrow">KABAR SEKOLAH</div><h1>Pengumuman</h1><p>Informasi dan kegiatan {SCHOOL.name}.</p></div><Link to="/akun">Akun saya</Link></div>
     {message && <p className="status" role="status">{message}</p>}
     {loading ? <p role="status">Memuat pengumuman…</p> : error ? <div><p className="error" role="alert">{error}</p><button className="button" onClick={() => { if (roleState.state === 'error') setRoleAttempt(value => value + 1); setAttempt(value => value + 1) }}>Coba lagi</button></div>
       : !canReadAnnouncements(role) ? <div className="status">Peran sekolah Anda belum ditetapkan. Hubungi administrator untuk mendapatkan akses pengumuman.</div> : <>
@@ -113,7 +115,7 @@ function AnnouncementBoard({ userId }: { userId: string }) {
           <div className="actions"><button className="button" disabled={saving} type="submit">{saving ? 'Menyimpan…' : 'Simpan pengumuman'}</button><button className="button secondary" disabled={saving} type="button" onClick={() => setEditor(null)}>Batal</button></div>
         </form>}
         <div className="announcement-list">{items.length === 0 ? <p className="empty">{page > 0 ? 'Tidak ada pengumuman pada halaman ini.' : 'Belum ada pengumuman yang dapat ditampilkan.'}</p> : items.map(item => <article className="announcement" key={item.id}>
-          <div className="announcement-meta"><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}</time>{canManage && <span className={`badge ${item.status}`}>{announcementStatuses[item.status]}</span>}</div>
+          <div className="announcement-meta"><time dateTime={item.created_at}>{formatSchoolDate(item.created_at)}</time>{canManage && <span className={`badge ${item.status}`}>{announcementStatuses[item.status]}</span>}</div>
           <h2>{item.title}</h2><p className="announcement-body">{item.body}</p>
           {canManage && <button className="text-button" disabled={saving || Boolean(editor)} onClick={() => { setSaveError(''); setEditor({ id: item.id, title: item.title, body: item.body, status: item.status }) }}>Ubah pengumuman</button>}
         </article>)}</div>

@@ -1,5 +1,6 @@
 import { EmptyState } from '../../components/ui/Feedback'
 import { attendanceLabels, type AttendanceRecord } from './attendance-model'
+import { formatSchoolDateTime } from '../../utils/date'
 
 export type AttendanceHistoryItem = { id: string; record_id: string; old_status: keyof typeof attendanceLabels | null; new_status: keyof typeof attendanceLabels; reason: string; created_at: string }
 
@@ -11,7 +12,7 @@ export function AttendanceHistory({ history, records, truncated }: { history: At
     {!history.length ? <EmptyState>Belum ada riwayat pencatatan.</EmptyState> : <ul className="attendance-history">{history.map(item => <li key={item.id}>
       <strong>{records.find(record => record.id === item.record_id)?.student_name ?? 'Siswa'}</strong>
       <span>{item.old_status ? attendanceLabels[item.old_status] : 'Belum diisi'} → {attendanceLabels[item.new_status]}</span>
-      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</time>
+      <time dateTime={item.created_at}>{formatSchoolDateTime(item.created_at)}</time>
       {item.reason && <p>{item.reason}</p>}
     </li>)}</ul>}
   </section>

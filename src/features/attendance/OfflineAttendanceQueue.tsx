@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import type { AttendanceStatus } from './attendance-model'
 import { simpanAbsensi, statusCatatanSaatIni } from './api/student-attendance'
 import { classifySync, readQueue, writeQueue, type QueuedAttendance } from './offline-queue'
+import { formatSchoolDateTime } from '../../utils/date'
 
 const stateLabels: Record<QueuedAttendance['state'], string> = {
   pending: 'Belum tersinkron',
@@ -85,7 +86,7 @@ export function OfflineAttendanceQueue({ userId, version, onSynced }: { userId: 
     {queue.length > 0 && <ul className="attendance-history">{queue.map(entry => <li key={entry.id}>
       <strong>{entry.sessionLabel}</strong>
       <span>{entry.changes.length} perubahan · {stateLabels[entry.state]}</span>
-      <time dateTime={entry.queuedAt}>Dicatat {new Date(entry.queuedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</time>
+      <time dateTime={entry.queuedAt}>Dicatat {formatSchoolDateTime(entry.queuedAt)}</time>
       {entry.state !== 'pending' && <p>Muat ulang absensi, periksa status terbaru, lalu catat ulang bila masih perlu. Antrean ini tidak akan dikirim lagi.</p>}
       <div className="actions">
         <button className="text-button" type="button" disabled={syncing} onClick={() => discard(entry.id)}>Buang antrean</button>

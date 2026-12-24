@@ -1,6 +1,7 @@
 // Run with Node.js 22.18+: node --env-file=.env.local scripts/check-supabase.mjs
 import { getPublicSupabaseConfig } from '../src/lib/config.ts'
 import { isDatabasePermissionDenied } from './database-denial.mjs'
+import { anonDeniedTables, probeColumn } from './lib/anon-denied-tables.mjs'
 const config = getPublicSupabaseConfig(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 
 async function check() {
@@ -15,24 +16,8 @@ async function check() {
   const settings = await response.json()
   if (typeof settings.external?.email !== 'boolean') throw new Error('Respons bukan konfigurasi Supabase Auth yang dikenali.')
   console.log('Koneksi Supabase Auth berhasil. Email login: ' + (settings.external.email ? 'aktif' : 'nonaktif'))
-  for (const table of [
-    'profiles', 'announcements', 'school_settings', 'academic_years', 'semesters', 'subjects',
-    'school_classes', 'teachers', 'students', 'class_enrollments', 'teacher_assignments',
-    'attendance_sessions', 'attendance_records', 'attendance_changes', 'attendance_imports',
-    'teaching_journals', 'parent_student_relationships', 'account_relationship_events',
-    'teaching_modules', 'teaching_module_events', 'academic_supervisions', 'academic_supervision_events',
-    'class_materials', 'task_submissions', 'task_feedback', 'task_feedback_events',
-    'assessments', 'assessment_results', 'assessment_result_events',
-    'lesson_schedules', 'lesson_schedule_events', 'schedule_proposals',
-    'habit_records', 'habit_events', 'habit_catalog', 'guardian_absence_reports', 'notifications', 'school_documents',
-    'document_categories', 'document_versions', 'document_reviews', 'school_document_events',
-    'teacher_attendance', 'teacher_attendance_corrections', 'teacher_attendance_events',
-    'communication_messages', 'profile_role_changes',
-    'grading_settings', 'retention_policies', 'teacher_attendance_status_types', 'teacher_document_types',
-    'school_calendar_events', 'deletion_requests',
-  ]) {
-    const column = ({ parent_student_relationships: 'student_id', retention_policies: 'category', teacher_attendance_status_types: 'code', habit_catalog: 'habit_key', document_categories: 'key' })[table] ?? 'id'
-    const result = await fetch(new URL(`/rest/v1/${table}?select=${column}&limit=0`, url), {
+  for (const table of anonDeniedTables) {
+    const result = await fetch(new URL(`/rest/v1/${table}?select=${probeColumn(table)}&limit=0`, url), {
       headers: { apikey: key }, signal: AbortSignal.timeout(15000), redirect: 'error',
     })
     if (![401, 403].includes(result.status)) throw new Error(`Tabel ${table}: harapkan penolakan akses anonim, mendapat HTTP ${result.status}. Periksa migration dan izin tabel.`)

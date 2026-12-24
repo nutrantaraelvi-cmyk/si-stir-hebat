@@ -6,6 +6,8 @@
 - Templat CSV yang dirujuk panduan tidak pernah masuk repo karena nama `akun.csv` diabaikan git. Gantinya `docs/templates/contoh-akun.csv`.
 - UAT disiapkan untuk 31 Desember. [PANDUAN_UAT.md](PANDUAN_UAT.md) dan [UAT_CHECKLIST.md](UAT_CHECKLIST.md) memuat skenario 2FA dan absensi offline yang ditulis Codex (worktree `si-stir-uat-hasil`, belum pernah digabung). Target ujinya mengikuti D20, dan daftar skenario kritis sebelum 5 Januari sekarang tertulis.
 - [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md) menandai bagian yang hanya berlaku untuk project lama dan memakai Cloudflare. Sebutan Asia/Jakarta yang tertinggal di tujuh dokumen diganti WITA.
+- `npm run check:supabase` melewatkan empat tabel: `account_identity_verifications`, `security_audit_events`, `student_data_change_requests`, dan `student_data_change_events`. Daftarnya dipindah ke `scripts/lib/anon-denied-tables.mjs` dan dilengkapi. `tests/anon-table-check.test.mjs` gagal bila migration menambah tabel yang tidak tercatat di sana.
+- `ai/claude-peta-system-design` digabungkan (entri berikutnya). Urutan rilisnya diganti gerbang D21: migration diterapkan dari `main`, lalu versi baru dinaikkan. Deploy pertama aman walau mendahului migration karena alamatnya belum dibagikan.
 - Tidak ada perubahan hosted, pengaturan Auth, atau deploy.
 
 ## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026

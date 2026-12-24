@@ -1,3 +1,10 @@
+## Batas hari WITA di database (Claude) - 24 Desember 2026
+
+- Keputusan pemilik 24 Desember: semua batas "hari ini" memakai WITA. Migration `20261224100000_school_day_wita` mendefinisikan ulang 10 fungsi (2 RPC check-in/koreksi jam guru, 8 trigger/fungsi `school_private`: absensi, jurnal, tugas, pengumpulan tugas, penilaian, 7 Kebiasaan, ringkasan mingguan, laporan wali) dan 44 komentar skema. Isinya diambil dari definisi terbaru hasil replay semua migration, hanya `Asia/Jakarta` diganti `Asia/Makassar`; `create or replace` mempertahankan grant dan trigger.
+- `schoolToday()`/`schoolDateOffset()` memakai `SCHOOL_TIME_ZONE`; konstanta `DATABASE_DAY_ZONE` dihapus.
+- Tes: batas tengah malam WITA dan tahun baru (`school-time`, `attendance`), koreksi jam guru 00.30 WITA di PGlite (gagal tanpa migration), dan penjaga skema yang menolak `Asia/Jakarta` di fungsi atau komentar mana pun.
+- Urutan rilis: migration ke hosted sebelum atau bersama frontend. Tidak ada perubahan hosted atau push.
+
 ## Persiapan launch dan personalisasi (Claude) - 24 Desember 2026
 
 - Identitas sekolah satu sumber di `src/config/school.ts` (header, beranda, login, daftar, akun, pengumuman, PDF rekap, nama di aplikasi autentikator 2FA). `index.html` mendapat favicon, manifest PWA (`public/manifest.webmanifest`, mulai di `/dashboard`), dan meta Open Graph untuk tautan WhatsApp. `tests/school-identity.test.mjs` menjaga config, HTML, manifest, dan token `--brand` tetap sama, serta menolak nama sekolah yang ditulis langsung di komponen.

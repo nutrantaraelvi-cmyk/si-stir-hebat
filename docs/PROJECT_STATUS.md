@@ -4,7 +4,7 @@ Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2
 
 Diperbarui: 6 Desember 2026 (Asia/Jakarta). `main` setelah integrasi Modul Ajar dan Materi/Tugas (Claude).
 
-**Launch 5 Januari 2027:** urutan langkah pemilik dan blocker ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (24 Desember). Blocker utama: project produksi paused, SMTP belum ada, konfigurasi Cloudflare belum di `main`, UAT lima peran belum dijalankan. Tampilan jam kini WITA; aturan "hari ini" di database masih UTC+7 (tindak lanjut di dokumen yang sama).
+**Launch 5 Januari 2027:** urutan langkah pemilik dan blocker ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (24 Desember). Blocker utama: project produksi paused, SMTP belum ada, konfigurasi Cloudflare belum di `main`, UAT lima peran belum dijalankan. Tampilan jam dan batas "hari ini" (frontend dan database, migration `20261224100000_school_day_wita`) kini WITA; migration itu harus sampai di hosted sebelum atau bersama frontend.
 
 ## Verifikasi lokal terakhir
 

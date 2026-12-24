@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import {
-  DATABASE_DAY_ZONE, SCHOOL_TIME_LABEL, SCHOOL_TIME_ZONE, formatSchoolDate, formatSchoolDateTime, formatSchoolTime,
+  SCHOOL_TIME_LABEL, SCHOOL_TIME_ZONE, formatSchoolDate, formatSchoolDateTime, formatSchoolTime,
   schoolDateOffset, schoolLocalToIso, schoolToday,
 } from '../src/utils/date.ts'
 
@@ -13,17 +13,23 @@ test('zona waktu sekolah adalah WITA', () => {
   assert.equal(SCHOOL_TIME_LABEL, 'WITA')
 })
 
-test('"hari ini" mengikuti batas hari database (UTC+7) sampai migration WITA', () => {
-  // Trigger absensi/jurnal membandingkan held_on dengan tanggal Asia/Jakarta.
-  assert.equal(DATABASE_DAY_ZONE, 'Asia/Jakarta')
-  assert.equal(schoolToday(new Date('2026-12-22T16:59:00Z')), '2026-12-22') // 23.59 WIB
-  assert.equal(schoolToday(new Date('2026-12-22T17:00:00Z')), '2026-12-23') // 00.00 WIB
+test('"hari ini" berganti pada tengah malam WITA, sama dengan trigger database', () => {
+  assert.equal(schoolToday(new Date('2026-12-22T15:59:00Z')), '2026-12-22') // 23.59 WITA
+  assert.equal(schoolToday(new Date('2026-12-22T16:00:00Z')), '2026-12-23') // 00.00 WITA
+  assert.equal(schoolToday(new Date('2026-12-31T16:30:00Z')), '2027-01-01') // 00.30 WITA, tahun baru
 })
 
 test('pergeseran hari dihitung dari tanggal hari ini', () => {
-  const now = new Date('2026-12-22T17:30:00Z')
+  const now = new Date('2026-12-22T16:30:00Z') // 00.30 WITA 23 Desember
   assert.equal(schoolDateOffset(0, now), '2026-12-23')
   assert.equal(schoolDateOffset(-13, now), '2026-12-10')
+})
+
+test('migration batas hari WITA mencakup semua fungsi tanggal database', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/20261224100000_school_day_wita.sql', import.meta.url), 'utf8')
+  const body = sql.replace(/^--.*$/gm, '')
+  assert.doesNotMatch(body, /Asia\/Jakarta/)
+  assert.match(body, /\(now\(\) at time zone 'Asia\/Makassar'\)::date/)
 })
 
 test('input jam lokal guru dibaca sebagai WITA', () => {

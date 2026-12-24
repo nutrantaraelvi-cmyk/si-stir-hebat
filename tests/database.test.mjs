@@ -517,7 +517,7 @@ test('migrations and database permissions', async t => {
   let attendanceClass, attendanceSession, attendanceAssignment, attendanceRows, today
   await t.test('attendance sessions snapshot today’s active roster without defaulting to present', async () => {
     await as('administrator')
-    today = (await db.query("select (now() at time zone 'Asia/Jakarta')::date::text as today")).rows[0].today
+    today = (await db.query("select (now() at time zone 'Asia/Makassar')::date::text as today")).rows[0].today
     const calendarYear = today.slice(0,4)
     const attendanceYear = (await db.query('insert into public.academic_years (name,starts_on,ends_on) values ($1,$2,$3) returning id', [`Data Contoh Absensi ${today}`,`${calendarYear}-01-01`,`${calendarYear}-12-31`])).rows[0].id
     attendanceClass = (await db.query("insert into public.school_classes (academic_year_id,name,grade,capacity) values ($1,'Data Contoh Absensi',1,30) returning id",[attendanceYear])).rows[0].id
@@ -922,7 +922,7 @@ test('migrations and database permissions', async t => {
     const { rows: [task] } = await create('2000-01-01')
     const update = values => db.query(`update public.class_materials set ${values} where id=$1 returning status`, [task.id])
     await assert.rejects(update("status='published'"), { code: '23514' })
-    await update("due_on=(now() at time zone 'Asia/Jakarta')::date, status='published'")
+    await update("due_on=(now() at time zone 'Asia/Makassar')::date, status='published'")
     assert.deepEqual((await notificationsFor(task.id)).map(row => [row.to, row.category, row.title]), [['student','learning','Tugas baru']], 'tugas terbit memberi tahu murid kelas; wali belum terverifikasi')
     await as('teacher')
     await assert.rejects(update("due_on='2099-01-01'"), { code: '23514' })
@@ -1657,8 +1657,9 @@ test('migrations and database permissions', async t => {
     assert.ok(checkedOut.check_out_at)
     assert.equal((await db.query('select event_type from public.teacher_attendance_events where attendance_id=$1 order by created_at', [checkedIn.id])).rows.length, 2)
 
-    const proposedIn = `${today}T08:00:00+07:00`
-    const proposedOut = `${today}T14:00:00+07:00`
+    // 00.30 WITA masih "kemarin" menurut UTC+7: koreksi ini hanya sah bila batas hari WITA.
+    const proposedIn = `${today}T00:30:00+08:00`
+    const proposedOut = `${today}T14:00:00+08:00`
     const correction = (await db.query(
       'select * from public.request_teacher_attendance_correction($1,$2,$3,$4,$5)',
       [correctionRequest,today,proposedIn,proposedOut,'Data Contoh koreksi jam'],

@@ -2,28 +2,23 @@
 // UTC+8 sepanjang tahun, tanpa DST. Semua tampilan tanggal/jam di aplikasi
 // lewat modul ini agar tidak ada lagi zona yang ditulis langsung di komponen.
 //
-// Pengecualian: "hari ini" yang dikirim ke database (held_on absensi/jurnal,
-// batas tanggal 7 Kebiasaan dan laporan wali) wajib sama dengan trigger di
-// database, yang masih memakai batas hari Asia/Jakarta (UTC+7). Karena itu
-// schoolToday/schoolDateOffset tetap memakai DATABASE_DAY_ZONE. Pindahkan
-// keduanya ke WITA bersamaan dengan migration database (tindak lanjut di
-// PROJECT_STATUS), jangan salah satu saja.
+// "Hari ini" (held_on absensi/jurnal, batas tanggal 7 Kebiasaan, laporan wali)
+// juga WITA dan wajib sama dengan trigger database (migration
+// 20261224100000_school_day_wita). Bila zona ini berubah, ubah keduanya bersamaan.
 
 export const SCHOOL_TIME_ZONE = 'Asia/Makassar'
 export const SCHOOL_TIME_LABEL = 'WITA'
 const SCHOOL_UTC_OFFSET = '+08:00'
-/** Batas hari yang dipakai trigger database. */
-export const DATABASE_DAY_ZONE = 'Asia/Jakarta'
 
 const DAY_MS = 86_400_000
 
 const isoDay = (date: Date) => {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: DATABASE_DAY_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: SCHOOL_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
   const part = (type: string) => parts.find(value => value.type === type)?.value
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
-/** Tanggal hari ini menurut batas hari database, format YYYY-MM-DD. */
+/** Tanggal hari ini menurut jam WITA, format YYYY-MM-DD (sama dengan batas hari database). */
 export function schoolToday(date = new Date()): string {
   return isoDay(date)
 }

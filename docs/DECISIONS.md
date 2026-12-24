@@ -1,5 +1,9 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 24 Desember 2026 (batas hari WITA)
+
+- **Semua batas "hari ini" memakai WITA (`Asia/Makassar`, UTC+8)**, termasuk trigger dan RPC database (absensi, jurnal, 7 Kebiasaan, laporan wali, tugas, penilaian, check-in dan koreksi jam guru) dan `schoolToday()` di frontend. Kutipan pemilik: *"zona nya tetapkan WITA"*. Menggantikan "tanggal operasional mengikuti zona `Asia/Jakarta`" (20 November 2026) dan rujukan "hari ini menurut Asia/Jakarta" pada keputusan absensi dan jurnal di bawah. Diterapkan oleh migration `20261224100000_school_day_wita`.
+
 ## Keputusan pemilik — 23 Desember 2026 (observabilitas dan pemulihan)
 
 - **O4 — Administrator pegang kendali operasional:** administrator sekolah menerima alert (issue `smoke-produksi` dan drift) dan memegang akses backup/restore Supabase. Pemilik tetap memegang akses yang sama sebagai cadangan. Akses dashboard Supabase dan GitHub terpisah dari peran aplikasi `administrator`. Rincian: [OBSERVABILITAS_PEMULIHAN_BIAYA.md](OBSERVABILITAS_PEMULIHAN_BIAYA.md) bagian 9.1.
@@ -95,7 +99,7 @@ Token warna global dimigrasikan bertahap ke ungu tua, lilac, biru muda, dan pink
 - **Absensi guru:** guru aktif melakukan check-in/out; request ID membuat retry idempoten. Koreksi diajukan guru dan hanya kepala sekolah yang menyetujui/menolak. Administrator, siswa, wali, akun pending, dan anonim tidak mencatat atau meninjau koreksi.
 - **Dokumen sekolah:** kepala sekolah meninjau dan menyetujui dokumen; administrator teknis dapat mengelola metadata/kategori tanpa hak persetujuan; guru mengelola dokumen miliknya pada status yang diizinkan; siswa dan wali tidak memiliki akses.
 - **Notifikasi:** hanya dalam aplikasi. Judul/isi umum dan tautan berotorisasi; tidak menyalin nama lengkap, nilai, alasan, atau isi komunikasi.
-- **Waktu:** tanggal operasional mengikuti zona `Asia/Jakarta`.
+- **Waktu:** tanggal operasional mengikuti zona `Asia/Jakarta`. *(Digantikan 24 Desember 2026: WITA, `Asia/Makassar`.)*
 
 ### Status penerapan keputusan 20 November 2026
 

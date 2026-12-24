@@ -19,7 +19,7 @@ const session = {
   user,
 }
 
-const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' })
 
 type Attendance = {
   id: string

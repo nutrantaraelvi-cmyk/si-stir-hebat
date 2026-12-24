@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { deletionStatusLabels, deletionStatusTones, deletionSubjectLabels, type DeletionFilter, type DeletionRequest } from './api'
+import { formatSchoolDateTime } from '../../utils/date'
 
-const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
-const formatDate = (value: string) => dateFormat.format(new Date(value))
+const formatDate = (value: string) => formatSchoolDateTime(value, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function DeletionRequestCard({ item, children }: { item: DeletionRequest; children?: ReactNode }) {
   return <li className="deletion-card">

@@ -1895,7 +1895,7 @@ for (const role of ['administrator', 'principal', 'teacher', 'student', 'parent'
     const staff = ['administrator', 'principal', 'teacher'].includes(role)
     const learns = ['teacher', 'student', 'parent'].includes(role)
     const expectedLinks: [string, boolean][] = [
-      ['/jadwal', role !== 'pending'], ['/sekolah', role === 'administrator'],
+      ['/jadwal', role !== 'pending'], ['/sekolah', role === 'administrator' || role === 'principal'],
       ['/akun-sekolah', role === 'administrator'], ['/ruang-orang-tua', role === 'parent'],
       ['/materi', learns], ['/tugas', learns], ['/asesmen', learns],
       ['/dokumen', staff], ['/absensi-guru', staff], ['/akun', true], ['/kata-sandi', true],

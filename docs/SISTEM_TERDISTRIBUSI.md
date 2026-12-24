@@ -32,7 +32,7 @@ Status: **Ada** (sudah diterapkan dan diuji), **Sebagian** (ada, dengan celah), 
 | Konsensus terdistribusi (Raft, Paxos) | Didelegasikan | Urusan penyedia infrastruktur, bukan aplikasi | - |
 | Leader election | Tidak relevan (dipartisi alami) | Satu guru penulis per sesi kelas per tanggal | `unique(class_id,held_on)` di [attendance_core.sql](../supabase/migrations/20261110091137_attendance_core.sql) |
 | Kunci terdistribusi dan lease | Ada (bentuk lokal) | Kunci baris pendek `for update` di dalam RPC; JWT sebagai lease 1 jam | Bagian 5 |
-| Clock skew dan urutan kejadian | Sebagian | Waktu resmi dari `now()` server; **zona waktu yang dipakai keliru** | Bagian 6 |
+| Clock skew dan urutan kejadian | Sebagian | Waktu resmi dari `now()` server; zona waktu WITA sejak migration `20261224100000` (belum di hosted) | Bagian 6 |
 | Pembuatan ID terdistribusi | Ada | UUID v4 dari klien sebagai kunci idempoten; UUID server untuk baris biasa | Bagian 7 |
 | Logical clocks | Ada (bentuk sederhana) | Kolom `revision` per baris sebagai jam versi | Bagian 6 |
 
@@ -125,7 +125,9 @@ RLS membaca peran dari `profiles` pada setiap permintaan, jadi perubahan peran b
 
 Karena hanya ada satu primer, tidak perlu Lamport clock atau vector clock: urutan transaksi PostgreSQL sudah total. Konsekuensi yang perlu diketahui: catatan dari antrean offline tercatat dengan **waktu sinkron di server**, bukan waktu guru mencatat di kelas. Riwayat perubahan menunjukkan kapan data masuk, bukan kapan murid diamati.
 
-### Temuan: zona waktu WIB dipakai untuk sekolah WITA
+### Temuan: zona waktu WIB dipakai untuk sekolah WITA (diperbaiki 24 Desember 2026)
+
+> Pemilik menetapkan WITA. Tampilan dan batas "hari ini" sudah diganti lewat `src/utils/date.ts` dan migration `20261224100000_school_day_wita`, yang belum diterapkan ke hosted. Uraian di bawah adalah kondisi sebelumnya.
 
 SDN 03 Wonosari berada di Boalemo, Gorontalo, yang memakai **WITA (UTC+8, `Asia/Makassar`)**. Seluruh kode memakai **`Asia/Jakarta` (WIB, UTC+7)**:
 
@@ -165,7 +167,7 @@ Catatan: UUID v4 acak membuat sisipan indeks B-tree tersebar. Pada ~0,7 juta bar
 
 | No | Temuan | Tindakan | Pemilik |
 | --- | --- | --- | --- |
-| 1 | Zona waktu WIB dipakai untuk sekolah WITA | Putuskan zona waktu resmi; bila WITA, agen menyiapkan migrasi pengganti, konstanta frontend, dan uji batas hari | Pemilik memutuskan, agen mengerjakan |
+| 1 | Zona waktu WITA (selesai di kode) | Terapkan migration `20261224100000_school_day_wita` ke hosted sebelum frontend | Agen, atas persetujuan pemilik |
 | 2 | Pencabutan sesi baru berlaku penuh setelah sampai 1 jam, dan belum ada cara membekukan akun | Pilih: biarkan + tambah aksi "bekukan akun", atau turunkan `jwt_expiry` | Pemilik memutuskan, agen mengerjakan |
 | 3 | Antrean offline hanya ada di satu perangkat | Pertahankan peringatan "belum tersinkron"; tambahkan ke panduan guru: sinkron sebelum pulang | Agen (dokumen) |
 | 4 | Riwayat mencatat waktu sinkron, bukan waktu pengamatan | Bila dibutuhkan untuk bukti, kirim `queuedAt` sebagai keterangan, bukan sebagai waktu resmi | Agen, keputusan pemilik |

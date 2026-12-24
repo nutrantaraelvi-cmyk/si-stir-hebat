@@ -1,3 +1,11 @@
+## Peta system design, batas kegagalan per halaman, dan urutan rilis (Claude) - 24 Desember 2026
+
+- Arsitektur dicocokkan dengan 40 topik system design. Hasilnya satu peta ringkas: [PETA_SYSTEM_DESIGN.md](PETA_SYSTEM_DESIGN.md).
+- `PageErrorBoundary` membungkus rute di dalam `<main>`: satu halaman yang gagal tidak lagi menghilangkan navigasi, dan pindah halaman memulihkannya. Tes: `tests/browser/page-error-boundary.spec.ts`. Tes itu lulus 4/4 (desktop dan ponsel) dan gagal 4/4 tanpa perubahan ini. Karena memori mesin habis saat Vite dan browser hidup bersamaan, tes browser dijalankan terhadap bundel esbuild dari `src/main.tsx`, bukan server dev Vite. Build produksi dan sebagian besar tes database juga berhenti karena memori, dan suite browser penuh belum dijalankan; CI yang harus membuktikannya.
+- Urutan di GO_LIVE diperbaiki: migration sekarang mendahului merge, karena Workers Builds langsung menayangkan hasil merge. Langkah branch default dan variabel smoke ditambahkan.
+- Status dokumen yang basi dikoreksi: smoke/drift belum pernah berjalan, 2FA dan WITA selesai di kode tetapi belum di hosted, header Cloudflare, penanda versi, dan batas 200 akun menunggu.
+- Tidak ada migration baru, perubahan hosted, push, atau deploy.
+
 ## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
 
 - Enam skill ditambahkan ke `.agents/skills/` dari commit yang dipatok, isinya dicocokkan dengan hash git sumber: `anti-slop-design`, `caveman`, `codebase-design`, `design-taste-frontend`, `micro-interactions`, `web-design-guidelines`. Semuanya hanya teks, tanpa hook atau skrip. Sumber, lisensi, dan aturan prioritas ada di `CLAUDE.md` bagian 6.

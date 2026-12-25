@@ -39,6 +39,9 @@ async function setup(page: Page, role: string, { lastActivity }: { lastActivity?
       { module: 'keamanan', action: 'login', record_id: null, actor_id: teacherId, occurred_at: '2026-11-25T01:00:00Z' },
       { module: 'peran', action: 'pending → teacher', record_id: teacherId, actor_id: userId, occurred_at: '2026-11-24T01:00:00Z' },
     ])
+    if (url.pathname.endsWith('/client_errors')) return json([
+      { id: 7, message: 'Gagal memuat data [email]', path: '/materi/:id', source: 'promise', created_at: '2026-12-24T16:30:00Z' },
+    ])
     if (url.pathname.endsWith('/announcements')) return json([])
     if (url.pathname.endsWith('/rpc/dashboard_overview')) return json({ message: 'Unavailable' }, 503)
     // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
@@ -62,6 +65,26 @@ test('administrator reads the audit log and revokes a teacher session after conf
   await dialog.getByRole('button', { name: 'Cabut sesi' }).click()
   await expect(page.getByRole('status').filter({ hasText: '2 sesi milik Data Contoh Guru dicabut' })).toBeVisible()
   expect(calls.find(call => call.path.endsWith('/rpc/admin_revoke_sessions'))?.body).toEqual({ target: teacherId })
+})
+
+test('administrator reads browser errors with masked text in school time', async ({ page }) => {
+  const calls = await setup(page, 'administrator')
+  await page.goto('/audit')
+  const errors = page.getByRole('region', { name: 'Galat aplikasi' })
+  const row = errors.getByRole('row').filter({ hasText: '/materi/:id' })
+  await expect(row).toContainText('Gagal memuat data [email]')
+  await expect(row).toContainText('Permintaan data')
+  await expect(row).toContainText('25 Des 2026') // 16.30 UTC = 00.30 WITA hari berikutnya
+  const request = calls.find(call => call.path.endsWith('/client_errors'))
+  expect(new URLSearchParams(request?.search).get('select')).toBe('id,message,path,source,created_at')
+})
+
+test('principal reads the audit log without browser errors', async ({ page }) => {
+  const calls = await setup(page, 'principal')
+  await page.goto('/audit')
+  await expect(page.getByRole('row').filter({ hasText: 'Perubahan peran' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Galat aplikasi' })).toHaveCount(0)
+  expect(calls.some(call => call.path.endsWith('/client_errors'))).toBe(false)
 })
 
 for (const role of ['teacher', 'parent', 'pending']) {

@@ -35,6 +35,8 @@ const NotificationCenter = lazy(() => import('../features/notifications/Notifica
 const AbsenceReports = lazy(() => import('../features/parents/AbsenceReports').then(module => ({ default: module.AbsenceReports })))
 const SchoolDocuments = lazy(() => import('../features/school-documents/SchoolDocuments').then(module => ({ default: module.SchoolDocuments })))
 const AuditLog = lazy(() => import('../features/audit/AuditLog').then(module => ({ default: module.AuditLog })))
+const PrivacyPolicy = lazy(() => import('./legal/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })))
+const TermsOfUse = lazy(() => import('./legal/TermsOfUse').then(module => ({ default: module.TermsOfUse })))
 const TeacherAttendance = lazy(() => import('../features/attendance/TeacherAttendance').then(module => ({ default: module.TeacherAttendance })))
 const roles = [
   { id: 'student', icon: GraduationCap, title: 'Murid', detail: 'Materi, tugas, jadwal, dan perkembangan belajar' },
@@ -95,6 +97,8 @@ export default function App() {
     <Route path="/daftar" element={<Register/>}/>
     <Route path="/lupa-kata-sandi" element={<ForgotPassword/>}/>
     <Route path="/kata-sandi" element={<ChangePassword/>}/>
+    <Route path="/privasi" element={<PrivacyPolicy/>}/>
+    <Route path="/syarat" element={<TermsOfUse/>}/>
     <Route path="/akun" element={<ProtectedRoute><Account/></ProtectedRoute>}/>
     <Route path="/dashboard" element={<ProtectedRoute><Dashboard/></ProtectedRoute>}/>
     <Route path="/tautan-akun" element={<ProtectedRoute><AccountRelationships/></ProtectedRoute>}/>
@@ -120,6 +124,6 @@ export default function App() {
     <Route path="/audit" element={<ProtectedRoute><AuditLog/></ProtectedRoute>}/>
     <Route path="/pengumuman" element={<ProtectedRoute><Announcements/></ProtectedRoute>}/>
     <Route path="*" element={<section className="login"><h1>Halaman tidak ditemukan</h1><Link to="/">Kembali</Link></section>}/>
-  </Routes></Suspense></PageErrorBoundary></main><footer>© {SCHOOL.appName} · {SCHOOL.name} · {SCHOOL.motto}</footer></AuthProvider></BrowserRouter></ErrorBoundary>
+  </Routes></Suspense></PageErrorBoundary></main><footer>© {SCHOOL.appName} · {SCHOOL.name} · {SCHOOL.motto}<nav className="footer-links" aria-label="Informasi hukum"><Link to="/privasi">Kebijakan Privasi</Link><Link to="/syarat">Syarat Penggunaan</Link></nav></footer></AuthProvider></BrowserRouter></ErrorBoundary>
 }
 

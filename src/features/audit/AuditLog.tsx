@@ -5,6 +5,7 @@ import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedb
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
 import { canReadAuditLog, canRevokeSessions } from '../../utils/permissions'
+import { ClientErrorList } from './ClientErrorList'
 import { auditModuleLabels, cabutSesi, daftarAudit, namaPelaku, securityActionLabels, type AuditEntry, type AuditModule } from './api'
 import '../../styles/features/audit/AuditLog.css'
 import { SCHOOL_TIME_LABEL, formatSchoolDateTime } from '../../utils/date'
@@ -114,6 +115,7 @@ export function AuditLog() {
       <span aria-live="polite">Halaman {page + 1}</span>
       <button className="text-button" type="button" disabled={!pageState.hasMore} onClick={() => { setPage(page + 1); setPageState({ state: 'loading' }) }}>Berikutnya</button>
     </nav>}
+    {canRevokeSessions(role) && <ClientErrorList />}
     <ConfirmDialog
       open={Boolean(revokeTarget)}
       tone="danger"

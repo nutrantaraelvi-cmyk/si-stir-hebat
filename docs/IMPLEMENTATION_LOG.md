@@ -1,3 +1,13 @@
+## Kebijakan Privasi, persetujuan saat daftar, dan catatan galat (Claude) - 25 Desember 2026
+
+- Halaman publik `/privasi` dan `/syarat` (`src/app/legal/`), ditautkan dari footer dan form Daftar. Isinya dicocokkan dengan RBAC, retensi D5, kode, dan UU 27/2022. Identitas sekolah diambil dari `src/config/school.ts`.
+- Pendaftaran mewajibkan persetujuan. Versinya (`PRIVACY_CONSENT_VERSION`) dan jam server dicatat di `profiles` oleh trigger pendaftaran.
+- Galat browser dikirim ke tabel `client_errors` lewat RPC `report_client_error` setelah email, token, dan deret angka disamarkan. Administrator membacanya di Audit log selama 30 hari. Tanpa pihak ketiga (D28).
+- Migration `20261224110000_privacy_consent_and_client_errors`. Nomornya diganti dari `20261223090000` karena bertabrakan dengan migration notifikasi permintaan penghapusan. Policy 2FA dipasang pada tabel baru.
+- Tes: `client-errors-db`, `client-errors-api`, `error-reporting`, `legal`, `legal-consent.spec.ts`, dan tambahan di `audit-session.spec.ts` serta `audit-responsive.spec.ts`.
+- Kegagalan halaman yang ditangkap `PageErrorBoundary` ikut dilaporkan. Penyamaran juga mengenali nomor telepon berpemisah dan email di URL, dan baris stack Safari serta Firefox tetap terbaca. Mengganti peran di form Daftar mengosongkan centang persetujuan, karena isi persetujuannya berbeda.
+- Belum diterapkan ke produksi. PR ini digabung setelah pemilik membaca teks kebijakannya (D27).
+
 ## Muat ulang dashboard, lapisan dialog, dan target sentuh (Claude) - 25 Desember 2026
 
 - "Muat ulang" di dashboard mempertahankan layar sampai data baru siap. Layar langsung dikosongkan bila peran akun berubah, profil hilang, atau server menolak akses (401/403, termasuk `mfa_required`). Profil dan kabar kini satu state, sehingga angka satu peran tidak tampil di ruang peran lain. Galat lain (500, jaringan putus) mempertahankan data lama dengan keterangan bahwa itu hasil pemuatan sebelumnya.

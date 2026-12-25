@@ -18,6 +18,11 @@ belum diberi peran.
 5. Lupa kata sandi: gunakan **Lupa kata sandi**, buka tautan pemulihan dari surel, lalu tetapkan
    kata sandi baru minimal 8 karakter. Jika surel tidak masuk, hubungi pengelola; jangan mengirim
    kata sandi lewat pesan.
+6. Belum punya akun: pilih **Daftar**, baca **Kebijakan Privasi** dan **Syarat Penggunaan**,
+   centang persetujuan, lalu buka tautan verifikasi di surel. Akun dapat dipakai setelah
+   pengelola memeriksa identitas Anda. Untuk murid, minta orang tua atau wali ikut menyetujui.
+
+Kebijakan Privasi dan Syarat Penggunaan juga dapat dibuka kapan saja dari bagian bawah halaman.
 
 Di ponsel, empat tujuan tercepat tampil di bilah bawah; tombol **Lainnya** membuka daftar menu
 lengkap. Di layar lebar, semua menu tampil di panel kiri. Tekan **Escape** untuk menutup menu
@@ -42,10 +47,13 @@ Lainnya.
 | Jurnal (`/jurnal`) | Memantau jurnal mengajar guru. |
 | Jadwal (`/jadwal`) | Menyusun jadwal dan meninjau usulan perubahan. |
 | Modul ajar (`/modul-ajar`) | Meninjau modul yang diajukan guru. |
+| Audit log (`/audit`) | Jejak perubahan penting dan pencabutan sesi. Bagian **Galat aplikasi** menampilkan galat yang dialami pengguna selama 30 hari terakhir. |
 | Notifikasi | Pesan dalam aplikasi untuk akun Anda. |
 
 Aturan praktis:
 
+- Bila galat yang sama muncul berulang di **Galat aplikasi**, teruskan waktu, halaman, dan pesannya
+  ke petugas teknis. Isinya sudah disamarkan, jadi aman diteruskan.
 - Isi data master dari sumber resmi sekolah. Jangan membuat akun atau data siswa fiktif di
   lingkungan produksi.
 - Jangan mengubah peran akun untuk sekadar menonaktifkan akses. Ikuti prosedur siswa keluar di

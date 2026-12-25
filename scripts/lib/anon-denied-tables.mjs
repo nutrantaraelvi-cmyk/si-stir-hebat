@@ -14,7 +14,7 @@ export const anonDeniedTables = [
   'document_categories', 'document_versions', 'document_reviews', 'school_document_events',
   'teacher_attendance', 'teacher_attendance_corrections', 'teacher_attendance_events',
   'communication_messages', 'profile_role_changes', 'account_identity_verifications', 'security_audit_events',
-  'student_data_change_requests', 'student_data_change_events',
+  'student_data_change_requests', 'student_data_change_events', 'client_errors',
   'grading_settings', 'retention_policies', 'teacher_attendance_status_types', 'teacher_document_types',
   'school_calendar_events', 'deletion_requests',
 ]

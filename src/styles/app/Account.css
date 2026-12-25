@@ -187,3 +187,6 @@
   .account-role-links a:hover{transform:none}
 }
 .account-page-student .account-avatar,.account-page-student .account-persona-badge{font-family:var(--font-student)}
+.register-consent{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;line-height:1.6;font-size:14px}
+.login .register-consent input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--brand)}
+.login .register-consent label{margin:0;font-weight:500}

@@ -3,3 +3,8 @@
 .notice{font-size:12px;margin-top:24px;color:var(--muted)}
 .audit-page .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:var(--space-6) 0}
 .audit-page .toolbar select{font:inherit;min-height:var(--touch);padding:8px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink)}
+.client-errors{margin-top:var(--space-8,40px);padding-top:var(--space-6,24px);border-top:1px solid var(--line)}
+.client-errors-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:var(--space-3)}
+.client-errors-heading h2{margin:0 0 4px}
+.client-errors-heading p{margin:0;color:var(--muted);font-size:14px}
+.client-errors td{overflow-wrap:anywhere}

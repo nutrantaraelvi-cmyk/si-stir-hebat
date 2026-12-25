@@ -92,7 +92,7 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 
 - **Pembacaan.** Browser memakai kunci publik dan JWT pengguna. Grant tabel/kolom membatasi operasi, RLS membatasi baris, dan fungsi di `school_private` mengevaluasi profil serta relasi. Kontrak lintas beberapa tabel diberikan melalui RPC terpilih seperti `guardian_attendance`, `dashboard_overview`, dan `habit_students`.
 - **Satu kebijakan permissive per tabel/aksi/peran.** Sejak migrasi ke-53 dan ke-54 tidak ada lagi kebijakan permissive ganda (Performance Advisor 0006). Contoh: `students.people_read` menggabungkan admin/kepsek, siswa pemilik, dan guru penugasan aktif; `habit_records.habits_update` menggabungkan pengisi (wali) dan validator (guru), sedangkan pembatasan kolom per peran ada di trigger `habits_guard`.
-- **RPC SECURITY DEFINER.** Security Advisor 0029 mencatat 21 RPC di `public` yang dapat dipanggil `authenticated`. Ini disengaja: setiap fungsi memeriksa peran/relasi pemanggil di badan fungsi (mis. `require_administrator()`, cek `role = 'principal'`, `can_review_guardian_absence`), memakai `search_path = ''`, dan `anon` tidak memiliki EXECUTE. Peran yang diizinkan untuk tiap RPC tertulis di `COMMENT ON FUNCTION`. Saat menambah RPC baru, ikuti pola yang sama dan tambahkan tes penolakan di `tests/database.test.mjs`.
+- **RPC SECURITY DEFINER.** Security Advisor 0029 mencatat 21 RPC di `public` yang dapat dipanggil `authenticated`, dan menjadi 22 setelah `20261224110000` (`report_client_error`). Ini disengaja: setiap fungsi memeriksa peran/relasi pemanggil di badan fungsi (mis. `require_administrator()`, cek `role = 'principal'`, `can_review_guardian_absence`), memakai `search_path = ''`, dan `anon` tidak memiliki EXECUTE. Peran yang diizinkan untuk tiap RPC tertulis di `COMMENT ON FUNCTION`. Saat menambah RPC baru, ikuti pola yang sama dan tambahkan tes penolakan di `tests/database.test.mjs`.
 
 **Daftar WARN 0029 per fungsi** (katalog produksi 6 Des 2026; semuanya `search_path=''`, tanpa EXECUTE untuk `anon`):
 
@@ -112,6 +112,7 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 | `mark_notification_read` | setiap akun | Hanya notifikasi milik `auth.uid()` |
 | `record_auth_event` | setiap akun | Sesi dan profil wajib ada (42501); hanya `login`, `logout`, `logout_all` untuk `auth.uid()` sendiri |
 | `record_teacher_attendance` | guru aktif | Profil `teacher` dengan data guru aktif (42501); mencatat atas nama `auth.uid()`; tanggal WITA |
+| `report_client_error` (sejak `20261224110000`) | setiap akun | Sesi dan profil wajib ada (42501); asal dan pesan divalidasi; teks dipotong; maks. 20 laporan per akun per 10 menit |
 | `request_teacher_attendance_correction` | guru | Peran `teacher` (42501); diajukan atas nama `auth.uid()` |
 | `reset_school_account_verification` | administrator | `require_administrator()`; hanya akun `pending` |
 | `review_guardian_absence_report` | guru yang ditugaskan | `school_private.can_review_guardian_absence()` (42501); revisi dicek |

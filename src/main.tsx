@@ -12,6 +12,8 @@ import './styles/theme-pop.css'
 // Gaya bersama dimuat lebih dulu; tiap komponen mengimpor CSS miliknya sendiri.
 import App from './app/App'
 import { registerServiceWorker } from './register-sw'
+import { startClientErrorReporting } from './lib/client-error-reporting'
+startClientErrorReporting()
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
 
 registerServiceWorker()

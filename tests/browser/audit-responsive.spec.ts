@@ -28,13 +28,20 @@ async function boot(page: Page, role = 'administrator') {
       teaching_modules: { submitted: 0, returned: 0 },
       announcements: { published_count: 0, draft_count: 0, recent: [] },
     })
+    if (url.pathname.endsWith('/audit_log')) return json([
+      { module: 'peran', action: 'pending → teacher', record_id: userId, actor_id: userId, occurred_at: '2026-11-24T01:00:00Z' },
+    ])
+    // Teks panjang tanpa spasi: tabel tidak boleh melebarkan halaman.
+    if (url.pathname.endsWith('/client_errors')) return json([
+      { id: 1, message: `TypeError: ${'x'.repeat(200)}`, path: `/${'halaman'.repeat(20)}`, source: 'window', created_at: '2026-12-24T16:30:00Z' },
+    ])
     if (request.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '0-0/0' } })
     return json([])
   })
 }
 
 const audits = [
-  { role: 'administrator', routes: ['/', '/dashboard', '/sekolah', '/absensi', '/jurnal', '/modul-ajar', '/jadwal', '/pengumuman', '/tautan-akun', '/notifikasi', '/kebiasaan', '/akun'] },
+  { role: 'administrator', routes: ['/', '/dashboard', '/sekolah', '/absensi', '/jurnal', '/modul-ajar', '/jadwal', '/pengumuman', '/tautan-akun', '/notifikasi', '/kebiasaan', '/akun', '/audit'] },
   { role: 'teacher', routes: ['/', '/dashboard', '/materi', '/tugas', '/asesmen', '/supervisi', '/komunikasi', '/jurnal', '/modul-ajar', '/jadwal', '/notifikasi', '/kebiasaan', '/laporan-ketidakhadiran'] },
   { role: 'parent', routes: ['/', '/dashboard', '/ruang-orang-tua', '/laporan-ketidakhadiran', '/notifikasi', '/kebiasaan', '/pengumuman'] },
   { role: 'student', routes: ['/', '/dashboard', '/materi', '/tugas', '/asesmen', '/jadwal', '/pengumuman', '/notifikasi', '/kebiasaan', '/akun', '/laporan-ketidakhadiran', '/komunikasi', '/dokumen', '/absensi-guru'] },

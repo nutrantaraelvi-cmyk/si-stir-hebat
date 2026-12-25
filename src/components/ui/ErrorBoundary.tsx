@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { reportClientError } from '../../lib/client-error-reporting'
 
 type Props = {
   children: ReactNode
@@ -16,6 +17,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
   componentDidUpdate(previous: Props) {
     if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false })
   }
+  componentDidCatch(error: unknown) { void reportClientError(error, 'boundary', window.location.href) }
   render() {
     return this.state.failed ? this.props.fallback ?? appFallback : this.props.children
   }

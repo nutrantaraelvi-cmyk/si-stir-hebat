@@ -21,6 +21,39 @@ export const demoAllowed: boolean // import.meta.env.DEV === true && !isConfigur
 
 `getPublicSupabaseConfig(url, publishableKey)` dan `resolvePublicRuntimeConfig(url, publishableKey, dev)` adalah helper validasi/test. Aplikasi memakai `isConfigured` dan `demoAllowed` yang diekspor di atas sebagai satu sumber kebenaran. Hanya `VITE_SUPABASE_URL` dan publishable key `VITE_SUPABASE_PUBLISHABLE_KEY` yang boleh tersedia pada klien; secret/service-role tidak pernah menjadi konfigurasi UI.
 
+## Pendaftaran dan persetujuan privasi
+
+Migration `20261224110000_privacy_consent_and_client_errors.sql`. Halaman `/daftar`, `/privasi`, dan `/syarat`.
+
+```ts
+// src/lib/legal.ts
+export const PRIVACY_CONSENT_VERSION = '2026-12-24'
+type SignupMetadata = { full_name: string; requested_role?: string; privacy_consent_version: string }
+function signupMetadata(fullName: string, role: string): SignupMetadata   // options.data untuk auth.signUp
+```
+
+- Form Daftar tidak mengirim apa pun sebelum kotak persetujuan dicentang.
+- Trigger `create_school_profile` menyalin versi berformat `YYYY-MM-DD` ke `profiles.privacy_consent_version` dan mengisi `privacy_consent_at` dengan jam server. Nilai lain diabaikan dan keduanya tetap null, sama seperti akun yang dibuat sekolah lewat CSV.
+- Naikkan `PRIVACY_CONSENT_VERSION` setiap kali isi `/privasi` atau `/syarat` berubah secara berarti. Halaman itu menampilkan tanggal yang sama.
+
+## Laporan galat aplikasi
+
+```ts
+// src/lib/error-reporting.ts (murni) dan src/lib/client-error-reporting.ts (Supabase)
+type ErrorSource = 'boundary' | 'window' | 'promise'
+type ClientErrorReport = { message: string; stack: string; path: string; source: ErrorSource }
+function reportClientError(error: unknown, source: ErrorSource, href: string): Promise<boolean>   // rpc report_client_error
+
+// src/features/audit/client-errors-api.ts
+type ClientErrorEntry = { id: number; message: string; path: string | null; source: ErrorSource; created_at: string }
+function daftarGalatAplikasi(client): Promise<{ items: ClientErrorEntry[]; hasMore: boolean }>    // 50 terbaru
+```
+
+- Sebelum dikirim, email, token, dan deret 6 angka atau lebih disamarkan; alamat halaman dikirim tanpa query, hash, dan ID. Klien membatasi 10 laporan per sesi dan tidak mengulang galat yang sama dalam 1 menit.
+- `report_client_error(message, stack, path, source)`: semua akun yang login. Teks dipotong server (500, 4000, 200 karakter). Lebih dari 20 laporan per akun dalam 10 menit diabaikan tanpa galat. Setiap laporan baru menghapus laporan yang lebih tua dari 30 hari.
+- Kode galat: `42501` tanpa sesi, `22023` asal atau pesan tidak valid.
+- Baca (RLS): administrator, 30 hari terakhir. Peran lain menerima daftar kosong.
+
 ## Pencarian akun untuk penautan
 
 Halaman `/tautan-akun` memakai [`cariAkunSekolah`](../src/features/school/accounts-api.ts), yang memanggil `find_school_account(lookup_email)`. Backend memeriksa peran administrator dan mencari alamat email terverifikasi yang cocok persis setelah normalisasi. Hasilnya maksimal satu akun dengan `profile_id`, `full_name`, `email`, dan `role`. Klien mengembalikan `null` jika akun tidak ditemukan.

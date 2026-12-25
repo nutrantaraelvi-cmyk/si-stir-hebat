@@ -11,6 +11,7 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 | Profil | B/U nama sendiri | Sama | Sama | Sama | Sama |
 | Pengajuan perubahan data murid | B semua, A via RPC (nama diterapkan ke registri) | B audit | — | T/B/batal sendiri | — |
 | Aktivasi akun sekolah | B antrean akun terverifikasi, tetapkan peran, B audit | — | — | — | — |
+| Galat aplikasi `client_errors` | B 30 hari terakhir, T otomatis | T otomatis | T otomatis | T otomatis | T otomatis |
 | Profil sekolah, tahun, semester, mata pelajaran, kelas | B/T/U | B | B | B | B |
 | KKM / kalender | B/U KKM, B/T kalender | B | B | B | B |
 | Jenis status absensi guru | B/T | B | B | — | B |
@@ -51,6 +52,8 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 - **Bukti supervisi.** Subquery policy Storage membaca `academic_supervisions` dengan RLS pemanggil. Kepala sekolah membaca tahap 4. Guru aktif terkait baru melihat berkas setelah publikasi. Guru lain, administrator, siswa, wali dan pending berada di luar cakupan. Pembacaan lama S-02 melewatkan policy tabel induk. [Policy induk](../supabase/migrations/20261111080735_academic_supervision.sql) · [Policy objek](../supabase/migrations/20261111082822_supervision_evidence.sql) · [Tes lintas peran](../tests/database.test.mjs)
 - **Kebiasaan.** Wali mengisi observasi, guru memvalidasi dengan catatan. Jika isi berubah setelah disetujui, server mengembalikan status ke pending dan mempertahankan jejak sebelumnya pada event. Siswa dapat membaca catatannya. Hari tanpa baris dihitung sebagai belum diisi. [Trigger koreksi](../supabase/migrations/20261123092240_habit_edit_validation.sql)
 - **Dokumen.** Bucket privat memakai izin dokumen induk. Administrator memiliki hak teknis pada berkas, kepala sekolah memutuskan status, dan guru mengunggah untuk draf atau revisi miliknya. RPC dapat membersihkan draf pemilik sesuai revisi bila belum ada objek di Storage. Riwayat versi dan review ditulis oleh trigger. [Dokumen](../supabase/migrations/20261118000400_school_documents.sql) · [Versi dan review](../supabase/migrations/20261120040847_school_document_versions_reviews.sql)
+- **Galat aplikasi.** Browser mengirim galat lewat `report_client_error` atas nama akun yang login, termasuk akun menunggu. Tidak ada grant insert ke tabel. Hanya administrator yang membaca, terbatas 30 hari terakhir, dan akun ber-2FA harus sudah memasukkan kode.
+- **Persetujuan privasi.** Versi dan waktu persetujuan diisi trigger pendaftaran di `profiles`. Tidak ada peran yang dapat mengubahnya; pemiliknya membaca lewat profil sendiri.
 - **Audit.** Akses event ditetapkan per modul. Riwayat penautan/aktivasi khusus admin, event supervisi khusus kepala sekolah, dan riwayat koreksi kehadiran siswa terbatas pada staf yang berwenang atas peserta. Notifikasi hanya memuat petunjuk umum dan referensi ke halaman berotorisasi.
 
 ## Pending, anonim, dan pengujian

@@ -113,10 +113,19 @@ test('imporAbsensi mengirim parameter idempoten persis', async () => {
   await assert.rejects(imporAbsensi(client, { ...input, requestId: ' ' }), /tidak valid/)
 })
 
-test('statusCatatanSaatIni memetakan id ke status', async () => {
-  const { statusCatatanSaatIni } = await api()
-  const client = fakeClient({ attendance_records: { data: [{ id: 'r1', status: 'present' }, { id: 'r2', status: null }], error: null } })
-  assert.deepEqual(await statusCatatanSaatIni(client, ['r1', 'r2']), { r1: 'present', r2: null })
+test('catatanSaatIni memetakan id ke status dan revisi', async () => {
+  const { catatanSaatIni } = await api()
+  const client = fakeClient({ attendance_records: { data: [{ id: 'r1', status: 'present', revision: 2 }, { id: 'r2', status: null, revision: 0 }], error: null } })
+  assert.deepEqual(await catatanSaatIni(client, ['r1', 'r2']), { r1: { status: 'present', revision: 2 }, r2: { status: null, revision: 0 } })
+})
+
+test('jawaban tanpa jumlah tersimpan tidak dianggap berhasil', async () => {
+  const { imporAbsensi, simpanAbsensi } = await api()
+  const changes = [{ id: 'r1', status: 'present', revision: 0, reason: '' }]
+  // supabase-js mengubah 404 kosong dari gateway menjadi { data: null, error: null }.
+  const empty = fakeClient({}, { data: null, error: null })
+  await assert.rejects(simpanAbsensi(empty, 's1', changes), /tidak dikenali/)
+  await assert.rejects(imporAbsensi(empty, { sessionId: 's1', changes, requestId: 'req', sourceName: 'a.xlsx', sourceSha256: 'abc', sourceRows: 1 }), /tidak dikenali/)
 })
 
 test('sesiRekapAbsensi menolak rentang lebih dari 31 sesi', async () => {

@@ -17,8 +17,8 @@ export function openResults(path) {
   try {
     file = openSync(path, 'wx', 0o600)
   } catch (error) {
-    if (error.code !== 'EEXIST') throw new Error(`file hasil ${path} tidak bisa dibuat (${error.code}). Tidak ada akun yang diubah.`)
-    throw new Error(`${path} sudah ada dan mungkin berisi kata sandi yang belum dibagikan. Hapus atau pindahkan dulu. Tidak ada akun yang diubah.`)
+    if (error.code !== 'EEXIST') throw new Error(`file hasil ${path} tidak bisa dibuat (${error.code}). Tidak ada akun yang diubah.`, { cause: error })
+    throw new Error(`${path} sudah ada dan mungkin berisi kata sandi yang belum dibagikan. Hapus atau pindahkan dulu. Tidak ada akun yang diubah.`, { cause: error })
   }
   writeSync(file, createCsv(HEADERS, []))
   return {

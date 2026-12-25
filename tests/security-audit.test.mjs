@@ -47,6 +47,34 @@ test('setiap akun mencatat login/logout miliknya sendiri; jenis lain ditolak', a
   ])
 })
 
+test('satu akun tidak dapat membanjiri log audit', async () => {
+  const recorded = async () => {
+    await db.exec('reset role')
+    return (await db.query('select count(*)::int as n from public.security_audit_events where actor_id = $1', [ids.pending])).rows[0].n
+  }
+  await as('pending')
+  await db.query("select public.record_auth_event('login') from generate_series(1, 150)")
+  assert.equal(await recorded(), 100, 'kejadian di atas batas per jam diabaikan tanpa galat')
+
+  await as('parent')
+  await db.query("select public.record_auth_event('login')")
+  await db.exec('reset role')
+  assert.equal((await db.query('select 1 from public.security_audit_events where actor_id = $1', [ids.parent])).rows.length, 1, 'akun lain tidak terpengaruh')
+
+  await db.query("update public.security_audit_events set created_at = now() - interval '61 minutes' where actor_id = $1", [ids.pending])
+  await as('pending')
+  await db.query("select public.record_auth_event('logout')")
+  assert.equal(await recorded(), 101, 'pencatatan berjalan lagi setelah satu jam')
+
+  await db.exec('reset role')
+  await db.query("insert into public.security_audit_events (actor_id, action, target_profile_id) select $1, 'sessions_revoked', $2 from generate_series(1, 100)", [ids.administrator, ids.parent])
+  await as('administrator')
+  await db.query("select public.record_auth_event('login')")
+  await db.exec('reset role')
+  assert.equal((await db.query("select 1 from public.security_audit_events where actor_id = $1 and action = 'login'", [ids.administrator])).rows.length, 1, 'pencabutan sesi tidak menghabiskan jatah login')
+  await db.query('delete from public.security_audit_events where actor_id = $1', [ids.administrator])
+})
+
 test('hanya administrator mencabut sesi akun lain dan tindakan itu tercatat', async () => {
   for (const role of ['principal', 'teacher', 'parent', 'pending']) {
     await as(role)

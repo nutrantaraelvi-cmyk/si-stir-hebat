@@ -2,11 +2,12 @@ import { EmptyState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { isPrincipal, isTeacher } from '../../utils/permissions'
 import type { TeacherAttendanceCorrection } from './api/teacher-attendance'
-import { formatMoment, formatTime, statusLabels, type CorrectionStatus } from './teacher-attendance-format'
+import { formatDate, formatMoment, formatTime, statusLabels, unknownTeacher, type CorrectionStatus } from './teacher-attendance-format'
 
 type Props = {
   role: string
   corrections: TeacherAttendanceCorrection[]
+  names: Record<string, string>
   hasMore: boolean
   status: CorrectionStatus
   page: number
@@ -18,7 +19,7 @@ type Props = {
   onReview: (item: TeacherAttendanceCorrection, decision: 'approved' | 'rejected') => void
 }
 
-export function TeacherCorrectionList({ role, corrections, hasMore, status, page, busy, notes, onStatus, onPage, onNote, onReview }: Props) {
+export function TeacherCorrectionList({ role, corrections, names, hasMore, status, page, busy, notes, onStatus, onPage, onNote, onReview }: Props) {
   const disabled = Boolean(busy)
   return <section aria-labelledby="teacher-corrections">
     <h2 id="teacher-corrections">{isTeacher(role) ? 'Koreksi saya' : 'Koreksi masuk'}</h2>
@@ -32,11 +33,13 @@ export function TeacherCorrectionList({ role, corrections, hasMore, status, page
       ? <EmptyState>{page > 0 ? 'Tidak ada koreksi pada halaman ini.' : 'Belum ada koreksi dengan status ini.'}</EmptyState>
       : <div className="announcement-list">{corrections.map(item => <article className="announcement" key={item.id}>
         <div className="announcement-meta">
-          <time dateTime={item.created_at}>{formatMoment(item.created_at)}</time>
+          {item.teacher_attendance && <time dateTime={item.teacher_attendance.attendance_on}>{formatDate(item.teacher_attendance.attendance_on)}</time>}
           <span className="badge">{statusLabels[item.status]}</span>
         </div>
+        {!isTeacher(role) && <h3>{names[item.requester_profile_id] ?? unknownTeacher}</h3>}
         <p className="announcement-body">{item.reason}</p>
-        <p className="help">Usulan masuk {item.proposed_check_in_at ? formatTime(item.proposed_check_in_at) : '—'}, keluar {item.proposed_check_out_at ? formatTime(item.proposed_check_out_at) : '—'}.{item.review_note ? ` Catatan kepala sekolah: ${item.review_note}` : ''}</p>
+        {item.status === 'pending' && item.teacher_attendance && <p className="help">Tercatat masuk {formatTime(item.teacher_attendance.check_in_at)}, keluar {formatTime(item.teacher_attendance.check_out_at)}.</p>}
+        <p className="help">Usulan masuk {item.proposed_check_in_at ? formatTime(item.proposed_check_in_at) : 'tetap'}, keluar {item.proposed_check_out_at ? formatTime(item.proposed_check_out_at) : 'tetap'}. Diajukan {formatMoment(item.created_at)}.{item.review_note ? ` Catatan kepala sekolah: ${item.review_note}` : ''}</p>
         {isPrincipal(role) && item.status === 'pending' && <div className="announcement-editor">
           <label htmlFor={`correction-note-${item.id}`}>Catatan keputusan untuk koreksi ini</label>
           <textarea id={`correction-note-${item.id}`} rows={2} maxLength={1000} value={notes[item.id] ?? ''} disabled={disabled} onChange={event => onNote(item.id, event.target.value)} />

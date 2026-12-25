@@ -1,3 +1,11 @@
+## Dua tes browser yang tidak stabil (Claude) - 25 Desember 2026
+
+- Impor Excel: `unzipit` dan `read-excel-file/universal` hanya diimpor web worker, jadi tidak ikut disiapkan server dev Vite. File Excel pertama memicu muat ulang halaman dan pilihan file hilang. Keduanya kini ada di `optimizeDeps.include`. Build produksi tidak terpengaruh. Bukti dengan cache Vite kosong: 0/2 lulus sebelum, 2/2 sesudah.
+- `deletion-requests.spec.ts` mencari satu elemen `status`, padahal pesan sukses dan "Memuat data…" bisa tampil bersamaan. Tes kini menyaring menurut teksnya.
+- Tes (Node 26, ponsel): lima tes terkait diulang lima kali, 25/25 lulus. Suite penuh diserahkan ke CI. Saat dua server uji dengan cache kosong dinyalakan bersamaan, 3 dari 28 tes gagal di pemuatan halaman pertama karena beban mesin.
+- CI `de85d3f` gagal di job browser ponsel, sedangkan `0ba14f1` dengan kode aplikasi yang sama lulus. Nama tes yang gagal di CI tidak terbaca tanpa login, jadi hubungannya dengan dua tes ini dugaan kuat, bukan bukti.
+- Tidak ada migration, perubahan hosted, atau deploy.
+
 ## Muat ulang dashboard, lapisan dialog, dan target sentuh (Claude) - 25 Desember 2026
 
 - "Muat ulang" di dashboard mempertahankan layar sampai data baru siap. Layar langsung dikosongkan bila peran akun berubah, profil hilang, atau server menolak akses (401/403, termasuk `mfa_required`). Profil dan kabar kini satu state, sehingga angka satu peran tidak tampil di ruang peran lain. Galat lain (500, jaringan putus) mempertahankan data lama dengan keterangan bahwa itu hasil pemuatan sebelumnya.

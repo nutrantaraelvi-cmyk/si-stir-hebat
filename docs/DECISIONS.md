@@ -51,7 +51,7 @@ Sampai dikerjakan, perilaku yang berjalan sekarang tetap berlaku. Urutan dan lin
 
 ### Repo dan bersih-bersih
 
-- **D34 (35) — Repo tetap publik; PR #3 ditutup; project Supabase lama diperiksa pemilik sebelum diarsipkan.** Pada GitHub Free, repo privat kehilangan branch protection, reviewer wajib, dan CodeQL. PR #4 tidak perlu ditutup manual karena isinya sudah termuat di PR launch. Agen tidak membuka project lama (pengecualian D14).
+- **D34 (35) — Repo tetap publik; PR #3 ditutup; project Supabase lama tidak diarsipkan.** Pemilik menyatakan pada 25 Desember bahwa kedua akun Supabase masih dipakai. Produksi tetap `rsvoodhdxyrrprqogwop`. Pada GitHub Free, repo privat kehilangan branch protection, reviewer wajib, dan CodeQL. PR #4 tidak perlu ditutup manual karena isinya sudah termuat di PR launch. Agen tidak membuka project lama (pengecualian D14).
 - **D35 (36) — Worktree dan branch lama dihapus hanya setelah pemilik menyetujui daftarnya.** Cadangan semua branch dan perubahan yang belum di-commit dari 39 worktree sudah dibuat pada 24 Desember di luar repo.
 
 ## Keputusan pemilik — 24 Desember 2026 (batas hari WITA)

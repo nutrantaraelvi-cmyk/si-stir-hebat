@@ -52,7 +52,7 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 - Catatan 1 Desember: 55 migration sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
 - Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
 - Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).
-- Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045`. Bukan target. Belum diputuskan apakah datanya dipindahkan atau project-nya diarsipkan. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan bila data lama dipindahkan.
+- Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045`. Bukan target, tetapi masih dipakai pemilik sehingga tidak diarsipkan (D34). Belum diputuskan apakah datanya dipindahkan. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan bila data lama dipindahkan.
 
 ## Gate sebelum produksi (urut)
 

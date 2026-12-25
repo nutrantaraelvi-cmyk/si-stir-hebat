@@ -1,16 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
+import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
 import { supabase } from '../../lib/supabase'
-import { cariPesan, daftarPesan, daftarPenerima, kirimPesan, type PesanBaru, type PesanKomunikasi, type PenerimaKomunikasi } from './api'
+import { cariPesan, daftarPesan, indeksPenerima, kirimPesan, kunciPenerima, semuaPenerima, type PesanBaru, type PesanKomunikasi, type PenerimaKomunikasi } from './api'
 import { isParent, isTeacher } from '../../utils/permissions'
 import { MessageHistoryTable } from './MessageHistoryTable'
 
-type ReadyState = {
+type Directory = { role: 'teacher' | 'parent'; recipients: PenerimaKomunikasi[]; recipientsTruncated: boolean }
+
+type ReadyState = Directory & {
   state: 'ready'
-  role: 'teacher' | 'parent'
-  recipients: PenerimaKomunikasi[]
   messages: PesanKomunikasi[]
   hasMoreMessages: boolean
 }
@@ -26,10 +27,6 @@ function sameMessage(message: PesanKomunikasi, request: PesanBaru, authorId: str
     && message.author_id === authorId
 }
 
-function recipientKey(recipient: PenerimaKomunikasi) {
-  return `${recipient.assignment_id}:${recipient.student_id}:${recipient.parent_profile_id}`
-}
-
 export function Communication() {
   const { session } = useAuth()
   const [pageState, setPageState] = useState<PageState>({ state: 'loading' })
@@ -41,6 +38,8 @@ export function Communication() {
   const [pendingRequest, setPendingRequest] = useState<PesanBaru | null>(null)
   const [messagePage, setMessagePage] = useState(0)
   const [attempt, setAttempt] = useState(0)
+  // Penerima bisa beberapa permintaan; dimuat sekali per akun, bukan tiap ganti halaman atau kirim pesan.
+  const directory = useRef<(Directory & { userId: string }) | null>(null)
 
   useEffect(() => {
     const client = supabase
@@ -52,32 +51,32 @@ export function Communication() {
     let active = true
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', session.user.id).maybeSingle()
-        if (profile.error) throw profile.error
-        const profileRole = profile.data?.role
-        const role: 'teacher' | 'parent' | null = isTeacher(profileRole) ? 'teacher' : isParent(profileRole) ? 'parent' : null
+        const userId = session.user.id
+        const known = directory.current?.userId === userId ? directory.current : null
+        let role = known?.role
+        if (!role) {
+          const profile = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
+          if (profile.error) throw profile.error
+          const profileRole = profile.data?.role
+          role = isTeacher(profileRole) ? 'teacher' : isParent(profileRole) ? 'parent' : undefined
+        }
         if (!role) {
           if (active) setPageState({ state: 'denied' })
           return
         }
 
-        const [recipientResult, messageResult] = await Promise.all([
-          daftarPenerima(client),
+        const [people, messageResult] = await Promise.all([
+          known ?? semuaPenerima(client).then(result => ({ recipients: result.items, recipientsTruncated: result.truncated })),
           daftarPesan(client, messagePage),
         ])
 
         if (!active) return
 
-        const recipients = recipientResult.items
-        setPageState({
-          state: 'ready',
-          role,
-          recipients,
-          messages: messageResult.items,
-          hasMoreMessages: messageResult.hasMore,
-        })
+        const { recipients, recipientsTruncated } = people
+        directory.current = { userId, role, recipients, recipientsTruncated }
+        setPageState({ state: 'ready', role, recipients, recipientsTruncated, messages: messageResult.items, hasMoreMessages: messageResult.hasMore })
         if (isTeacher(role) && recipients.length) {
-          setSelected((previous) => previous || recipientKey(recipients[0]))
+          setSelected((previous) => previous || kunciPenerima(recipients[0]))
         }
       } catch {
         if (active) setPageState({ state: 'error', message: 'Komunikasi belum dapat dimuat. Silakan coba lagi.' })
@@ -89,6 +88,7 @@ export function Communication() {
   }, [attempt, messagePage, session])
 
   function refresh() {
+    directory.current = null
     setPageState({ state: 'loading' })
     setError('')
     setSuccess('')
@@ -103,7 +103,7 @@ export function Communication() {
 
     let request = pendingRequest
     if (!request) {
-      const target = pageState.recipients.find((recipient) => recipientKey(recipient) === selected)
+      const target = pageState.recipients.find((recipient) => kunciPenerima(recipient) === selected)
       if (!target) {
         setError('Pilih penerima terlebih dahulu sebelum mengirim pesan.')
         return
@@ -162,9 +162,9 @@ export function Communication() {
   if (pageState.state === 'denied') return <section className="workspace"><h1>Komunikasi</h1><EmptyState>Fitur komunikasi hanya tersedia untuk guru dengan penugasan aktif dan wali terverifikasi.</EmptyState></section>
   if (pageState.state === 'error') return <section className="workspace"><h1>Komunikasi</h1><ErrorNotice onRetry={refresh}>{pageState.message}</ErrorNotice></section>
 
-  const { role, recipients, messages, hasMoreMessages } = pageState
+  const { role, recipients, recipientsTruncated, messages, hasMoreMessages } = pageState
   const teacher = isTeacher(role)
-  const recipientIndex = new Map(recipients.map((recipient) => [recipientKey(recipient), recipient]))
+  const recipientIndex = indeksPenerima(recipients)
 
   const visibleMessages = teacher
     ? messages.filter((message) => message.author_id === session?.user.id)
@@ -174,11 +174,12 @@ export function Communication() {
     <h1>Komunikasi guru dan wali</h1>
     <p className="help">Pesan bersifat teks dan hanya untuk relasi yang masih aktif. Isi tidak dapat dihapus atau diubah oleh klien.</p>
     {teacher && <>
+      <ReferenceNotice truncated={recipientsTruncated}/>
       {recipients.length === 0 && <EmptyState>Belum ada wali terverifikasi yang aktif untuk Anda. Hubungi administrator sekolah jika perlu menghubungi wali.</EmptyState>}
       {recipients.length > 0 && <form onSubmit={submit} className="announcement-editor">
         <label htmlFor="recipient-select">Pilih wali dan murid</label>
         <select id="recipient-select" value={selected} onChange={(event) => setSelected(event.target.value)} disabled={saving || Boolean(pendingRequest)}>
-          {recipients.map((recipient) => <option key={recipientKey(recipient)} value={recipientKey(recipient)}>
+          {recipients.map((recipient) => <option key={kunciPenerima(recipient)} value={kunciPenerima(recipient)}>
             {recipient.student_name} · {recipient.parent_name}
           </option>)}
         </select>

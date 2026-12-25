@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { kirimPesan, daftarPesan, daftarPenerima, cariPesan } from '../src/features/komunikasi/api/index.ts'
+import { kirimPesan, daftarPesan, daftarPenerima, semuaPenerima, cariPesan } from '../src/features/komunikasi/api/index.ts'
 
 test('communication API validates content and never sends author metadata', async () => {
   let payload
@@ -52,6 +52,21 @@ test('recipient API reports further authorized pages without returning the senti
   assert.equal(result.items.length, 25)
   assert.equal(result.hasMore, true)
   await assert.rejects(daftarPenerima(client, -1))
+})
+
+test('recipient picker loads every authorized page and stops at a fixed limit', async () => {
+  const requested = []
+  const pages = total => ({ rpc: async (_, { page_number: page }) => {
+    requested.push(page)
+    return { data: Array.from({ length: Math.min(26, total - page * 25) }, (_, id) => ({ student_id: String(page * 25 + id) })), error: null }
+  } })
+  const complete = await semuaPenerima(pages(53))
+  assert.deepEqual(requested, [0, 1, 2])
+  assert.deepEqual(complete.items.map(item => item.student_id), Array.from({ length: 53 }, (_, id) => String(id)))
+  assert.equal(complete.truncated, false)
+  const endless = await semuaPenerima(pages(100_000))
+  assert.deepEqual([endless.items.length, endless.truncated], [1000, true])
+  await assert.rejects(semuaPenerima({ rpc: async () => ({ data: null, error: new Error('network') }) }), /network/)
 })
 
 test('message lookup distinguishes an absent result from a failed request', async () => {

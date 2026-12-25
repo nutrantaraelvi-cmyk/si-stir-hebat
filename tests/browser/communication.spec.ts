@@ -20,6 +20,7 @@ const session = {
 }
 const recipient = {
   assignment_id: 'assignment-one',
+  assignment_ids: ['assignment-one', 'assignment-two'],
   student_id: 'student-one',
   parent_profile_id: 'parent-one',
   teacher_name: 'Data Contoh Guru',
@@ -27,9 +28,10 @@ const recipient = {
   parent_name: 'Data Contoh Wali',
 }
 
-async function setupTeacher(page: Page, initialMessages: Record<string, unknown>[] = []) {
+async function setupTeacher(page: Page, initialMessages: Record<string, unknown>[] = [], recipients = [recipient]) {
   const messages = [...initialMessages]
   const ranges: string[] = []
+  const recipientPages: number[] = []
   await page.addInitScript(({ storedSession }) => {
     localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(storedSession))
   }, { storedSession: session })
@@ -47,7 +49,11 @@ async function setupTeacher(page: Page, initialMessages: Record<string, unknown>
 
     if (url.pathname.endsWith('/user')) return json({ user })
     if (url.pathname.endsWith('/profiles')) return json([{ role: 'teacher' }])
-    if (url.pathname.endsWith('/rpc/communication_recipients')) return json([recipient])
+    if (url.pathname.endsWith('/rpc/communication_recipients')) {
+      recipientPages.push(Number(request.postDataJSON().page_number))
+      const start = Number(request.postDataJSON().page_number) * 25
+      return json(recipients.slice(start, start + 26))
+    }
 
     if (url.pathname.endsWith('/communication_messages')) {
       if (request.method() === 'POST') {
@@ -81,7 +87,7 @@ async function setupTeacher(page: Page, initialMessages: Record<string, unknown>
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
-  return { messages, ranges }
+  return { messages, ranges, recipientPages }
 }
 
 test('communication confirms a message after the insert response is lost', async ({ page }) => {
@@ -147,7 +153,8 @@ for (const role of ['principal', 'administrator', 'student', 'pending'] as const
 test('communication pages through messages without skipping the sentinel row', async ({ page }) => {
   const initialMessages = Array.from({ length: 26 }, (_, index) => ({
     id: `message-${index}`,
-    assignment_id: recipient.assignment_id,
+    // Pesan lama bisa memakai penugasan mapel lain di kelas yang sama.
+    assignment_id: 'assignment-two',
     student_id: recipient.student_id,
     parent_profile_id: recipient.parent_profile_id,
     body: `Data Contoh pesan ${index}`,
@@ -158,6 +165,7 @@ test('communication pages through messages without skipping the sentinel row', a
 
   await page.goto('/komunikasi')
   await expect(page.getByRole('cell', { name: 'Data Contoh pesan 0' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Data Contoh Wali', exact: true })).toHaveCount(25)
   await expect(page.getByRole('cell', { name: 'Data Contoh pesan 25' })).toHaveCount(0)
   await expect(page.getByText('Halaman 1')).toBeVisible()
   const truncation = page.getByText('Daftar terpotong; muat halaman berikutnya.')
@@ -171,4 +179,26 @@ test('communication pages through messages without skipping the sentinel row', a
 
   await page.getByRole('button', { name: 'Sebelumnya' }).click()
   await expect(page.getByRole('cell', { name: 'Data Contoh pesan 0' })).toBeVisible()
+})
+
+test('guru dapat mengirim pesan ke wali di luar 25 penerima pertama', async ({ page }) => {
+  const recipients = Array.from({ length: 28 }, (_, index) => ({
+    ...recipient, student_id: `student-${index + 1}`, parent_profile_id: `parent-${index + 1}`,
+    student_name: `Data Contoh Murid ${index + 1}`, parent_name: `Data Contoh Wali ${index + 1}`,
+  }))
+  const state = await setupTeacher(page, [], recipients)
+
+  await page.goto('/komunikasi')
+  await page.getByLabel('Pilih wali dan murid').selectOption({ label: 'Data Contoh Murid 28 · Data Contoh Wali 28' })
+  await page.getByLabel('Pesan').fill('Data Contoh pesan untuk wali terakhir')
+  await page.waitForLoadState('networkidle')
+  // Muatan awal bisa dobel karena StrictMode di mode dev, jadi yang dibandingkan sebelum dan sesudah kirim.
+  const loadedBefore = [...state.recipientPages]
+  expect(new Set(loadedBefore)).toEqual(new Set([0, 1]))
+  await page.getByRole('button', { name: 'Kirim pesan' }).click()
+
+  await expect(page.getByRole('status')).toContainText('Pesan berhasil dikirim.')
+  expect(state.messages).toEqual([expect.objectContaining({ student_id: 'student-28', parent_profile_id: 'parent-28' })])
+  await expect(page.getByRole('cell', { name: 'Data Contoh pesan untuk wali terakhir' })).toBeVisible()
+  expect(state.recipientPages, 'mengirim pesan tidak memuat ulang daftar penerima').toEqual(loadedBefore)
 })

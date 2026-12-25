@@ -1,3 +1,11 @@
+## Muat ulang dashboard, lapisan dialog, dan target sentuh (Claude) - 25 Desember 2026
+
+- "Muat ulang" di dashboard mempertahankan layar sampai data baru siap. Layar langsung dikosongkan bila peran akun berubah, profil hilang, atau server menolak akses (401/403, termasuk `mfa_required`). Profil dan kabar kini satu state, sehingga angka satu peran tidak tampil di ruang peran lain. Galat lain (500, jaringan putus) mempertahankan data lama dengan keterangan bahwa itu hasil pemuatan sebelumnya.
+- `.am-page-enter` memakai `backwards`, karena transform yang tertahan di `<main>` membuat latar dialog setinggi halaman. Dua hal yang tadinya bergantung pada transform itu ikut diperbaiki: peringatan sesi kini di atas latar dialog (z-index 95), dan `<main>` memakai `position: relative` supaya label `sr-only` di tabel lebar tidak melebarkan halaman ponsel (tadinya 53 px di Identitas sekolah).
+- Halaman di belakang menu ponsel dan dialog konfirmasi tidak ikut tergulir. Kontrol pintasan dan saringan layanan administrator minimal 44 px.
+- Tes (Node 26 lokal): build terisolasi, tipe, lint, dan 310 tes unit/database lulus. Browser: 80 tes terkait (40 desktop, 40 ponsel) lulus pada isi final. Suite browser penuh sebelum perubahan terakhir: 564 lulus, 2 gagal (`xlsx import rejects duplicate pupils` dan `deletion-requests.spec.ts` di ponsel); keduanya lulus saat diulang. Suite penuh pada isi final dijalankan CI (Node 24).
+- Tidak ada migration, perubahan hosted, atau deploy.
+
 ## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
 
 - Enam skill ditambahkan ke `.agents/skills/` dari commit yang dipatok, isinya dicocokkan dengan hash git sumber: `anti-slop-design`, `caveman`, `codebase-design`, `design-taste-frontend`, `micro-interactions`, `web-design-guidelines`. Semuanya hanya teks, tanpa hook atau skrip. Sumber, lisensi, dan aturan prioritas ada di `CLAUDE.md` bagian 6.

@@ -51,6 +51,22 @@ for (const { role, routes } of audits) for (const path of routes) {
   })
 }
 
+test('hidden labels in a wide table do not widen the page', async ({ page, isMobile }) => {
+  await boot(page)
+  await page.route('**/rest/v1/school_settings?*', route => route.fulfill({ json: [{ id: true, name: 'Data Contoh Sekolah Dasar', npsn: '00000000', address: 'Data Contoh jalan sekolah nomor satu', whatsapp_number: '6281234567890' }] }))
+  await page.goto('/sekolah/school_settings')
+  const table = page.getByRole('region', { name: 'Tabel Identitas sekolah yang dapat digeser' })
+  await expect(table.getByRole('button', { name: /^Ubah/ })).toBeAttached()
+  // Selama animasi masuk, <main> dan tabelnya sementara menjadi acuan posisi. Ukur setelah keduanya selesai.
+  await table.scrollIntoViewIfNeeded()
+  await expect(table).toHaveClass(/\bis-in\b/)
+  for (const area of [page.locator('#main-content'), table]) await area.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished)) })
+  // Tanpa tabel yang lebih lebar dari layar, tes ini tidak menguji apa pun.
+  if (isMobile) expect(await table.evaluate(element => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0)
+  // clientWidth, bukan innerWidth: di emulasi ponsel innerWidth ikut melebar mengikuti isi yang meluap.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+})
+
 test('skip link moves focus to main content', async ({ page }) => {
   await boot(page)
   await page.goto('/')

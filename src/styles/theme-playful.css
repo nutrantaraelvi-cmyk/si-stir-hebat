@@ -87,7 +87,8 @@ h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; }
 
 /* ---------- Beranda ---------- */
 /* Pita miring boleh melebar penuh; sisi yang keluar layar dipotong tanpa scroll horizontal. */
-#main-content { overflow-x: clip; }
+/* relative: label sr-only di tabel lebar berpatokan pada <main>, jadi ikut terpotong dan tidak melebarkan halaman ponsel. */
+#main-content { position: relative; overflow-x: clip; }
 
 /* ---------- Footer ---------- */
 footer {

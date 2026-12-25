@@ -10,7 +10,7 @@
 .admin-clear-search { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 500; }
 .admin-clear-search:hover { background: var(--surface); }
 .admin-service-filters { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 8px; }
-.admin-service-filters button { min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink-soft); font: inherit; font-family: var(--font-ui); font-size: 14px; font-weight: 500; box-shadow: none; transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard); }
+.admin-service-filters button { min-height: var(--touch); padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink-soft); font: inherit; font-family: var(--font-ui); font-size: 14px; font-weight: 500; box-shadow: none; transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard); }
 .admin-service-filters button:hover { transform: none; background: var(--surface); color: var(--ink); }
 .admin-service-filters button[aria-pressed="true"] { border-color: var(--hairline); background: var(--lilac); color: var(--brand); box-shadow: none; }
 .admin-service-count { margin: 8px 0 12px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }

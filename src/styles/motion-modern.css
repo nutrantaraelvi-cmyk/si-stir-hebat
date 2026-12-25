@@ -29,7 +29,9 @@
 }
 .am-ready [data-am='reveal'].is-in { opacity: 1; transform: none; }
 .am-ready [data-am='reveal'].is-in:hover { transition-delay: 0s; }
-.am-page-enter { animation: am-page 300ms var(--am-ease) both; }
+/* Bukan `both`: transform yang ditahan setelah animasi selesai membuat <main> menjadi
+   acuan position: fixed, sehingga latar dialog mengikuti tinggi halaman, bukan layar. */
+.am-page-enter { animation: am-page 300ms var(--am-ease) backwards; }
 @keyframes am-page { from { opacity: 0; transform: translateY(8px); } }
 
 .am-progress {

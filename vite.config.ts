@@ -67,6 +67,9 @@ export default defineConfig(({ command, mode }) => {
     // need HMR, so Playwright disables the watcher for a stable web server.
     watch: process.env.VITE_TEST_NO_WATCH === '1' ? null : undefined,
   },
+  // Paket yang hanya diimpor web worker tidak ditemukan Vite saat mulai. Tanpa daftar
+  // ini, file Excel pertama memicu muat ulang halaman dan pilihan file hilang (hanya di dev).
+  optimizeDeps: { include: ['unzipit', 'read-excel-file/universal'] },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true, headers: productionSecurityHeaders() },
   build: {
     rollupOptions: {

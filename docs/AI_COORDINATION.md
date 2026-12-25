@@ -55,7 +55,7 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 | Claude | `ai/claude-d14-persetujuan` | D14 persetujuan tetap di `DECISIONS.md`/`AGENTS.md`, papan koordinasi ini | 6 Des 2026 |
 | Claude | `ai/claude-cloudflare` | Hosting Cloudflare Workers (`wrangler.jsonc`, `public/_headers`, `worker/`), pelepasan Vercel | 6 Des 2026 |
 | Claude | `ai/claude-integrasi-6des` | Integrasi Modul Ajar + Materi/Tugas (`useOwnRole`, verdict Antigravity). Menunggu fast-forward ke `main` | 6 Des 2026 |
-| Claude | `ai/claude-peta-system-design` | `PageErrorBoundary`, `docs/PETA_SYSTEM_DESIGN.md`, urutan rilis di `GO_LIVE_2027-01.md`. Basis `fda0c59`; digabung ke `ai/claude-unslop-dashboard` | 24 Des 2026 |
+| Claude | `ai/claude-peta-system-design` | `PageErrorBoundary`, `docs/PETA_SYSTEM_DESIGN.md`. Basis `fda0c59`; digabung ke `ai/claude-unslop-dashboard` | 24 Des 2026 |
 | Copilot | `ai/copilot-pindah-browser-alerts` | Audit dan pemindahan pekerjaan lama browser alert/demo auth | 6 Des 2026 |
 | Codex | `codex/si-stir-modul-wrap` | *Belum dicatat Codex.* 7 berkas belum di-commit di atas integrasi; kemungkinan M-02 (pemisah judul Modul Ajar di 360/390 px) | 6 Des 2026 |
 | Codex | `codex/si-stir-rekap-xlsx` | Tes Playwright untuk ekspor Excel ketika pemuatan rekap absensi gagal sebagian (1 berkas belum di-commit) | 3 Des 2026 |

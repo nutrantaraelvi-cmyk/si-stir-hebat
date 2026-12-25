@@ -27,7 +27,7 @@ Label status mengikuti [desain-sistem/README.md](desain-sistem/README.md): **Ada
 | Metrik | **Ada**, di sisi penyedia | Supabase Reports (API, Auth, Database) dan Advisors. Tidak ada pengukuran latensi dari sisi pengguna |
 | Trace terdistribusi | Tidak relevan | Hanya satu lompatan: browser → PostgREST → Postgres |
 | SLI/SLO/error budget | **Celah** | Target 99,5% sudah diusulkan, tetapi smoke per jam terlalu jarang untuk mengukurnya (bagian 3.3) |
-| Pemantauan dan alert | **Ada di kode, belum berjalan** (24 Des 2026) | Smoke dan cek drift belum pernah terdaftar karena branch default GitHub masih `ai/codex-foundation`; lihat [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) langkah 7 |
+| Pemantauan dan alert | **Ada di kode, belum berjalan** (24 Des 2026) | Smoke dan cek drift belum pernah terdaftar karena branch default GitHub masih `ai/codex-foundation`. Ubah ke `main` dan isi variabel `PRODUCTION_URL` |
 | Uji beban | **Ada**, sebagai aturan | Hanya jalur statis atau project staging; belum ada skrip |
 | Backup | **Celah**, risiko terbesar | Paket Free: tanpa backup harian. Uji restore belum pernah dibuktikan |
 | RTO/RPO | **Keputusan** tertunda | Usulan RPO 24 jam, RTO 4 jam; menunggu pemilik |

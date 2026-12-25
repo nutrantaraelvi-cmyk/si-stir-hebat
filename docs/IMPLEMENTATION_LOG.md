@@ -1,10 +1,18 @@
-## Peta system design, batas kegagalan per halaman, dan urutan rilis (Claude) - 24 Desember 2026
+## Muat ulang dashboard, lapisan dialog, dan target sentuh (Claude) - 25 Desember 2026
+
+- "Muat ulang" di dashboard mempertahankan layar sampai data baru siap. Layar langsung dikosongkan bila peran akun berubah, profil hilang, atau server menolak akses (401/403, termasuk `mfa_required`). Profil dan kabar kini satu state, sehingga angka satu peran tidak tampil di ruang peran lain. Galat lain (500, jaringan putus) mempertahankan data lama dengan keterangan bahwa itu hasil pemuatan sebelumnya.
+- `.am-page-enter` memakai `backwards`, karena transform yang tertahan di `<main>` membuat latar dialog setinggi halaman. Dua hal yang tadinya bergantung pada transform itu ikut diperbaiki: peringatan sesi kini di atas latar dialog (z-index 95), dan `<main>` memakai `position: relative` supaya label `sr-only` di tabel lebar tidak melebarkan halaman ponsel (tadinya 53 px di Identitas sekolah).
+- Halaman di belakang menu ponsel dan dialog konfirmasi tidak ikut tergulir. Kontrol pintasan dan saringan layanan administrator minimal 44 px.
+- Tes (Node 26 lokal): build terisolasi, tipe, lint, dan 310 tes unit/database lulus. Browser: 80 tes terkait (40 desktop, 40 ponsel) lulus pada isi final. Suite browser penuh sebelum perubahan terakhir: 564 lulus, 2 gagal (`xlsx import rejects duplicate pupils` dan `deletion-requests.spec.ts` di ponsel); keduanya lulus saat diulang. Suite penuh pada isi final dijalankan CI (Node 24).
+- Tidak ada migration, perubahan hosted, atau deploy.
+
+## Peta system design dan batas kegagalan per halaman (Claude) - 24 Desember 2026
 
 - Arsitektur dicocokkan dengan 40 topik system design. Hasilnya satu peta ringkas: [PETA_SYSTEM_DESIGN.md](PETA_SYSTEM_DESIGN.md).
 - `PageErrorBoundary` membungkus rute di dalam `<main>`: satu halaman yang gagal tidak lagi menghilangkan navigasi, dan pindah halaman memulihkannya. Tes: `tests/browser/page-error-boundary.spec.ts`. Tes itu lulus 4/4 (desktop dan ponsel) dan gagal 4/4 tanpa perubahan ini. Karena memori mesin habis saat Vite dan browser hidup bersamaan, tes browser dijalankan terhadap bundel esbuild dari `src/main.tsx`, bukan server dev Vite. Build produksi dan sebagian besar tes database juga berhenti karena memori, dan suite browser penuh belum dijalankan; CI yang harus membuktikannya.
-- Urutan di GO_LIVE diperbaiki: migration sekarang mendahului merge, karena Workers Builds langsung menayangkan hasil merge. Langkah branch default dan variabel smoke ditambahkan.
+- Urutan go-live tidak diubah di branch ini. Versi terbarunya ada di branch `ai/claude-privasi-galat` (D19-D21); peta mengikuti keputusan itu.
 - Status dokumen yang basi dikoreksi: smoke/drift belum pernah berjalan, 2FA dan WITA selesai di kode tetapi belum di hosted, header Cloudflare, penanda versi, dan batas 200 akun menunggu.
-- Tidak ada migration baru, perubahan hosted, push, atau deploy.
+- Tidak ada migration baru, perubahan hosted, atau deploy.
 
 ## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
 

@@ -104,10 +104,13 @@ Kegagalan satu halaman tidak lagi menjatuhkan navigasi (`PageErrorBoundary`, 24 
 | --- | --- | --- | --- |
 | 1 | Supabase produksi tidak aktif; backup dan uji restore belum ada | Pemilik | Sebelum langkah lain |
 | 2 | SMTP sendiri dan batas laju Auth | Pemilik | Sebelum pendaftaran wali |
-| 3 | Project staging, lalu migration diterapkan sebelum merge | Pemilik membuat staging; agen menjalankan migration | Sebelum merge PR launch |
-| 4 | Branch default ke `main` dan variabel smoke | Pemilik | Sebelum hari pertama |
-| 5 | UAT lima peran | Pemilik + agen | Sebelum data sekolah masuk |
-| 6 | Pencatatan galat klien (keputusan O1), kompresi gambar, gerbang rilis Cloudflare | Agen | Setelah launch |
+| 3 | Migration belum diterapkan ke produksi | Agen, setelah backup ada | Sebelum alamat aplikasi dibagikan. Sesudah rilis pertama: backup, migration, lalu promote (D21) |
+| 4 | Project staging | Pemilik | Sebelum data nyata pertama masuk (D20) |
+| 5 | Branch default ke `main` dan variabel smoke | Pemilik | Sebelum hari pertama |
+| 6 | UAT lima peran | Pemilik + agen | Sebelum data sekolah masuk |
+| 7 | Kompresi gambar | Agen | Setelah launch |
+
+Pencatatan galat klien sedang dikerjakan di branch `ai/claude-privasi-galat`. Keputusan D16-D35 juga ada di branch itu.
 
 Langkah rincinya di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md).
 

@@ -1572,12 +1572,14 @@ test('migrations and database permissions', async t => {
       "insert into public.school_documents (id,category,title,file_path,mime_type,file_size) values ($1,'rkt','RAHASIA-DOKUMEN',$2,'application/pdf',100)",
       [documentId, `${documentId}/80000000-0000-4000-8000-000000000022-rencana.pdf`],
     )
+    await db.query("insert into storage.objects (bucket_id,name) select 'school-documents',file_path from public.school_documents where id=$1", [documentId])
     await as('teacher')
     await db.query("update public.school_documents set status='submitted' where id=$1", [documentId])
     await as('principal')
     await db.query("update public.school_documents set status='approved' where id=$1", [documentId])
 
     await db.exec('reset role')
+    await db.query("delete from storage.objects where bucket_id='school-documents'")
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [ids.teacher])
     const moduleId = (await db.query(
       "insert into public.teaching_modules (assignment_id,title,objectives,activities) values ($1,'RAHASIA-MODUL','Tujuan contoh','Kegiatan contoh') returning id",

@@ -89,20 +89,24 @@ export function parseAccountsCsv(text) {
   return { rows: result.rows, errors: result.errors }
 }
 
-// Peran di CSV harus sama dengan peran akun, supaya salah ketik email tidak
+const normalizeName = (name) => String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+
+// Peran dan nama di CSV harus sama dengan akun, supaya salah ketik email tidak
 // mengganti kata sandi orang lain. Administrator ikut tertolak karena perannya
 // tidak bisa ditulis di CSV.
-function resetProblem(row, role) {
-  return role === row.role ? '' : `peran akun ini ${ROLE_LABELS[role] ?? role}, bukan ${ROLE_LABELS[row.role]}`
+function resetProblem(row, profile) {
+  if (profile.role !== row.role) return `peran akun ini ${ROLE_LABELS[profile.role] ?? profile.role}, bukan ${ROLE_LABELS[row.role]}`
+  if (normalizeName(profile.full_name) !== normalizeName(row.fullName)) return 'nama di CSV berbeda dengan nama akun ini'
+  return ''
 }
 
 export async function resetPassword(client, user, row) {
   const withoutPassword = (status) => ({ ...row, password: '', status })
   if (!user) return withoutPassword('dilewati: email belum terdaftar')
 
-  const { data, error } = await client.from('profiles').select('role').eq('id', user.id).single()
+  const { data, error } = await client.from('profiles').select('role, full_name').eq('id', user.id).single()
   if (error) return withoutPassword(`gagal: ${error.message}`)
-  const problem = resetProblem(row, data.role)
+  const problem = resetProblem(row, data)
   if (problem) return withoutPassword(`dilewati: ${problem}`)
 
   const password = generatePassword()

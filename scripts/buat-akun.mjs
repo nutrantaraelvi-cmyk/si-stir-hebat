@@ -1,10 +1,9 @@
 // Buat banyak akun sekaligus dari file CSV (kolom: email, nama, peran), atau
 // dengan --sandi-baru setel ulang kata sandi akun yang sudah ada.
 // Tanpa --jalankan hanya memeriksa file. Lihat docs/BUAT_AKUN_MASSAL.md.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
-import { createCsv } from '../src/utils/csv.ts'
+import { openResults, resultsPath } from './lib/account-results.mjs'
 import { ROLE_LABELS, generatePassword, parseAccountsCsv, resetPassword } from './lib/bulk-accounts.mjs'
 
 const args = process.argv.slice(2)
@@ -95,28 +94,21 @@ async function handleRow(client, actor, user, row) {
   return createOne(client, actor.id, row)
 }
 
-async function handleRows(client, rows) {
+async function handleRows(client, rows, outputPath) {
   const users = await listAllUsers(client)
   const actor = resetMode ? null : await findActor(client, users)
   const userByEmail = new Map(users.map((user) => [user.email?.toLowerCase(), user]))
 
-  const results = []
+  const output = openResults(outputPath)
+  let done = 0
   for (const row of rows) {
     const result = await handleRow(client, actor, userByEmail.get(row.email), row)
-    results.push(result)
+    output.add(result)
+    if (result.status === doneStatus) done += 1
     console.log(`  ${result.email}: ${result.status}`)
   }
-  return results
-}
-
-function writeResults(results) {
-  const outputPath = join(dirname(inputPath), `${basename(inputPath, extname(inputPath))}-hasil.csv`)
-  const csv = createCsv(
-    ['email', 'nama', 'peran', 'kata sandi awal', 'status'],
-    results.map((r) => [r.email, r.fullName, ROLE_LABELS[r.role], r.password, r.status]),
-  )
-  writeFileSync(outputPath, csv, { encoding: 'utf8', mode: 0o600 })
-  return outputPath
+  output.close()
+  return done
 }
 
 async function main() {
@@ -128,9 +120,8 @@ async function main() {
     return
   }
 
-  const results = await handleRows(connect(), rows)
-  const done = results.filter((r) => r.status === doneStatus).length
-  const outputPath = writeResults(results)
+  const outputPath = resultsPath(inputPath, resetMode)
+  const done = await handleRows(connect(), rows, outputPath)
   console.log(`\nSelesai: ${done} dari ${rows.length} akun ${doneStatus}.`)
   console.log(`Kata sandinya ada di ${outputPath}. Bagikan ke tiap orang, lalu HAPUS file itu.`)
 }

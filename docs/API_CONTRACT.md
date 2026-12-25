@@ -45,9 +45,12 @@ function daftarPesan(client: SupabaseClient, page?: number): Promise<Page<PesanK
 function cariPesan(client: SupabaseClient, id: string): Promise<PesanKomunikasi | null>
 function kirimPesan(client: SupabaseClient, pesan: PesanBaru): Promise<PesanKomunikasi>
 function daftarPenerima(client: SupabaseClient, page?: number): Promise<Page<PenerimaKomunikasi>>
+function semuaPenerima(client: SupabaseClient): Promise<{ items: PenerimaKomunikasi[]; truncated: boolean }>
 ```
 
 Guru dan wali hanya memperoleh percakapan dalam relasi penugasan/anak yang terverifikasi. `id` dibuat klien dan dipertahankan saat retry agar respons yang hilang tidak menggandakan pesan. Isi pesan adalah data komunikasi pribadi; jangan salin ke notifikasi.
+
+RPC `communication_recipients` mengembalikan satu baris per guru, kelas, murid, dan wali, bukan per mapel. `assignment_id` adalah penugasan aktif tertua guru itu di kelas tersebut dan dipakai untuk pesan baru; `assignment_ids` memuat semua penugasan aktifnya, supaya nama pada riwayat tetap ditemukan untuk pesan yang memakai mapel lain (`indeksPenerima`). Pilihan penerima memakai `semuaPenerima`, yang membaca semua halaman (paling banyak 40), karena wali yang tidak tampil tidak bisa dihubungi; `truncated` bernilai `true` bila batas itu tercapai.
 
 ## Dokumen sekolah
 
@@ -84,7 +87,7 @@ function tindakLanjutDokumen(client: SupabaseClient, documentId: string, revisio
   status: 'submitted' | 'approved' | 'needs_revision' | 'archived', reviewNote?: string): Promise<SchoolDocument>
 ```
 
-Bucket `school-documents` harus privat. API menolak selain PDF/JPEG/PNG/DOCX/XLSX dan ukuran di atas 10 MiB; server-side Storage limit dan MIME policy tetap wajib. Kepala sekolah meninjau/mengesahkan dokumen; administrator hanya menangani kelola teknis tanpa hak persetujuan; guru mengelola dokumen miliknya pada status yang diizinkan. Siswa/wali tidak punya akses. Perubahan status memakai `revision` optimistik dan membuat riwayat review; otorisasi mutasi tetap di RLS/RPC.
+Bucket `school-documents` harus privat. API menolak selain PDF/JPEG/PNG/DOCX/XLSX dan ukuran di atas 10 MiB; server-side Storage limit dan MIME policy tetap wajib. Kepala sekolah meninjau/mengesahkan dokumen; administrator hanya menangani kelola teknis tanpa hak persetujuan; guru mengelola dokumen miliknya pada status yang diizinkan. Siswa/wali tidak punya akses. Perubahan status memakai `revision` optimistik dan membuat riwayat review; otorisasi mutasi tetap di RLS/RPC. Klien hanya memfilter dengan `revision`, tidak pernah mengirimnya: kolom itu dinaikkan trigger dan menulisnya ditolak `42501`. Berkas hanya dapat diganti selama dokumen draf atau perlu revisi, untuk peran mana pun; administrator tidak dapat mengubah catatan tinjauan. Berkas yang sudah tercatat sebagai versi tidak dapat dihapus, ditimpa, atau dipindah lewat Storage. `createSignedUploadUrl` ditolak di semua bucket; pakai `upload` biasa. Mengajukan dokumen yang berkasnya belum terunggah ditolak `55000`. `discard_unuploaded_school_document_draft` hanya menerima status `draft`. `pesanGalatDokumen(error)` memberi kalimat untuk penolakan database yang pasti (berkas belum terunggah, akun belum terhubung ke data guru aktif) dan untuk galat yang dilempar API ini sendiri, serta `undefined` untuk galat lain.
 
 ## Notifikasi
 
@@ -162,7 +165,7 @@ function reviewLaporanKetidakhadiran(client: SupabaseClient, id: string, revisio
   decision: 'confirmed' | 'rejected', note: string): Promise<GuardianAbsenceReport>
 ```
 
-Wali hanya mengirim untuk anak tertaut; guru kelas meninjau laporan kelasnya. Mengirim laporan tidak mengisi absensi. Hanya keputusan `confirmed` guru yang mengisi status tidak hadir melalui RPC dengan jejak revisi dan audit; keputusan `rejected` menutup laporan tanpa mengubah absensi. Request ID wajib stabil saat retry.
+Wali hanya mengirim untuk anak tertaut; guru kelas meninjau laporan kelasnya. Mengirim laporan tidak mengisi absensi. Hanya keputusan `confirmed` guru yang mengisi status tidak hadir melalui RPC dengan jejak revisi dan audit; keputusan `rejected` menutup laporan tanpa mengubah absensi. Konfirmasi ditolak `55000` bila tidak ada tepat satu catatan absensi pada tanggal itu; jumlah mapel yang diampu guru di kelas tersebut tidak berpengaruh. Request ID wajib stabil saat retry.
 
 ## Absensi guru
 
@@ -179,6 +182,8 @@ type TeacherAttendanceCorrection = {
   proposed_check_in_at: string | null; proposed_check_out_at: string | null; reason: string
   status: 'pending' | 'approved' | 'rejected'; reviewed_by: string | null
   reviewed_at: string | null; review_note: string; revision: number; created_at: string
+  // hanya pada hasil daftar, tidak pada hasil RPC
+  teacher_attendance?: Pick<TeacherAttendance, 'attendance_on' | 'check_in_at' | 'check_out_at'> | null
 }
 function daftarAbsensiGuru(client: SupabaseClient, from: string, through: string,
   page?: number): Promise<Page<TeacherAttendance>>
@@ -192,9 +197,12 @@ function tinjauKoreksiAbsensiGuru(client: SupabaseClient, id: string, revision: 
   decision: 'approved' | 'rejected', note?: string): Promise<TeacherAttendanceCorrection>
 function daftarKoreksiAbsensiGuru(client: SupabaseClient,
   status?: TeacherAttendanceCorrection['status'], page?: number): Promise<Page<TeacherAttendanceCorrection>>
+function namaGuruAbsensi(client: SupabaseClient, profileIds: readonly string[]): Promise<Record<string, string>>
 ```
 
-Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti `Asia/Jakarta`.
+Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti WITA (`Asia/Makassar`).
+
+Koreksi boleh mengusulkan jam masuk saja, jam keluar saja, atau keduanya; `null` berarti jam tercatat tidak diubah. RPC menolak `22023` bila tanggal usulan berbeda dari `attendance_on` atau bila hasil akhirnya membuat jam keluar lebih awal dari jam masuk. `namaGuruAbsensi` dipakai kepala sekolah dan administrator agar catatan dan koreksi tampil dengan nama guru.
 
 ## 7 Kebiasaan
 

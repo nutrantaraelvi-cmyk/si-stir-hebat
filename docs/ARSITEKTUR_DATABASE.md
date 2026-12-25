@@ -68,7 +68,7 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 | Sekolah dan kalender (12) | `school_settings`, `academic_years`, `semesters`, `subjects`, `school_classes`, `school_calendar_events`, `grading_settings`, `teacher_attendance_status_types`, `teacher_document_types`, `document_categories`, `retention_policies`, `deletion_requests` | `school_settings` dan `grading_settings` adalah tabel satu baris (`id = true`). Kelas dimiliki tahun ajaran. Semester dan rentang kalender diperiksa di DB. Permintaan penghapusan: diajukan, diputus kepala sekolah, dilaksanakan admin. |
 | Pengajaran dan jadwal (5) | `class_enrollments`, `teacher_assignments`, `lesson_schedules`, `lesson_schedule_events`, `schedule_proposals` | Indeks unik parsial membatasi satu kelas aktif per siswa per tahun. Jadwal mengikat penugasan, hari ISO, menit sejak 00:00, rentang berlaku, dan revisi. |
 | Kehadiran siswa (5) | `attendance_sessions`, `attendance_records`, `attendance_changes`, `attendance_imports`, `guardian_absence_reports` | Satu sesi per kelas dan tanggal. Roster dan identitas siswa disalin saat sesi dibuat. Status `NULL` berarti belum diisi. Persetujuan laporan wali membutuhkan satu kecocokan sesi/peserta. |
-| Kehadiran guru (3) | `teacher_attendance`, `teacher_attendance_corrections`, `teacher_attendance_events` | Hari kerja memakai Asia/Jakarta. ID permintaan menjaga retry check-in/out dan pengajuan koreksi. Koreksi berlaku setelah keputusan kepala sekolah. |
+| Kehadiran guru (3) | `teacher_attendance`, `teacher_attendance_corrections`, `teacher_attendance_events` | Hari kerja memakai WITA (Asia/Makassar). ID permintaan menjaga retry check-in/out dan pengajuan koreksi. Koreksi berlaku setelah keputusan kepala sekolah; jam yang tidak diusulkan (`NULL`) tetap memakai jam tercatat. |
 | Belajar dan evaluasi (10) | `teaching_journals`, `teaching_modules`, `teaching_module_events`, `class_materials`, `task_submissions`, `task_feedback`, `task_feedback_events`, `assessments`, `assessment_results`, `assessment_result_events` | Materi dan tugas dibedakan oleh `kind`. Asesmen menyimpan peserta dan identitas pelajaran historis. Publikasi menentukan akses keluarga. |
 | Supervisi dan dokumen (6) | `academic_supervisions`, `academic_supervision_events`, `school_documents`, `document_versions`, `document_reviews`, `school_document_events` | Metadata versi, review, tahap, dan status ada di PostgreSQL. Objek biner disimpan di bucket privat. Akses berkas bergantung pada baris induk. |
 | Pendampingan dan komunikasi (6) | `habit_catalog`, `habit_records`, `habit_events`, `communication_messages`, `announcements`, `notifications` | Pasangan siswa/tanggal unik. `habit_catalog.sort_order` memetakan posisi array `habits`. Notifikasi menyimpan penerima, referensi kejadian, dan `event_key` anti-duplikat. |
@@ -104,15 +104,15 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 | `cancel_student_data_change` | murid (pemilik pengajuan) | Peran `student` (42501); hanya pengajuan milik `auth.uid()` berstatus `submitted`; revisi dicek |
 | `dashboard_overview` | administrator, kepala sekolah | Cek peran pemanggil; peran lain 42501 |
 | `decide_deletion_request` | kepala sekolah | Peran `principal` |
-| `discard_unuploaded_school_document_draft` | administrator, guru | `can_write_school_document()`; revisi dicek |
+| `discard_unuploaded_school_document_draft` | administrator, guru | `can_write_school_document()` (guru wajib terhubung ke data guru aktif); hanya status `draft`; revisi dicek |
 | `execute_deletion_request` | administrator | Peran `administrator` (42501); hanya permintaan berstatus `approved` |
 | `find_school_account` | administrator | `require_administrator()`; validasi format email; satu hasil |
 | `habit_students` | sesuai relasi/penugasan | Baris difilter `school_private.can_read_habits(student_id)` |
 | `list_pending_school_accounts` | administrator | `require_administrator()`; maks. 200 baris |
 | `mark_notification_read` | setiap akun | Hanya notifikasi milik `auth.uid()` |
-| `record_auth_event` | setiap akun | Sesi dan profil wajib ada (42501); hanya `login`, `logout`, `logout_all` untuk `auth.uid()` sendiri |
-| `record_teacher_attendance` | guru aktif | Profil `teacher` dengan data guru aktif (42501); mencatat atas nama `auth.uid()`; tanggal Asia/Jakarta |
-| `request_teacher_attendance_correction` | guru | Peran `teacher` (42501); diajukan atas nama `auth.uid()` |
+| `record_auth_event` | setiap akun | Sesi dan profil wajib ada (42501); hanya `login`, `logout`, `logout_all` untuk `auth.uid()` sendiri; lebih dari 100 kejadian per jam per akun diabaikan (`sessions_revoked` tidak dihitung) |
+| `record_teacher_attendance` | guru aktif | Profil `teacher` dengan data guru aktif (42501); mencatat atas nama `auth.uid()`; tanggal WITA |
+| `request_teacher_attendance_correction` | guru | Peran `teacher` (42501); diajukan atas nama `auth.uid()`; urutan jam dicek terhadap jam tercatat (22023) |
 | `reset_school_account_verification` | administrator | `require_administrator()`; hanya akun `pending` |
 | `review_guardian_absence_report` | guru yang ditugaskan | `school_private.can_review_guardian_absence()` (42501); revisi dicek |
 | `review_student_data_change` | administrator | Peran `administrator`; revisi dicek |

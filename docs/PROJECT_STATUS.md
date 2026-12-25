@@ -4,12 +4,13 @@ Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2
 
 Diperbarui: 6 Desember 2026 (Asia/Jakarta). `main` setelah integrasi Modul Ajar dan Materi/Tugas (Claude).
 
-**Launch 5 Januari 2027:** urutan langkah pemilik dan blocker ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (24 Desember). Blocker utama: project produksi paused, SMTP belum ada, konfigurasi Cloudflare belum di `main`, UAT lima peran belum dijalankan. Tampilan jam dan batas "hari ini" (frontend dan database, migration `20261224100000_school_day_wita`) kini WITA; migration itu harus sampai di hosted sebelum atau bersama frontend.
+**Launch 5 Januari 2027:** urutan langkah pemilik dan blocker ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (24 Desember). Blocker utama: project produksi paused, SMTP belum ada, konfigurasi Cloudflare belum di `main`, UAT lima peran belum dijalankan. Tampilan jam dan batas "hari ini" (frontend dan database, migration `20261224100000_school_day_wita`) kini WITA; migration itu harus sampai di hosted sebelum atau bersama frontend. Hal yang sama berlaku untuk lima migration perbaikan celah 25 Desember (`20261225090000` sampai `20261225090400`).
 
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |
 | --- | --- |
+| Perbaikan celah hasil audit (25 Desember, Claude) | Branch `ai/claude-celah-keamanan`, Node 24.23.0, langkah `npm run check` dijalankan satu per satu karena memori mesin: 65 migration dan 5 workflow OK, lint, tipe, **360/360** tes unit/database di 54 berkas (tes PGlite dengan `--liftoff-only --wasm-num-compilation-tasks=1`), build dan pemeriksaan bundel OK. Playwright API tiruan penuh **602/602** di desktop dan ponsel. Tes browser baru gagal 22 dari 36 pada kode lama. Belum diuji terhadap Supabase sungguhan; CI belum berjalan. |
 | Pembacaan peran Modul Ajar (6 Desember, Codex) | Pada Node 24.22.3, `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **219/219** tes unit/database, dan build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **24/24** di desktop dan ponsel dengan API tiruan. Versi awal gagal pada tes regresi karena membaca peran lagi saat berpindah halaman. |
 | Pembacaan peran Materi dan Tugas Kelas (6 Desember, Codex) | Node 24.22.3: `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **210/210** tes unit/database, serta build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **42/42** pada desktop dan ponsel dengan API tiruan dan Chromium headless. Tes regresi gagal pada versi awal karena satu permintaan peran tambahan setelah berpindah halaman. |
 | Laporan wali tercatat Sakit/Izin (22 Desember, Claude) | Branch `ai/claude-laporan-wali-jenis`, Node 26: migrasi **57** berkas OK, lint, tipe, **221/221** tes unit/database, `build:isolated` sintetis OK. Playwright API tiruan `absence-reports.spec.ts` **14/14** dan `audit-responsive.spec.ts` terpilih **48/48**. Migrasi `20261222090000_guardian_absence_kind` belum diterapkan ke produksi. |
@@ -40,7 +41,7 @@ Mesin ini memakai Node 26. `engines` dan CI memakai Node 24 (`.nvmrc`). Tes brow
 
 Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
-- Lokal: **55 migration**, 57 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **81/81**, `npm test` **199/199** (1 Desember).
+- Lokal: **65 migration**, 58 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **82/82**; seluruh tes unit/database **360/360** di 54 berkas (25 Desember, branch `ai/claude-celah-keamanan`, belum di `main`).
 - **Produksi (`rsvoodhdxyrrprqogwop`)**, 1 Desember: **55 migration** sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
 - Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
 - Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).

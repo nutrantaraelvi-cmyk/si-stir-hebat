@@ -60,6 +60,7 @@ Perilaku yang dijaga tes (`tests/api-timeout.test.mjs`, `tests/offline-queue.tes
 - Browser lama yang mengabaikan alasan abort tetap menghasilkan `TimeoutError`, bukan "Permintaan dibatalkan". Tidak memakai `AbortSignal.any`.
 - Pembatalan dari pemanggil (`abortSignal`, 65 tempat) tetap menjadi `aborted`, bukan `timeout`.
 - Antrean absensi offline menganggap timeout sebagai gagal jaringan: saat menyimpan, absensi masuk antrean; saat sinkron, entri dicoba lagi (bukan ditandai ditolak). Aman karena revisi per catatan mendeteksi tulisan yang ternyata sudah masuk.
+- Hal yang sama berlaku bila server belum sempat menilai isi entri: halaman galat gateway, database tidak tersambung atau kehabisan sumber daya, sesi berakhir, dan kode 2FA yang belum dimasukkan. Cap "Ditolak server" hanya untuk penolakan atas isi entri, karena entri itu tidak dikirim lagi.
 - Timer dibersihkan setelah jawaban datang; `init` pemanggil tidak diubah.
 
 Yang terjadi sesudahnya, menurut postgrest-js yang terpasang:
@@ -94,6 +95,7 @@ Ditinjau ulang bila ada integrasi pihak ketiga lewat Edge Function (WhatsApp Bus
 | Server Auth | `[auth.rate_limit]`: `sign_in_sign_ups = 30`, `token_verifications = 30`, `token_refresh = 150`, semuanya per 5 menit per IP |
 | Browser | `src/lib/login-throttle.ts`: 5 percobaan bebas, lalu kunci 30 dtk berlipat dua s.d. 15 menit; jawaban 429 mengunci 60 dtk |
 | PostgREST | Batas bawaan Supabase; `rate_limited` dipetakan dari HTTP 429 dan `retryable` |
+| Database | `record_auth_event` mencatat paling banyak 100 kejadian per jam per akun, selebihnya diabaikan. Pendaftar yang belum diverifikasi pun dapat memanggilnya, jadi tanpa batas satu akun bisa membanjiri log audit |
 
 Catatan: satu sekolah sering keluar lewat satu IP publik. Batas 30 percobaan masuk per 5 menit per IP bisa tercapai saat semua guru login pagi. **Keputusan** (R3): pantau log Auth minggu pertama UAT; naikkan batas di Dashboard bila perlu, jangan matikan.
 

@@ -96,7 +96,7 @@ sequenceDiagram
   DB-->>W: notifikasi yang sama (student_audience)
   M->>DB: buka /tugas, baca tugas kelasnya
   M->>DB: insert task_submissions (task_id, answer)
-  Note over DB: guard_task_submission:<br/>tugas terbit, jenis task,<br/>murid aktif di kelas aktif,<br/>due_on >= hari ini (Asia/Jakarta)<br/>nama diisi dari registri
+  Note over DB: guard_task_submission:<br/>tugas terbit, jenis task,<br/>murid aktif di kelas aktif,<br/>due_on >= hari ini (WITA)<br/>nama diisi dari registri
   DB-->>M: jawaban tersimpan, form hilang
   G->>DB: tulis umpan balik (draft)
   G->>DB: terbitkan umpan balik
@@ -110,7 +110,7 @@ Aturan yang ditegakkan database:
 | --- | --- | --- |
 | Jawaban teks 1–12.000 karakter, bukan spasi saja | CHECK `answer` | Tombol **Kirim jawaban** mati selama isian kosong; `maxLength` 12.000 |
 | Satu jawaban per murid per tugas | `unique(task_id, student_id)` | Galat `23505` dianggap "sudah terkirim": halaman memuat ulang dan menampilkan jawaban yang ada |
-| Hanya sebelum atau pada hari tenggat | Trigger, tanggal Asia/Jakarta | Setelah tenggat form diganti tulisan "Tenggat pengumpulan sudah lewat." |
+| Hanya sebelum atau pada hari tenggat | Trigger, tanggal WITA | Setelah tenggat form diganti tulisan "Tenggat pengumpulan sudah lewat." |
 | Hanya tugas terbit di kelas aktifnya | Trigger, `42501` | Tugas kelas lain tidak pernah tampil ([M-06](KASUS_TEPI_PERAN.md#murid)) |
 | Murid tidak bisa memalsukan identitas | Kolom `student_id`, `student_name`, `submitted_by` tidak diberi grant; trigger mengisinya dari `auth.uid()` | |
 | Jawaban tidak bisa diubah | Tidak ada grant `update`/`delete` | Kalimat "Jawaban yang terkirim tidak dapat diubah." di atas tombol |

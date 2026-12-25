@@ -6,7 +6,7 @@ Akun administrator tidak dibuat lewat cara ini.
 
 ## 1. Isi file CSV
 
-Salin `docs/templates/akun.csv`, lalu isi tiga kolom:
+Salin `docs/templates/contoh-akun.csv` menjadi `akun.csv` di folder proyek (nama itu diabaikan git, jadi tidak ikut terkirim). Hapus baris contohnya, lalu isi tiga kolom:
 
 | email | nama | peran |
 |---|---|---|
@@ -45,7 +45,22 @@ Nama administrator itu yang tercatat di riwayat perubahan peran.
 
 Hasilnya:
 - Email yang sudah terdaftar dilewati.
-- File `akun-hasil.csv` berisi kata sandi awal tiap akun. Bagikan ke pemiliknya, lalu **hapus file itu**.
+- File `akun-hasil.csv` berisi kata sandi awal tiap akun. Bagikan ke pemiliknya, lalu **hapus file itu**. Skrip menolak berjalan bila file hasil yang lama masih ada, supaya kata sandi yang belum dibagikan tidak tertimpa.
 - Minta tiap pengguna mengganti kata sandi di menu Ganti kata sandi setelah masuk pertama kali.
 
 Menautkan akun ke data guru atau siswa tetap dilakukan di halaman Akun sekolah.
+
+## 5. Setel ulang kata sandi tanpa email
+
+Dipakai bila pemulihan lewat email belum berfungsi (SMTP belum siap), atau pemilik akun tidak bisa membuka emailnya. Bila email sudah berjalan, pakai menu **Lupa kata sandi** di halaman masuk.
+
+1. Pastikan dulu siapa yang meminta. Jangan memproses permintaan dari nomor atau grup yang tidak dikenal.
+2. Isi CSV hanya dengan akun yang bermasalah. Emailnya harus sudah terdaftar, dan nama serta perannya harus sama dengan yang ada di akun itu. Baris yang tidak cocok dilewati, sehingga salah ketik email tidak mengubah akun orang lain. Akun administrator tidak bisa disetel ulang lewat cara ini.
+3. Periksa, lalu jalankan:
+
+```
+npm run akun:buat -- akun.csv --sandi-baru
+npm run akun:buat -- akun.csv --sandi-baru --jalankan
+```
+
+Kata sandi baru ada di `akun-sandi-baru-hasil.csv`. Bagikan langsung ke orangnya, lalu **hapus file itu**. Minta ia menggantinya setelah masuk. 2FA akun itu tidak berubah. Bila HP-nya hilang atau akunnya dipakai orang lain, cabut juga sesinya lewat **Log audit**, tombol **Cabut sesi akun ini**.

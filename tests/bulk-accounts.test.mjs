@@ -1,6 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generatePassword, parseAccountsCsv, toRole } from '../scripts/lib/bulk-accounts.mjs'
+import { generatePassword, parseAccountsCsv, resetPassword, toRole } from '../scripts/lib/bulk-accounts.mjs'
+
+const guru = { line: 2, email: 'budi@contoh.id', fullName: 'Data Contoh Guru', role: 'teacher' }
+
+// Klien tiruan: mencatat setiap kata sandi yang benar-benar dikirim ke Auth.
+function fakeClient({ role = 'teacher', fullName = 'Data Contoh Guru', readError = null, updateError = null } = {}) {
+  const updates = []
+  const profile = { data: readError ? null : { role, full_name: fullName }, error: readError }
+  return {
+    updates,
+    from: () => ({ select: () => ({ eq: () => ({ single: async () => profile }) }) }),
+    auth: { admin: { updateUserById: async (id, attributes) => { updates.push({ id, ...attributes }); return { error: updateError } } } },
+  }
+}
 
 test('role names in Indonesian map to database roles', () => {
   assert.equal(toRole('Guru'), 'teacher')
@@ -63,4 +76,48 @@ test('generated passwords are long, unique and avoid look-alike characters', () 
     seen.add(password)
   }
   assert.equal(seen.size, 200)
+})
+
+test('resets the password of a registered account with the same role', async () => {
+  const client = fakeClient()
+  const result = await resetPassword(client, { id: 'u1', email: guru.email }, guru)
+  assert.equal(result.status, 'kata sandi diganti')
+  assert.equal(result.password.length, 12)
+  assert.deepEqual(client.updates, [{ id: 'u1', password: result.password }])
+})
+
+test('never touches an unknown email or an account with another role', async () => {
+  const unknown = fakeClient()
+  const missing = await resetPassword(unknown, undefined, guru)
+  assert.equal(missing.status, 'dilewati: email belum terdaftar')
+
+  const admin = fakeClient({ role: 'administrator' })
+  const mismatch = await resetPassword(admin, { id: 'a1', email: guru.email }, guru)
+  assert.match(mismatch.status, /^dilewati: peran akun ini administrator, bukan guru$/)
+
+  assert.deepEqual([...unknown.updates, ...admin.updates], [])
+  assert.deepEqual([missing.password, mismatch.password], ['', ''])
+})
+
+test('skips a mistyped email that belongs to someone else with the same role', async () => {
+  const other = fakeClient({ fullName: 'Data Contoh Orang Lain' })
+  const result = await resetPassword(other, { id: 'u2', email: guru.email }, guru)
+  assert.equal(result.status, 'dilewati: nama di CSV berbeda dengan nama akun ini')
+  assert.equal(result.password, '')
+  assert.deepEqual(other.updates, [])
+
+  const sameName = fakeClient({ fullName: ' data contoh  GURU ' })
+  assert.equal((await resetPassword(sameName, { id: 'u1', email: guru.email }, guru)).status, 'kata sandi diganti')
+})
+
+test('reports a failed read or update without handing out a password', async () => {
+  const unreadable = fakeClient({ readError: { message: 'jaringan putus' } })
+  const unread = await resetPassword(unreadable, { id: 'u1', email: guru.email }, guru)
+  assert.equal(unread.status, 'gagal: jaringan putus')
+  assert.deepEqual(unreadable.updates, [])
+
+  const refused = fakeClient({ updateError: { message: 'kata sandi lemah' } })
+  const failed = await resetPassword(refused, { id: 'u1', email: guru.email }, guru)
+  assert.equal(failed.status, 'gagal: kata sandi lemah')
+  assert.deepEqual([unread.password, failed.password], ['', ''])
 })

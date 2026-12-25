@@ -1,14 +1,16 @@
-// Buat banyak akun sekaligus dari file CSV (kolom: email, nama, peran).
+// Buat banyak akun sekaligus dari file CSV (kolom: email, nama, peran), atau
+// dengan --sandi-baru setel ulang kata sandi akun yang sudah ada.
 // Tanpa --jalankan hanya memeriksa file. Lihat docs/BUAT_AKUN_MASSAL.md.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
-import { createCsv } from '../src/utils/csv.ts'
-import { ROLE_LABELS, generatePassword, parseAccountsCsv } from './lib/bulk-accounts.mjs'
+import { openResults, resultsPath } from './lib/account-results.mjs'
+import { ROLE_LABELS, generatePassword, parseAccountsCsv, resetPassword } from './lib/bulk-accounts.mjs'
 
 const args = process.argv.slice(2)
 const inputPath = args.find((arg) => !arg.startsWith('--'))
 const shouldRun = args.includes('--jalankan')
+const resetMode = args.includes('--sandi-baru')
+const doneStatus = resetMode ? 'kata sandi diganti' : 'dibuat'
 const adminEmail = args.find((arg) => arg.startsWith('--admin='))?.slice('--admin='.length).toLowerCase()
 
 function fail(message) {
@@ -26,7 +28,7 @@ function readRows() {
   }
   const { rows, errors } = parseAccountsCsv(text)
   errors.forEach((error) => console.error(`  Baris ${error.line}: ${error.message}`))
-  if (errors.length) fail(`${errors.length} baris perlu diperbaiki dulu. Tidak ada akun yang dibuat.`)
+  if (errors.length) fail(`${errors.length} baris perlu diperbaiki dulu. Tidak ada akun yang diubah.`)
   if (!rows.length) fail('file tidak berisi akun')
   return rows
 }
@@ -86,14 +88,27 @@ async function createOne(client, actorId, row) {
   return { ...row, password, status: 'dibuat' }
 }
 
-function writeResults(results) {
-  const outputPath = join(dirname(inputPath), `${basename(inputPath, extname(inputPath))}-hasil.csv`)
-  const csv = createCsv(
-    ['email', 'nama', 'peran', 'kata sandi awal', 'status'],
-    results.map((r) => [r.email, r.fullName, ROLE_LABELS[r.role], r.password, r.status]),
-  )
-  writeFileSync(outputPath, csv, { encoding: 'utf8', mode: 0o600 })
-  return outputPath
+async function handleRow(client, actor, user, row) {
+  if (resetMode) return resetPassword(client, user, row)
+  if (user) return { ...row, password: '', status: 'dilewati: email sudah terdaftar' }
+  return createOne(client, actor.id, row)
+}
+
+async function handleRows(client, rows, outputPath) {
+  const users = await listAllUsers(client)
+  const actor = resetMode ? null : await findActor(client, users)
+  const userByEmail = new Map(users.map((user) => [user.email?.toLowerCase(), user]))
+
+  const output = openResults(outputPath)
+  let done = 0
+  for (const row of rows) {
+    const result = await handleRow(client, actor, userByEmail.get(row.email), row)
+    output.add(result)
+    if (result.status === doneStatus) done += 1
+    console.log(`  ${result.email}: ${result.status}`)
+  }
+  output.close()
+  return done
 }
 
 async function main() {
@@ -101,28 +116,14 @@ async function main() {
   const counts = rows.reduce((acc, row) => ({ ...acc, [ROLE_LABELS[row.role]]: (acc[ROLE_LABELS[row.role]] ?? 0) + 1 }), {})
   console.log(`File benar: ${rows.length} akun (${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}).`)
   if (!shouldRun) {
-    console.log('Ini baru pemeriksaan. Tambahkan --jalankan untuk membuat akunnya.')
+    console.log(`Ini baru pemeriksaan. Tambahkan --jalankan untuk ${resetMode ? 'mengganti kata sandinya' : 'membuat akunnya'}.`)
     return
   }
 
-  const client = connect()
-  const users = await listAllUsers(client)
-  const actor = await findActor(client, users)
-  const existing = new Set(users.map((user) => user.email?.toLowerCase()))
-
-  const results = []
-  for (const row of rows) {
-    const result = existing.has(row.email)
-      ? { ...row, password: '', status: 'dilewati: email sudah terdaftar' }
-      : await createOne(client, actor.id, row)
-    results.push(result)
-    console.log(`  ${result.email}: ${result.status}`)
-  }
-
-  const created = results.filter((r) => r.status === 'dibuat').length
-  const outputPath = writeResults(results)
-  console.log(`\nSelesai: ${created} dari ${rows.length} akun dibuat.`)
-  console.log(`Kata sandi awal ada di ${outputPath}. Bagikan ke tiap orang, lalu HAPUS file itu.`)
+  const outputPath = resultsPath(inputPath, resetMode)
+  const done = await handleRows(connect(), rows, outputPath)
+  console.log(`\nSelesai: ${done} dari ${rows.length} akun ${doneStatus}.`)
+  console.log(`Kata sandinya ada di ${outputPath}. Bagikan ke tiap orang, lalu HAPUS file itu.`)
 }
 
 main().catch((error) => fail(error instanceof Error ? error.message : String(error)))

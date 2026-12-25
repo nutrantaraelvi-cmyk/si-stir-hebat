@@ -1,8 +1,8 @@
 # Checklist UAT Berakun Sekolah
 
 Status: rancangan — **belum dijalankan pada akun sekolah nyata**
-Tanggal: 14 November 2026
-Pemilik: Kilo (QA)
+Tanggal: 14 November 2026, diperbarui 24 Desember 2026
+Pemilik: Kilo (QA); daftar skenario kritis oleh Claude
 Acuan detail: [PANDUAN_UAT.md](PANDUAN_UAT.md)
 
 Berkas ini adalah daftar periksa yang dapat dicetak/diisi. `PANDUAN_UAT.md` tetap menjadi rincian skenario; bila berbeda, rincian di sana yang berlaku.
@@ -10,24 +10,29 @@ Berkas ini adalah daftar periksa yang dapat dicetak/diisi. `PANDUAN_UAT.md` teta
 ## Cara pakai
 
 1. Siapkan akun uji A/K/G/S/W beserta data sintetis minimum sesuai [PANDUAN_UAT.md](PANDUAN_UAT.md) bagian 1. Gunakan P untuk skenario akun menunggu dan pendaftar sintetis terpisah P-AKT untuk aktivasi.
-2. Sebelum mulai, lengkapi tabel kandidat di bawah. Gunakan build produksi (`npm run build` + `npm run preview`) atau Preview Vercel yang terhubung ke target staging yang disetujui. Jika panel "Mode demo aktif" muncul, catat penghalangnya dan hentikan UAT.
+2. Sebelum mulai, lengkapi tabel kandidat di bawah. Buka alamat Cloudflare dari [GO_LIVE langkah 5](GO_LIVE_2027-01.md), atau build produksi lokal (`npm run build` + `npm run preview`) yang terhubung ke target itu. Jika panel "Mode demo aktif" muncul, catat penghalangnya dan hentikan UAT.
 3. Uji tiap skenario pada desktop 1280×900 dan ponsel 390×844 bila kolom Layar tidak menentukan lain.
-4. Isi kolom **L/G** dengan `L` (lulus), `G` (gagal), atau `B` (terblokir). Tulis tanggal + inisial pada kolom Catatan, mis. `G 2026-11-20/AR: modal tidak muncul`.
+4. Catat hasil tiap kombinasi peran dan layar yang diminta di kolom **Catatan**, beserta tanggal dan inisial. Isi **L/G** dengan `G` jika ada kegagalan. Jika seluruh kombinasi lulus, isi `L`. Jika ada kombinasi terblokir dan tidak ada kegagalan, isi `B`. Biarkan kolom kosong jika pemeriksaan masih berjalan dan belum ada kegagalan atau penghalang. Contoh U-03 pada D+M memerlukan hasil untuk A, K, G, S, dan W pada masing-masing layar.
 5. Gunakan `B` jika skenario belum bisa dijalankan dan catat prasyarat yang kurang, misalnya `B 2026-12-03/QA: relasi wali uji belum terverifikasi`. Gunakan `G` jika skenario dijalankan dan hasilnya menyimpang. Lampirkan langkah, pesan di layar, dan bukti yang sudah disamarkan untuk setiap `G` (simpan di luar repo).
-6. Gunakan data sintetis untuk tindakan pengujian melalui UI. Jadwalkan perubahan kode, migrasi, dan perbaikan langsung pada database secara terpisah. Catat hasil Playwright dengan API tiruan sebagai bukti lokal. Gunakan alias akun dan simpan kredensial di luar checklist.
+6. Gunakan data sintetis untuk tindakan pengujian melalui UI. Jadwalkan perubahan kode, migrasi, dan perbaikan langsung pada database secara terpisah. Catat job CI database lokal dan Playwright dengan API tiruan sebagai bukti verifikasi lokal. Hasil UAT diisi dari sesi pada kandidat yang tercatat. Gunakan alias akun dan simpan kredensial di luar checklist.
 
 ### Kandidat pengujian
 
-Isi sebelum mencatat hasil UAT. Gunakan [runbook staging](RUNBOOK_STAGING_DAN_MIGRASI.md) untuk mencocokkan target dan migrasi.
+Gunakan satu salinan checklist per kandidat. Buat salinan baru dan simpan yang lama jika target, revisi frontend, atau migrasi terverifikasi berubah. Targetnya project produksi yang masih kosong sampai data nyata pertama masuk, sesudah itu project staging (D20).
 
 | Yang dicatat | Nilai untuk sesi ini |
 | --- | --- |
-| Target staging yang disetujui | Belum ditetapkan |
+| ID kandidat (mis. UAT-01) | Belum ditetapkan |
+| Target: project Supabase dan alamat aplikasi | Belum ditetapkan |
 | Revisi frontend yang diuji (commit dan ID build/Preview jika ada) | Belum ditetapkan |
 | Migrasi terakhir yang dibutuhkan kandidat | Belum ditetapkan |
-| Migrasi terakhir yang terverifikasi pada staging | Belum diverifikasi |
-| Kesiapan akun A/K/G/S/W dan P serta data sintetis sesuai panduan | Belum diverifikasi |
+| Migrasi terakhir yang terverifikasi pada target | Belum diverifikasi |
+| Kesiapan akun A/K/G/S/W dan data sintetis sesuai panduan (P dan P-AKT pada fase 2) | Belum diverifikasi |
 | Tanggal dan inisial pemeriksa | — |
+
+Isi Catatan per alias dan perangkat saat satu skenario mencakup beberapa peran atau layar. Kaitkan bukti dengan ID kandidat dan ID skenario, lalu catat hasil serta tanggal dan inisial. Contoh pengisian dengan data sintetis. Hasil berikut hanya ilustrasi.
+
+> UAT-01 / G-06 / G / D / L / 2026-12-05 QA. Rentang 31 hari: dua sesi, Hadir 1, Belum diisi 1, Alpa 0, Catatan terlihat 2. CSV dan XLSX cocok, kode `002` tetap utuh. Rentang 32 hari: pesan batas tampil dan kedua ekspor tidak tersedia. Bukti: G-06-D.
 
 ## Legenda
 
@@ -41,6 +46,23 @@ Isi sebelum mencatat hasil UAT. Gunakan [runbook staging](RUNBOOK_STAGING_DAN_MI
 | P | pending |
 
 Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
+
+## Skenario kritis sebelum 5 Januari
+
+Baris berikut harus `L` sebelum guru mulai memakai aplikasi (D19). Satu `G` di sini menahan peluncuran sampai diperbaiki dan diuji ulang.
+
+| Kelompok | ID |
+| --- | --- |
+| Masuk, keluar, dan 2FA | U-01, U-03, U-04, U-07, U-08, U-11 |
+| Hak akses lintas peran | X-01, X-02, X-04, K-09, G-14, G-15 |
+| Penyiapan data oleh administrator | A-01 sampai A-06, A-08, A-09 |
+| Absensi murid | G-01, G-02, G-03, G-16, A-11, K-04 |
+| Jurnal dan absensi guru | G-07, TA-01 sampai TA-04 |
+
+- Baris A, K, dan G yang lain dijalankan bila waktunya cukup. `G` di sana dicatat dan boleh diperbaiki setelah peluncuran. Pengecualiannya selalu menahan peluncuran: data tampil ke akun yang tidak berhak, atau isian yang sudah disimpan hilang.
+- Baris S dan W (S-01 sampai S-08, W-01 sampai W-06, serta KB, AR, dan KM) harus `L` sebelum fase 2.
+- Baru bisa dijalankan pada fase 2 karena butuh pendaftaran mandiri atau email: U-06, P-01 sampai P-03, A-14, N-05, KB-05, dan bagian "akun menunggu" pada baris lain.
+- X-04 dijalankan agen. X-02 cukup lewat layar bila panggilan Data API terlalu teknis; pembatasannya di database sudah diuji otomatis di CI.
 
 ---
 
@@ -59,6 +81,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 | U-08 | Periksa panel login produksi. | Tidak ada panel "Mode demo aktif" dan tidak ada akun sintetis. | D+M | | |
 | U-09 | Jalankan satu alur utama dengan keyboard saja. | Fokus terlihat, urutan tab logis, Escape menutup dialog konfirmasi. | D+M | | |
 | U-10 | Buka `/` dan rute tidak dikenal. | Beranda memuat; rute tak dikenal menampilkan "Halaman tidak ditemukan" + tautan kembali. | D+M | | |
+| U-11 | Jalankan [UM-13 pada panduan](PANDUAN_UAT.md#um-13-verifikasi-dua-langkah-totp) dengan akun guru sintetis dan autentikator uji pada target yang tercatat. | Aktivasi berhasil, dasbor menunggu verifikasi setelah masuk ulang, dan tantangan hilang setelah faktor dimatikan. | D+M | | Catat hasil tiap tahap tanpa QR, rahasia TOTP, atau kode sekali pakai. |
 
 ## 2. Akun pending (P)
 
@@ -121,7 +144,7 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 | G-13 | `/supervisi` buka supervisi milik G. | G melihat miliknya; supervisi guru lain tidak tampil. | D+M | | |
 | G-14 | `/sekolah/teachers` dan `/sekolah/students`. | Hanya profil sendiri dan siswa kelas penugasan. | D+M | | |
 | G-15 | Buka `/tautan-akun`. | Ditolak. | D+M | | |
-| G-16 | Buka absensi saat online, putuskan koneksi, simpan, lalu sambungkan kembali. Ulangi setelah catatan yang sama diubah dari perangkat kedua. | Perubahan offline masuk antrean dan tersinkron sekali. Pada percobaan kedua, konflik meminta muat ulang dan revisi terbaru tetap tersimpan. | D+M | | Sinkronisasi dan konflik tercakup di Playwright dengan API tiruan. |
+| G-16 | Ikuti [GR-16 pada panduan](PANDUAN_UAT.md#gr-16-sinkronisasi-absensi-offline) pada dua perangkat dengan akun dan catatan sintetis. | Antrean pertama tersinkron. Antrean kedua menampilkan konflik dan status dari perangkat B tetap tampil setelah muat ulang. | D+M | | Catat jenis layar D/M pada perangkat A (antrean) dan B (penyimpan perubahan terbaru). Untuk D+M, jalankan skenario dengan perangkat A pada desktop dan ulangi dengan perangkat A pada ponsel. Catat sinkronisasi, konflik, dan status B setelah muat ulang. |
 
 ## 6. Siswa (S)
 
@@ -154,13 +177,13 @@ Layar: `D` = desktop, `M` = ponsel, `D+M` = keduanya.
 | X-01 | Jalankan pasangan rute SEC-01 pada [Panduan UAT](PANDUAN_UAT.md#pasangan-rute-sec-01) untuk A/K/G/S/W. | Rute pertama terbuka dan rute kedua menunjukkan pembatasan peran dalam sesi yang sama. | D+M | | Catat alias peran, rute, perangkat, dan hasil UI. |
 | X-02 | Sebagai G, coba baca siswa di luar kelas penugasan via Data API dengan sesi G. | Tidak ada baris; penolakan dari database. | D | | |
 | X-03 | Sebagai G, coba unduh URL bukti supervisi G lain. | Ditolak; bucket tetap privat. | D | | |
-| X-04 | Jalankan `npm run check:supabase` dengan `.env.local` benar. | Auth aktif; seluruh tabel pada daftar menolak anonim; tidak membaca baris data. | D | | |
+| X-04 | Jalankan `npm run check:supabase` dengan `.env.local` yang menunjuk target pada tabel **Kandidat pengujian**. Catat hasil tanpa menyalin konfigurasi. | Endpoint pengaturan Auth merespons. Pemeriksaan anonim ditolak pada tabel yang diperiksa dan RPC `dashboard_overview`. Pemeriksaan tabel tidak membaca baris data. | D | | |
 | X-05 | Periksa Network saat login/ubah profil. | Tidak ada secret/service role key; peran tidak dapat diubah dari metadata pengguna. | D | | |
 | X-06 | Bandingkan "Akses cepat" di dashboard untuk A, K, G, S, W, dan akun menunggu. | Materi/Tugas/Asesmen hanya tampil untuk G/S/W; Dokumen sekolah dan Absensi guru hanya untuk staf; "Siapkan data sekolah" hanya A; "Kehadiran anak" hanya W; akun menunggu hanya melihat Profil saya dan Keamanan akun. | D+M | | Diuji browser dengan API tiruan (6 peran × desktop/ponsel, 12/12 lulus), bukan akun nyata. |
 
 ## 9. Modul baru — 20 November 2026
 
-Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revisi frontend dan versi migrasi pada kandidat staging sebelum mulai. Riwayat migrasi produksi tercatat di [status proyek](PROJECT_STATUS.md).
+Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revisi frontend dan versi migrasi pada tabel kandidat sebelum mulai. Riwayat migrasi produksi tercatat di [status proyek](PROJECT_STATUS.md).
 
 | ID | Langkah | Hasil diharapkan | Layar | L/G | Catatan |
 | --- | --- | --- | --- | --- | --- |
@@ -195,7 +218,7 @@ Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revis
 | DOC-05 | A membuka `/dokumen`. | Hanya metadata teknis; tidak ada tombol unggah/setujui/kembalikan/arsip; teks menjelaskan persetujuan milik kepala sekolah. | D+M | | |
 | DOC-06 | S atau W membuka `/dokumen` lewat URL; G mencoba membuka dokumen guru lain. | Halaman menolak dengan "Halaman ini tersedia untuk guru, kepala sekolah, dan administrator."; daftar dokumen guru lain tidak tampil; penegakan tetap dari RLS. | D+M | | Penolakan S, W, dan akun menunggu diuji browser dengan API tiruan tanpa pembacaan `school_documents` (6/6, desktop + ponsel); G lintas guru tetap mengandalkan RLS. |
 | DOC-07 | Guru dengan 26 dokumen membuka `/dokumen`, tekan "Berikutnya", lalu "Sebelumnya". | Halaman 1 menampilkan 25 dokumen dan indikator "Daftar terpotong; muat halaman berikutnya."; halaman 2 menampilkan dokumen ke-26 tanpa indikator; judul dokumen tidak terduplikasi. | D+M | | Diuji browser dengan API tiruan (2/2, desktop + ponsel, 11,4 dtk bersama absensi guru, port 5191). |
-| TA-01 | G klik "Absen masuk" lalu "Absen keluar" pada hari berjalan. | Waktu tampil di "Absensi hari ini" dalam WITA; riwayat bertambah satu baris untuk tanggal tersebut. | D+M | | Diuji browser dengan API tiruan. |
+| TA-01 | G klik "Absen masuk" lalu "Absen keluar" pada hari berjalan. | Waktu tampil di "Absensi hari ini" dalam WITA (masuk pukul 07.00 tampil 07.00); riwayat bertambah satu baris untuk tanggal tersebut. | D+M | | Diuji browser dengan API tiruan. |
 | TA-02 | Putuskan koneksi tepat saat "Absen masuk", lalu klik "Kirim ulang absen masuk". | Tombol berubah jadi kirim ulang; permintaan memakai ID permintaan yang sama sehingga tidak ada baris ganda setelah berhasil. | D+M | | Diuji browser dengan respons pertama digagalkan. |
 | TA-03 | G mengajukan koreksi dengan alasan <5 karakter, lalu dengan alasan valid. | Alasan pendek ditolak "minimal 5 karakter"; koreksi valid berstatus "Menunggu persetujuan" dan muncul di "Koreksi saya". | D+M | | |
 | TA-04 | K menyetujui satu koreksi dan menolak koreksi lain dengan catatan. | Status menjadi "Disetujui"/"Ditolak"; catatan kepala sekolah tampil; saringan status koreksi memfilter daftar. | D+M | | |
@@ -212,5 +235,5 @@ Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revis
 
 1. Kumpulkan semua baris `G` ke bagian "Permintaan Lintas AI" pada [AI_COORDINATION.md](AI_COORDINATION.md) beserta modul dan langkah.
 2. Jangan memperbaiki kode saat sesi UAT; perbaikan dilakukan pemilik modul.
-3. Jangan menulis "sudah diuji dengan akun sekolah" di README/PROJECT_STATUS sebelum seluruh skenario kritis `L`.
+3. Jangan menulis "sudah diuji dengan akun sekolah" di README/PROJECT_STATUS sebelum seluruh [skenario kritis](#skenario-kritis-sebelum-5-januari) `L`.
 4. Simpan berkas terisi di luar repo atau di artefak yang disetujui pemilik; jangan mengandung data pribadi.

@@ -33,11 +33,11 @@ SI STIR HEBAT adalah SPA statis yang langsung memanggil Supabase. Tidak ada serv
 | Exponential backoff + jitter | **Ada** | Jeda 300, 900, 2700 ms dengan jitter 20% |
 | Circuit breaker | Tidak, sengaja (R2) | Satu dependensi, lalu lintas rendah; backoff + timeout sudah cukup |
 | Rate limiting & throttling | **Ada** | Batas Auth server (`sign_in_sign_ups = 30` per 5 menit per IP) + kunci login bertahap di browser |
-| Bulkhead | **Celah** | Hanya satu `ErrorBoundary` membungkus seluruh aplikasi |
+| Bulkhead | **Ada** (24 Des 2026) | `PageErrorBoundary` membatasi kegagalan pada satu halaman; `ErrorBoundary` luar menjadi cadangan terakhir |
 | Load shedding | Di tangan Supabase | Tidak ada server sendiri untuk menolak beban; klien cukup tidak memperburuk (lihat 3.6) |
 | Backpressure | **Ada**, terbatas | Antrean offline maksimal 50 entri, dikirim satu per satu, berhenti saat `retry` |
 | Graceful degradation | **Ada** | Service worker menyajikan cangkang saat offline; absensi tetap bisa dicatat |
-| Fault isolation | **Ada** di data, **Celah** di UI | RLS per baris, bucket privat; UI lihat bulkhead |
+| Fault isolation | **Ada** | RLS per baris, bucket privat; UI lihat bulkhead |
 | Redundancy & failover | **Celah** | Satu project Supabase tanpa backup terbukti (gate 2 PROJECT_STATUS) |
 | Cascading failure prevention | **Ada** sebagian | Timeout + retry terbatas + jitter mencegah badai ulang; lihat aturan 4 |
 
@@ -99,11 +99,11 @@ Ditinjau ulang bila ada integrasi pihak ketiga lewat Edge Function (WhatsApp Bus
 
 Catatan: satu sekolah sering keluar lewat satu IP publik. Batas 30 percobaan masuk per 5 menit per IP bisa tercapai saat semua guru login pagi. **Keputusan** (R3): pantau log Auth minggu pertama UAT; naikkan batas di Dashboard bila perlu, jangan matikan.
 
-### 3.5 Bulkhead dan fault isolation di UI (**Celah**)
+### 3.5 Bulkhead dan fault isolation di UI (**Ada**, 24 Des 2026)
 
-`src/app/App.tsx` hanya punya satu `ErrorBoundary` di luar `BrowserRouter`. Bila satu halaman (misal impor XLSX) melempar error saat render, seluruh aplikasi termasuk Header dan navigasi diganti layar error. Pengguna tidak bisa pindah ke halaman lain tanpa memuat ulang.
+Sebelumnya hanya ada satu `ErrorBoundary` di luar `BrowserRouter`, sehingga satu halaman yang gagal mengganti seluruh aplikasi termasuk navigasi dengan layar error.
 
-**Usulan:** tambah `ErrorBoundary` kedua di dalam `<main>`, membungkus `Suspense`/`Routes`, dengan `key` = path saat ini agar berpindah halaman memulihkannya. Header, navigasi, dan antrean offline tetap hidup. Ditunda sampai perubahan dasbor yang sedang berjalan di `App.tsx` selesai, agar tidak bertabrakan.
+Sekarang `PageErrorBoundary` di dalam `<main>` membungkus `Suspense`/`Routes`. Header dan navigasi tetap hidup, dan pindah halaman memulihkannya. Pemulihan memakai `resetKey`, bukan `key`, agar halaman sehat dengan parameter rute (`/sekolah/:kind`) tidak di-mount ulang. Tombolnya memuat ulang dokumen karena `React.lazy` menyimpan unduhan yang gagal.
 
 Isolasi di data sudah **Ada**: RLS per baris, bucket privat, RPC `security definer` dengan pemeriksaan peran. Satu akun yang salah tidak bisa merusak data kelas lain.
 
@@ -162,7 +162,7 @@ Diperiksa saat review kode:
 | Tahap | Isi | Status |
 | --- | --- | --- |
 | 1 | Timeout global + pemetaan `TimeoutError` + tes | **Selesai** 23 Des 2026 |
-| 2 | `ErrorBoundary` per halaman di dalam `<main>` | Menunggu perubahan `App.tsx` selesai |
+| 2 | `ErrorBoundary` per halaman di dalam `<main>` | **Selesai** 24 Des 2026 |
 | 3 | Halaman menampilkan galat lewat `normalisasiError` + tombol coba lagi | Usulan |
 | 4 | `denganRetry` di `dashboard_overview` (RPC) dan tulis idempoten | Usulan |
 | 5 | Dasbor menampilkan kartu yang berhasil walau sebagian gagal | Usulan |

@@ -2,15 +2,23 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 6 Desember 2026 (Asia/Jakarta). `main` setelah integrasi Modul Ajar dan Materi/Tugas (Claude).
+Diperbarui: 25 Desember 2026 (WITA).
 
-**Launch 5 Januari 2027:** urutan langkah pemilik dan blocker ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (24 Desember). Blocker utama: project produksi paused, SMTP belum ada, konfigurasi Cloudflare belum di `main`, UAT lima peran belum dijalankan. Tampilan jam dan batas "hari ini" (frontend dan database, migration `20261224100000_school_day_wita`) kini WITA; migration itu harus sampai di hosted sebelum atau bersama frontend. Hal yang sama berlaku untuk lima migration perbaikan celah 25 Desember (`20261225090000` sampai `20261225090400`).
+**Launch bertahap: guru 5 Januari 2027, wali menyusul (D19).** Urutan langkahnya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md), keputusannya D16-D35 di [DECISIONS.md](DECISIONS.md).
+
+- **PR 1** `ai/claude-unslop-dashboard` ke `main`: seluruh pekerjaan launch. **PR 2** `ai/claude-privasi-galat`, di atas PR 1: Kebijakan Privasi, persetujuan saat daftar, dan catatan galat; digabung setelah pemilik membaca teksnya.
+- **Yang menahan fase guru:** project produksi dijeda sejak sekitar 23 Desember, pengaturan build Cloudflare, branch default GitHub, UAT lima peran, dan uji restore.
+- **Yang hanya menahan fase wali:** domain, SMTP, PR 2, dan CAPTCHA Turnstile.
+- Migration yang belum diterapkan di produksi: `20261222090000`, `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000` dari PR 2, dan lima migration perbaikan celah (`20261225090000` sampai `20261225090400`). Migration WITA (`20261224100000`) harus terpasang sebelum aplikasi dipakai.
 
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| Perbaikan celah hasil audit (25 Desember, Claude) | Branch `ai/claude-celah-keamanan`, Node 24.23.0, langkah `npm run check` dijalankan satu per satu karena memori mesin: 65 migration dan 5 workflow OK, lint, tipe, **360/360** tes unit/database di 54 berkas (tes PGlite dengan `--liftoff-only --wasm-num-compilation-tasks=1`), build dan pemeriksaan bundel OK. Playwright API tiruan penuh **602/602** di desktop dan ponsel. Tes browser baru gagal 22 dari 36 pada kode lama. Belum diuji terhadap Supabase sungguhan; CI belum berjalan. |
+| Perbaikan celah digabung dengan branch launch `503afd6` (25 Desember, Claude) | Node 24.23.0, langkah dijalankan satu per satu: 65 migration dan 5 workflow OK, lint, tipe, build dan bundel OK, **369/369** tes unit/database di 56 berkas. Playwright API tiruan penuh, 606 tes di desktop dan ponsel: 605 lulus pada putaran pertama. Satu tes ponsel `deletion-requests` melewati batas 30 detik saat memori tersisa 250 MB; diulang 10/10 lulus, dan seluruh bagiannya 67/67 lulus. Belum diuji terhadap Supabase sungguhan. |
+| Perbaikan celah hasil audit (25 Desember, Claude) | Branch `ai/claude-celah-keamanan`, Node 24.23.0, langkah `npm run check` dijalankan satu per satu karena memori mesin: 65 migration dan 5 workflow OK, lint, tipe, **360/360** tes unit/database di 54 berkas (tes PGlite dengan `--liftoff-only --wasm-num-compilation-tasks=1`), build dan pemeriksaan bundel OK. Playwright API tiruan penuh **602/602** di desktop dan ponsel. Tes browser baru gagal 22 dari 36 pada kode lama. Belum diuji terhadap Supabase sungguhan. |
+| Branch launch pada `25ff093` (24 Desember, GitHub Actions, Node 24) | CI **hijau semua**: `static`, `unit`, `build`, `db` (Supabase lokal), e2e desktop dan ponsel, gerbang `verify`. Security hijau (gitleaks, CodeQL, npm audit). Pemeriksaan `Workers Builds` merah karena build variables Cloudflare belum diisi. Hasil commit sesudahnya tercatat di PR. |
+| Batas kegagalan per halaman dan peta system design (24 Desember, Claude) | Branch `ai/claude-peta-system-design` di atas `fda0c59`, Node 26: lint berkas yang diubah, typecheck aplikasi dan node, migrasi (**60** berkas), dan workflow CI OK. Tes di luar empat berkas database: **203/208** pada satu putaran. Dari lima yang gagal, `data-changes` lulus 3/3 saat diulang sendiri; empat tes `security-audit` tetap berhenti dengan `Array buffer allocation failed` (memori mesin). Playwright `page-error-boundary.spec.ts` + `audit-session.spec.ts` **20/20** di desktop dan ponsel, API tiruan, terhadap bundel esbuild. **Belum lulus di sini** karena memori habis: `database`, `mfa-enforcement`, `school-configuration`, `hosted-drift-quarantine`, dan build produksi (1.906 modul tertransformasi, lalu berhenti). Belum dijalankan: suite browser penuh dan Node 24. Semuanya menunggu CI. |
 | Pembacaan peran Modul Ajar (6 Desember, Codex) | Pada Node 24.22.3, `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **219/219** tes unit/database, dan build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **24/24** di desktop dan ponsel dengan API tiruan. Versi awal gagal pada tes regresi karena membaca peran lagi saat berpindah halaman. |
 | Pembacaan peran Materi dan Tugas Kelas (6 Desember, Codex) | Node 24.22.3: `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **210/210** tes unit/database, serta build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **42/42** pada desktop dan ponsel dengan API tiruan dan Chromium headless. Tes regresi gagal pada versi awal karena satu permintaan peran tambahan setelah berpindah halaman. |
 | Laporan wali tercatat Sakit/Izin (22 Desember, Claude) | Branch `ai/claude-laporan-wali-jenis`, Node 26: migrasi **57** berkas OK, lint, tipe, **221/221** tes unit/database, `build:isolated` sintetis OK. Playwright API tiruan `absence-reports.spec.ts` **14/14** dan `audit-responsive.spec.ts` terpilih **48/48**. Migrasi `20261222090000_guardian_absence_kind` belum diterapkan ke produksi. |
@@ -41,8 +49,9 @@ Mesin ini memakai Node 26. `engines` dan CI memakai Node 24 (`.nvmrc`). Tes brow
 
 Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
-- Lokal: **65 migration**, 58 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **82/82**; seluruh tes unit/database **360/360** di 54 berkas (25 Desember, branch `ai/claude-celah-keamanan`, belum di `main`).
-- **Produksi (`rsvoodhdxyrrprqogwop`)**, 1 Desember: **55 migration** sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
+- Lokal: **65 migration**, 58 tabel `public` (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **82/82**; seluruh tes unit/database **369/369** di 56 berkas (25 Desember, branch `ai/claude-celah-keamanan` setelah digabung dengan branch launch, belum di `main`).
+- **Produksi (`rsvoodhdxyrrprqogwop`)**, 6 Desember: **56 migration** sampai `20261206090000`. Project dijeda sejak sekitar 23 Desember dan belum bisa diperiksa ulang.
+- Catatan 1 Desember: 55 migration sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
 - Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
 - Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).
 - Produksi lama (`ysworvoaqqwppwcrnmqk`): 23 migration sampai `20261113074045`. Bukan target. Belum diputuskan apakah datanya dipindahkan atau project-nya diarsipkan. Langkah D12 ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 5) hanya relevan bila data lama dipindahkan.
@@ -50,10 +59,10 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 ## Gate sebelum produksi (urut)
 
 1. Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih. **Selesai 6 Des 2026:** Advisor keamanan produksi tidak lagi melaporkan leaked password protection; yang tersisa hanya 21 WARN 0029 yang disengaja dan masing-masing dijaga di badan fungsi ([daftar per fungsi](ARSITEKTUR_DATABASE.md)). Migrasi `20261206090000` (WITH CHECK eksplisit) sudah diterapkan; kueri katalog tidak menemukan policy UPDATE/ALL tanpa `WITH CHECK`.
-2. Backup produksi dan **uji restore** ke project staging ([runbook](RUNBOOK_STAGING_DAN_MIGRASI.md) langkah 2–3).
-3. `supabase db push` ke staging, `npm run check:supabase` terhadap staging.
-4. UAT lima peran di staging ([PANDUAN_UAT.md](PANDUAN_UAT.md)), termasuk administrator pertama dan redirect URL Auth.
-5. Persetujuan tertulis pemilik, lalu langkah yang sama di produksi dan deploy Vercel.
+2. Paket Pro dengan backup harian (D17), lalu **uji restore** setelah UAT dan sebelum data asli masuk (D33). **Terbuka.**
+3. Staging: dilonggarkan selama produksi belum berisi data nyata (D20). Dibuat sebagai pekerjaan pertama sesudah launch ([backlog](BACKLOG_SETELAH_LAUNCH.md)), karena wajib lagi untuk setiap migration sesudah data nyata masuk.
+4. UAT lima peran dengan akun Data Contoh ([PANDUAN_UAT.md](PANDUAN_UAT.md)), 31 Desember-2 Januari di produksi yang masih kosong. **Terbuka.**
+5. Persetujuan tertulis pemilik untuk migration, lalu rilis lewat gerbang Cloudflare (D21) dan smoke. **Terbuka.**
 
 Status 1 Desember (atas permintaan pemilik): **deploy Vercel sudah memakai project baru**. Variabel Production `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di project Vercel `mario-4053/si-stir-hebat` diganti ke `rsvoodhdxyrrprqogwop`, lalu `vercel deploy --prod` dari commit `6466d72`; bundel live terverifikasi berisi ref baru. Auth project baru: Site URL `https://si-stir-hebat-blue.vercel.app` (sebelumnya `http://localhost:3000`) dan redirect `/login` serta `/kata-sandi` untuk domain Vercel dan server lokal (sebelumnya kosong), diterapkan dengan `supabase config push` dari config minimal sehingga pengaturan Auth lain tidak berubah. Gate 4 (UAT lima peran dengan akun nyata) masih terbuka.
 
@@ -61,7 +70,11 @@ Status 6 Desember: MFA TOTP **sudah aktif di produksi**. `supabase config diff` 
 
 Status 25 November: atas keputusan pemilik, migration langsung diterapkan ke produksi baru `rsvoodhdxyrrprqogwop`. Gate 2–3 (backup, uji restore, staging) dilewati karena database-nya masih kosong. Gate 1, 4, dan 5 (Advisor, UAT lima peran, dan deploy Vercel yang memakai URL/anon key project baru) masih terbuka. Sebaiknya UAT dijalankan sebelum data sekolah asli dimasukkan. Agen AI tidak memegang kredensial database.
 
-## Keputusan pemilik terbaru (25 November 2026)
+## Keputusan terbaru (24 Desember 2026)
+
+D16-D35 di [DECISIONS.md](DECISIONS.md) menjawab 36 pertanyaan launch atas delegasi pemilik. Yang masih menunggu pemilik: nama domain, akun SMTP, nama administrator dan penguji UAT, identitas resmi serta logo sekolah, skema nilai resmi, instrumen supervisi, dan konfirmasi daftar arsip yang tidak boleh dihapus.
+
+## Keputusan pemilik (25 November 2026)
 
 Dicatat sebagai D9–D12 di [DECISIONS.md](DECISIONS.md):
 
@@ -70,7 +83,6 @@ Dicatat sebagai D9–D12 di [DECISIONS.md](DECISIONS.md):
 - **D11:** remote resmi `origin` = `nutrantaraelvi-cmyk/si-stir-hebat` (`remote.pushDefault` sudah diatur di repo lokal; remote lama `mariomagfii-sys` bernama `mariomagfii`, hanya arsip).
 - **D12:** data drift: retensi memakai nilai lokal (komunikasi dan bukti supervisi 1 tahun ajaran); `deletion_requests` dipindahkan dengan `guardian` → `parent`. Langkah operator ada di runbook bagian 5.
 
-Tidak ada keputusan produk yang tertunda saat ini. Gate operasional di atas tetap berlaku.
 
 ## Fitur PRD: status ringkas
 

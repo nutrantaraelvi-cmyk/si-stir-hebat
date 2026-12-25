@@ -20,6 +20,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 
 ## Arsitektur dan keamanan
 
+- [PETA_SYSTEM_DESIGN.md](PETA_SYSTEM_DESIGN.md): mulai dari sini. 40 topik system design, status masing-masing di proyek ini, dan urutan kekurangan yang harus ditutup.
 - [desain-sistem/](desain-sistem/README.md): desain sistem, alur per peran, kasus tepi, dan skenario lintas peran beserta daftar keputusan terbuka.
 - [ARSITEKTUR_APLIKASI.md](ARSITEKTUR_APLIKASI.md), [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md), [AUDIT_ARSITEKTUR.md](AUDIT_ARSITEKTUR.md).
 - [SECURITY_REVIEW.md](SECURITY_REVIEW.md), [AUDIT_KEAMANAN.md](AUDIT_KEAMANAN.md), [AUDIT_DATA_ANAK.md](AUDIT_DATA_ANAK.md), [AUDIT_PERFORMA.md](AUDIT_PERFORMA.md).
@@ -30,7 +31,8 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 - [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md): backup, uji restore, staging, dan penerapan migration hosted.
 - [HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md](HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md): bukti perbedaan skema hosted.
 - [AKTIVASI_DAN_RILIS.md](AKTIVASI_DAN_RILIS.md), [CI_RUNBOOK.md](CI_RUNBOOK.md), [ARSITEKTUR_CICD.md](ARSITEKTUR_CICD.md), [RUNBOOK_OPERASIONAL.md](RUNBOOK_OPERASIONAL.md), [PEMELIHARAAN.md](PEMELIHARAAN.md), [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md).
-- **Launch 5 Januari 2027:** [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (urutan langkah pemilik), [EMAIL_AUTH.md](EMAIL_AUTH.md) (template email Auth dan SMTP).
+- **Launch 5 Januari 2027:** [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (urutan langkah pemilik), [EMAIL_AUTH.md](EMAIL_AUTH.md) (template email Auth dan SMTP), [BUAT_AKUN_MASSAL.md](BUAT_AKUN_MASSAL.md) (akun guru dari CSV), [TEMPLAT_PERSETUJUAN_ORANG_TUA.md](TEMPLAT_PERSETUJUAN_ORANG_TUA.md) (surat persetujuan data murid).
+- **Sesudah launch:** [BACKLOG_SETELAH_LAUNCH.md](BACKLOG_SETELAH_LAUNCH.md) (urutan dan lingkup pekerjaan).
 - Retensi: [PROSEDUR_RETENSI_OPERATOR.md](PROSEDUR_RETENSI_OPERATOR.md), [DRAFT_RETENSI_DATA_ANAK.md](DRAFT_RETENSI_DATA_ANAK.md).
 - Data awal: [PONDASI_DAN_PENGISIAN_SEKOLAH.md](PONDASI_DAN_PENGISIAN_SEKOLAH.md).
 

@@ -11,7 +11,15 @@ Setiap perbaikan punya tes yang gagal pada kode lama (`fda0c59`) atau saat perba
 - **Service worker dan CSP.** Cangkang disimpan dari `/index.html`, yang dialihkan Cloudflare (307); peramban menolak respons hasil pengalihan, sehingga kunjungan kedua gagal dibuka. Kini disimpan dari `/`. `connect-src` ditambah dua host font Google karena service worker mengambil font lewat `fetch`.
 - **Log audit.** Akun mana pun, termasuk pendaftar yang belum diverifikasi, dapat memanggil `record_auth_event` tanpa batas dan menimbun log audit sampai kuota database habis. Kejadian di atas 100 per jam per akun kini diabaikan; pencabutan sesi oleh administrator tidak ikut dihitung. Migration `20261225090400_auth_event_limit`.
 - Tes `deletion-requests.spec.ts` kadang gagal karena mencari satu elemen `status` saat pesan sukses dan "Memuat data" tampil bersamaan; pencariannya kini menyebut teksnya.
-- Urutan rilis: kelima migration harus sampai di hosted sebelum atau bersama frontend. Tidak ada perubahan hosted, push, atau deploy.
+- Urutan rilis: kelima migration harus sampai di hosted sebelum atau bersama frontend. Tidak ada perubahan hosted atau deploy.
+
+## Dua tes browser yang tidak stabil (Claude) - 25 Desember 2026
+
+- Impor Excel: `unzipit` dan `read-excel-file/universal` hanya diimpor web worker, jadi tidak ikut disiapkan server dev Vite. File Excel pertama memicu muat ulang halaman dan pilihan file hilang. Keduanya kini ada di `optimizeDeps.include`. Build produksi tidak terpengaruh. Bukti dengan cache Vite kosong: 0/2 lulus sebelum, 2/2 sesudah.
+- `deletion-requests.spec.ts` mencari satu elemen `status`, padahal pesan sukses dan "Memuat data…" bisa tampil bersamaan. Tes kini menyaring menurut teksnya.
+- Tes (Node 26, ponsel): lima tes terkait diulang lima kali, 25/25 lulus. Suite penuh diserahkan ke CI. Saat dua server uji dengan cache kosong dinyalakan bersamaan, 3 dari 28 tes gagal di pemuatan halaman pertama karena beban mesin.
+- CI `de85d3f` gagal di job browser ponsel, sedangkan `0ba14f1` dengan kode aplikasi yang sama lulus. Nama tes yang gagal di CI tidak terbaca tanpa login, jadi hubungannya dengan dua tes ini dugaan kuat, bukan bukti.
+- Tidak ada migration, perubahan hosted, atau deploy.
 
 ## Muat ulang dashboard, lapisan dialog, dan target sentuh (Claude) - 25 Desember 2026
 
@@ -20,6 +28,27 @@ Setiap perbaikan punya tes yang gagal pada kode lama (`fda0c59`) atau saat perba
 - Halaman di belakang menu ponsel dan dialog konfirmasi tidak ikut tergulir. Kontrol pintasan dan saringan layanan administrator minimal 44 px.
 - Tes (Node 26 lokal): build terisolasi, tipe, lint, dan 310 tes unit/database lulus. Browser: 80 tes terkait (40 desktop, 40 ponsel) lulus pada isi final. Suite browser penuh sebelum perubahan terakhir: 564 lulus, 2 gagal (`xlsx import rejects duplicate pupils` dan `deletion-requests.spec.ts` di ponsel); keduanya lulus saat diulang. Suite penuh pada isi final dijalankan CI (Node 24).
 - Tidak ada migration, perubahan hosted, atau deploy.
+
+## Keputusan launch D16-D35 dan setel ulang kata sandi (Claude) - 24 Desember 2026
+
+- Pemilik mendelegasikan 36 pertanyaan launch. Jawabannya tercatat sebagai D16-D35 di [DECISIONS.md](DECISIONS.md). [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) ditulis ulang menjadi dua fase: guru 5 Januari, wali menyusul. Yang baru di dalamnya: gerbang rilis Cloudflare, pendaftaran ditutup selama fase guru, uji restore yang sekaligus membersihkan data UAT, dan persetujuan orang tua sebelum data murid dimasukkan.
+- Dokumen baru: [BACKLOG_SETELAH_LAUNCH.md](BACKLOG_SETELAH_LAUNCH.md) dan [TEMPLAT_PERSETUJUAN_ORANG_TUA.md](TEMPLAT_PERSETUJUAN_ORANG_TUA.md). CHECKLIST_PEMILIK, PROJECT_STATUS, dan AI_COORDINATION disesuaikan.
+- `npm run akun:buat -- akun.csv --sandi-baru` menyetel ulang kata sandi akun yang sudah ada. Selama SMTP belum siap, pemulihan lewat email tidak berfungsi. Nama dan peran di CSV harus sama dengan akun, sehingga administrator dan email yang salah ketik dilewati. Tes: `tests/bulk-accounts.test.mjs`.
+- Kata sandi dari skrip akun ditulis ke file hasil per baris, dan file dibuka sebelum akun pertama diubah. Hasil setel ulang masuk ke `akun-sandi-baru-hasil.csv`, dan file hasil lama tidak pernah ditimpa. Sebelumnya semua kata sandi hilang bila file itu sedang terbuka di Excel. Tes: `tests/account-results.test.mjs`.
+- Templat CSV yang dirujuk panduan tidak pernah masuk repo karena nama `akun.csv` diabaikan git. Gantinya `docs/templates/contoh-akun.csv`.
+- UAT disiapkan untuk 31 Desember. [PANDUAN_UAT.md](PANDUAN_UAT.md) dan [UAT_CHECKLIST.md](UAT_CHECKLIST.md) memuat skenario 2FA dan absensi offline yang ditulis Codex (worktree `si-stir-uat-hasil`, belum pernah digabung). Target ujinya mengikuti D20, dan daftar skenario kritis sebelum 5 Januari sekarang tertulis.
+- [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md) menandai bagian yang hanya berlaku untuk project lama dan memakai Cloudflare. Sebutan Asia/Jakarta yang tertinggal di tujuh dokumen diganti WITA.
+- `npm run check:supabase` melewatkan empat tabel: `account_identity_verifications`, `security_audit_events`, `student_data_change_requests`, dan `student_data_change_events`. Daftarnya dipindah ke `scripts/lib/anon-denied-tables.mjs` dan dilengkapi. `tests/anon-table-check.test.mjs` gagal bila migration menambah tabel yang tidak tercatat di sana.
+- `ai/claude-peta-system-design` digabungkan (entri berikutnya). Urutan rilisnya diganti gerbang D21: migration diterapkan dari `main`, lalu versi baru dinaikkan. Deploy pertama aman walau mendahului migration karena alamatnya belum dibagikan.
+- Tidak ada perubahan hosted, pengaturan Auth, atau deploy.
+
+## Peta system design dan batas kegagalan per halaman (Claude) - 24 Desember 2026
+
+- Arsitektur dicocokkan dengan 40 topik system design. Hasilnya satu peta ringkas: [PETA_SYSTEM_DESIGN.md](PETA_SYSTEM_DESIGN.md).
+- `PageErrorBoundary` membungkus rute di dalam `<main>`: satu halaman yang gagal tidak lagi menghilangkan navigasi, dan pindah halaman memulihkannya. Tes: `tests/browser/page-error-boundary.spec.ts`. Tes itu lulus 4/4 (desktop dan ponsel) dan gagal 4/4 tanpa perubahan ini. Karena memori mesin habis saat Vite dan browser hidup bersamaan, tes browser dijalankan terhadap bundel esbuild dari `src/main.tsx`, bukan server dev Vite. Build produksi dan sebagian besar tes database juga berhenti karena memori, dan suite browser penuh belum dijalankan; CI yang harus membuktikannya.
+- Urutan go-live tidak diubah di branch ini. Versi terbarunya ada di branch `ai/claude-privasi-galat` (D19-D21); peta mengikuti keputusan itu.
+- Status dokumen yang basi dikoreksi: smoke/drift belum pernah berjalan, 2FA dan WITA selesai di kode tetapi belum di hosted, header Cloudflare, penanda versi, dan batas 200 akun menunggu.
+- Tidak ada migration baru, perubahan hosted, atau deploy.
 
 ## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
 

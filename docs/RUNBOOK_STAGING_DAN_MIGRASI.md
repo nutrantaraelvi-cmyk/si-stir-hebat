@@ -2,6 +2,8 @@
 
 Status: disiapkan 25 November 2026. **Belum dijalankan.** Setiap langkah yang menulis ke project Supabase hosted memerlukan persetujuan eksplisit pemilik. Langkah ini dijalankan oleh operator yang memegang password database. Agen AI tidak menjalankannya.
 
+> **Catatan 24 Desember 2026.** Produksi sekarang `rsvoodhdxyrrprqogwop` (D13) dan akan memakai paket Pro dengan backup harian (D17). Angka migration, tabel karantina, dan bagian 5 di bawah ditulis untuk project lama, jadi tidak berlaku untuk produksi ini. Yang tetap dipakai: aturan bagian 0, backup, project staging, `db push --dry-run`, dan rollback. Sampai baris data nyata pertama masuk, migration boleh langsung ke produksi setelah CI hijau dan backup ada (D20). Sesudah itu urutan staging dulu di runbook ini wajib lagi.
+
 Kondisi awal (lihat [rekonsiliasi 22 November](HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md)): hosted mencatat 23 migration sampai `20261113074045`. Repository memiliki 44 migration, sehingga 21 belum hosted. Enam tabel konfigurasi hosted berbeda bentuk dari migration lokal. Tabel-tabel itu ditangani oleh `20261121085900_quarantine_hosted_config_drift.sql`.
 
 ## 0. Aturan
@@ -100,7 +102,7 @@ Hapus tabel karantina hanya setelah pemindahan diverifikasi dan backup baru diam
 
 ## 6. UAT di staging
 
-1. Atur Authentication → URL Configuration staging: Site URL = alamat Preview Vercel, Redirect URLs = `<preview>/**`.
+1. Build variables di Cloudflare menunjuk ke produksi. Karena itu, buat build staging secara lokal: isi `.env.local` sementara dengan URL dan publishable key staging, lalu `npm run build` dan `npm run preview`. Atur Authentication → URL Configuration staging: Site URL = alamat preview lokal itu, Redirect URLs = `<alamat>/**`.
 2. Buat administrator pertama sesuai [Aktivasi](AKTIVASI_DAN_RILIS.md#aktifkan-administrator-pertama).
 3. Gunakan akun uji sintetis (nama berlabel "Data Contoh") untuk lima peran. Jangan memakai data murid asli di staging.
 4. Jalankan [Panduan UAT](PANDUAN_UAT.md) dan [Checklist UAT](UAT_CHECKLIST.md). Catat lulus/gagal per skenario.
@@ -109,7 +111,7 @@ Hapus tabel karantina hanya setelah pemindahan diverifikasi dan backup baru diam
 
 Ulangi langkah 4 terhadap project produksi **hanya setelah** langkah 3 (restore teruji), 4 (staging bersih), dan 6 (UAT lulus) selesai dan pemilik menyetujui. Ambil backup baru (langkah 2) tepat sebelum `db push`. Setelah itu:
 
-- `npx supabase migration list` harus menunjukkan 44/44.
+- `npx supabase migration list` harus menunjukkan versi yang sama di kolom Local dan Remote untuk setiap baris.
 - `npm run check:supabase` terhadap produksi harus lulus.
 - Smoke test login di produksi dengan akun administrator.
 
@@ -117,6 +119,6 @@ Ulangi langkah 4 terhadap project produksi **hanya setelah** langkah 3 (restore 
 
 Migration bersifat forward-only. Bila produksi rusak setelah `db push`:
 
-1. Hentikan akses (Vercel → nonaktifkan deployment, atau tampilkan pemeliharaan).
-2. Restore dari backup langkah 7 ke project baru, verifikasi, lalu arahkan env Vercel ke project itu. Atau perbaiki dengan migration baru bila kerusakannya kecil.
+1. Hentikan akses: Cloudflare, Worker `si-stir-hebat`, **Settings → Domains & Routes**, nonaktifkan alamat yang dipakai sekolah.
+2. Restore dari backup langkah 7 ke project baru, verifikasi, lalu arahkan build variables Cloudflare ke project itu, build ulang, dan promote. Atau perbaiki dengan migration baru bila kerusakannya kecil.
 3. Catat insiden di `docs/PROJECT_STATUS.md`.

@@ -101,7 +101,7 @@ test('admin records a request, the principal approves it, and the admin records 
   await page.getByLabel('Catatan pelaksanaan').fill('Foto dihapus dari arsip kegiatan 23 Desember')
   await page.getByRole('button', { name: 'Catat pelaksanaan' }).click()
   await page.getByRole('dialog', { name: 'Catat pelaksanaan penghapusan?' }).getByRole('button', { name: 'Ya, catat' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Pelaksanaan penghapusan tercatat.' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: /^Pelaksanaan penghapusan tercatat\.$/ })).toBeVisible()
   await page.getByRole('button', { name: 'Semua riwayat' }).click()
   await expect(page.getByText('Sudah dilaksanakan')).toBeVisible()
   expect(rows[0]).toMatchObject({ status: 'executed', decision_note: 'Disetujui sesuai surat wali' })

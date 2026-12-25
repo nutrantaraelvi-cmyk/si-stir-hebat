@@ -15,7 +15,9 @@ Label status mengikuti [desain-sistem/README.md](desain-sistem/README.md): **Ada
 
 ## 1. Dua temuan yang perlu dibaca pertama
 
-### 1.1 Verifikasi dua langkah (TOTP) hanya ditegakkan di layar (**Celah**, tingkat Tinggi)
+### 1.1 Verifikasi dua langkah (TOTP) hanya ditegakkan di layar (**ditutup di kode, belum di hosted**)
+
+> 24 Desember 2026: migration `20261224090000_require_mfa_when_enrolled` menegakkan 2FA lewat pre-request PostgREST dan policy restrictive, diuji di `tests/mfa-enforcement.test.mjs`. Celah di hosted baru tertutup setelah migration itu diterapkan. Uraian di bawah adalah kondisi sebelumnya.
 
 Bukti:
 
@@ -52,7 +54,9 @@ Langkah yang disarankan:
 3. Tes PGlite: akun ber-faktor dengan klaim `aal1` ditolak, dengan `aal2` diterima; akun tanpa faktor tetap diterima dengan `aal1`.
 4. Keputusan lanjutan (**Keputusan**): apakah 2FA diwajibkan untuk administrator dan kepala sekolah. Bila ya, kondisi `not exists` di atas diganti dengan pemeriksaan peran.
 
-### 1.2 Header keamanan hilang saat pindah ke Cloudflare bila branch-nya belum digabung (**Celah**, tingkat Sedang)
+### 1.2 Header keamanan hilang saat pindah ke Cloudflare bila branch-nya belum digabung (**ditutup di branch launch**)
+
+> 24 Desember 2026: `public/_headers`, `wrangler.jsonc`, dan tesnya sudah ada di branch `ai/claude-unslop-dashboard`. Selesai setelah PR launch digabung ke `main`.
 
 Bukti:
 
@@ -78,7 +82,7 @@ Dampak: deploy Cloudflare Workers dari `main` saat ini melayani SPA tanpa CSP da
 | 9 | Manajemen secret | **Ada** | Hanya publishable key di frontend; gitleaks, guard rilis, secret di GitHub/Supabase |
 | 10 | Isolasi tenant dan least privilege | Satu tenant; least privilege **Ada** | Satu sekolah, tanpa `tenant_id`; grant minimum, `anon` tanpa akses |
 | 11 | WAF dan perlindungan DDoS | **Celah** sebagian | Rate limit Auth ada; Turnstile siap tapi mati; tidak ada aturan WAF |
-| 12 | 2FA (tambahan, terkait poin 1 dan 2) | **Celah** | Lihat 1.1 |
+| 12 | 2FA (tambahan, terkait poin 1 dan 2) | Ditutup di kode, belum di hosted | Lihat 1.1 |
 
 ### 2.1 Autentikasi vs otorisasi (**Ada**)
 

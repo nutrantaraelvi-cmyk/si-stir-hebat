@@ -27,7 +27,7 @@ Label status mengikuti [desain-sistem/README.md](desain-sistem/README.md): **Ada
 | Metrik | **Ada**, di sisi penyedia | Supabase Reports (API, Auth, Database) dan Advisors. Tidak ada pengukuran latensi dari sisi pengguna |
 | Trace terdistribusi | Tidak relevan | Hanya satu lompatan: browser → PostgREST → Postgres |
 | SLI/SLO/error budget | **Celah** | Target 99,5% sudah diusulkan, tetapi smoke per jam terlalu jarang untuk mengukurnya (bagian 3.3) |
-| Pemantauan dan alert | **Ada** | Smoke produksi per jam dan cek drift skema harian, keduanya membuka/menutup issue otomatis |
+| Pemantauan dan alert | **Ada di kode, belum berjalan** (24 Des 2026) | Smoke dan cek drift belum pernah terdaftar karena branch default GitHub masih `ai/codex-foundation`. Ubah ke `main` dan isi variabel `PRODUCTION_URL` |
 | Uji beban | **Ada**, sebagai aturan | Hanya jalur statis atau project staging; belum ada skrip |
 | Backup | **Celah**, risiko terbesar | Paket Free: tanpa backup harian. Uji restore belum pernah dibuktikan |
 | RTO/RPO | **Keputusan** tertunda | Usulan RPO 24 jam, RTO 4 jam; menunggu pemilik |
@@ -123,7 +123,9 @@ Error budget dipakai untuk keputusan, bukan hanya laporan: bila budget minggu in
 
 Trace (Jaeger, OpenTelemetry) berguna ketika satu permintaan melewati banyak layanan. Di sini permintaan langsung dari browser ke PostgREST lalu ke Postgres, tanpa layanan perantara milik sendiri ([KOMUNIKASI_LAYANAN.md](KOMUNIKASI_LAYANAN.md) bagian 2.3). Log API Supabase sudah memberi cukup jejak untuk satu lompatan itu. Trace baru relevan bila Edge Function (B2) dipasang dan memanggil layanan pihak ketiga.
 
-## 4. Pemantauan dan alert (**Ada**)
+## 4. Pemantauan dan alert (**Ada di kode, belum berjalan**)
+
+> Dicek 24 Desember 2026: `smoke.yml` dan `drift.yml` belum pernah berjalan. GitHub hanya menjalankan jadwal dari branch default, yang masih `ai/codex-foundation`. Sampai pemilik mengubahnya ke `main` dan mengisi `PRODUCTION_URL`, gangguan produksi tidak menghasilkan alert.
 
 | Workflow | Jadwal | Memeriksa | Alert |
 | --- | --- | --- | --- |

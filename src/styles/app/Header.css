@@ -66,6 +66,12 @@
   .main-nav a, .guest-nav a { transition: none; animation: none; }
 }
 
+/* Halaman di belakang menu tidak ikut tergulir. Browser ponsel lama mengabaikan
+   overscroll-behavior pada wadah tanpa luapan, jadi di layar sentuh <html> dikunci. */
+.nav-drawer { overscroll-behavior: contain; }
+@media (pointer: coarse) {
+  html:has(.nav-drawer[open]) { overflow: hidden; }
+}
 .nav-drawer { animation: drawer-backdrop-in var(--motion-base) var(--ease-standard) both; }
 .nav-drawer-panel { animation: drawer-panel-in var(--motion-base) var(--ease-standard) both; }
 @media (prefers-reduced-motion: reduce) {

@@ -109,6 +109,34 @@ const pendingName: Request = {
 }
 const pendingOther: Request = { ...pendingName, id: '30000000-0000-4000-8000-0000000000a2', field: 'other', current_value: '', requested_value: 'Data Contoh tanggal lahir 2 Mei', reason: 'Data Contoh salah ketik' }
 
+// Transform yang tertahan di <main> pernah membuat latar dialog setinggi halaman, sehingga
+// halaman meloncat ke tengah daftar setiap kali dialog dibuka.
+test('confirm dialog fills the screen and holds the page still on a long list', async ({ page }) => {
+  const many = Array.from({ length: 12 }, (_, index): Request => ({ ...pendingName, id: `30000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`, requested_value: `Data Contoh Muridah ${index + 1}` }))
+  await boot(page, 'administrator', many)
+  await page.goto('/perubahan-data')
+  const approve = page.getByRole('button', { name: 'Setujui' }).nth(1)
+  await approve.scrollIntoViewIfNeeded()
+  const before = await page.evaluate(() => window.scrollY)
+  expect(before).toBeGreaterThan(0)
+
+  await approve.click()
+  await expect(page.getByRole('dialog', { name: 'Ganti nama murid?' })).toBeInViewport({ ratio: 1 })
+  const screen = await page.evaluate(() => ({ x: 0, y: 0, width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }))
+  expect(await page.locator('.confirm-dialog-backdrop').boundingBox()).toEqual(screen)
+  const scrollFrom = async (x: number, y: number) => {
+    await page.mouse.move(x, y)
+    await page.mouse.wheel(0, 300)
+    await page.waitForTimeout(250)
+    return page.evaluate(() => window.scrollY)
+  }
+  expect(await scrollFrom(20, 20)).toBe(before)
+  // Pembanding: setelah dialog ditutup, gulir yang sama memang menggerakkan halaman.
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await scrollFrom(screen.width / 2, screen.height / 2)).toBeGreaterThan(before)
+})
+
 test('administrator rejects with a note and approves a name change after confirming', async ({ page }) => {
   const { calls } = await boot(page, 'administrator', [{ ...pendingName }, { ...pendingOther }])
   await page.goto('/perubahan-data')

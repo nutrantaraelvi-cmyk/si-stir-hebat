@@ -52,9 +52,8 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 
 | Agen | Branch | Area | Sejak |
 | --- | --- | --- | --- |
-| Claude | `ai/claude-unslop-dashboard` | **PR 1, launch** ke `main`. Memuat D14, Cloudflare, integrasi Modul Ajar dan Materi/Tugas, laporan wali Sakit/Izin, permintaan penghapusan, personalisasi, WITA, 2FA di database, dan dokumen launch | 24 Des 2026 |
+| Claude | `ai/claude-unslop-dashboard` | **PR 1, launch** ke `main`. Memuat D14, Cloudflare, integrasi Modul Ajar dan Materi/Tugas, laporan wali Sakit/Izin, permintaan penghapusan, personalisasi, WITA, 2FA di database, batas galat per halaman, peta system design, dan dokumen launch | 24 Des 2026 |
 | Claude | `ai/claude-privasi-galat` | **PR 2**, di atas PR 1: Kebijakan Privasi, Syarat Penggunaan, persetujuan saat daftar, dan catatan galat (`src/app/legal/`, `src/app/Register.tsx`, `src/lib/error-reporting.ts`, `src/features/audit/`) | 24 Des 2026 |
-| Claude | `ai/claude-peta-system-design` | Peta desain sistem (sesi lain, belum digabung) | 24 Des 2026 |
 | Claude | `ai/claude-pengingat-terjadwal` | Pengingat terjadwal. Selesai dan sudah di-push; digabung sesudah launch (D29) | 23 Des 2026 |
 | Claude | `ai/claude-ganti-peran` | Ganti peran akun. Belum di-commit; dilanjutkan sesudah launch (D29) | 23 Des 2026 |
 | Claude | `ai/claude-murid-kesiapan` | Kesiapan data murid. Belum di-commit, belum dijadwalkan | Des 2026 |
@@ -62,7 +61,7 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 | Codex | `ai/codex-peran-asesmen`, `ai/codex-peran-materi-main` | `useOwnRole` di Asesmen dan Materi. Belum di-commit | 6 Des 2026 |
 | Codex | `codex/si-stir-*` lain di worktree Codex dan `.worktrees` | *Belum dicatat Codex.* 1-7 berkas belum di-commit per worktree (rekap absensi, bukti UAT, fokus dialog, pencabutan RLS) | 1-6 Des 2026 |
 
-Dicek dengan `git worktree list` pada 24 Des 2026. Klaim `ai/claude-d14-persetujuan`, `ai/claude-cloudflare`, `ai/claude-integrasi-6des`, dan `ai/copilot-pindah-browser-alerts` dilepas karena isinya sudah termuat di PR 1. Semua branch dan perubahan yang belum di-commit sudah dicadangkan. Jangan menghapus worktree atau branch sebelum pemilik menyetujui daftarnya (D35).
+Dicek dengan `git worktree list` pada 24 Des 2026. Klaim `ai/claude-d14-persetujuan`, `ai/claude-cloudflare`, `ai/claude-integrasi-6des`, `ai/claude-peta-system-design`, dan `ai/copilot-pindah-browser-alerts` dilepas karena isinya sudah termuat di PR 1. Semua branch dan perubahan yang belum di-commit sudah dicadangkan. Jangan menghapus worktree atau branch sebelum pemilik menyetujui daftarnya (D35).
 
 ## Permintaan terbuka
 

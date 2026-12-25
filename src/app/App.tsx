@@ -7,6 +7,7 @@ import { ConfigMissing } from './ConfigMissing'
 import { Dashboard } from './Dashboard'
 import { Header } from './Header'
 import { ErrorBoundary } from '../components/ui/ErrorBoundary'
+import { PageErrorBoundary } from '../components/ui/PageErrorBoundary'
 import { Account, Login, Register } from './Account'
 import { ChangePassword, ForgotPassword } from './Password'
 import { IdleSessionGuard } from './IdleSessionGuard'
@@ -88,7 +89,7 @@ function Home() { return <div className="home-page">
 </div> }
 export default function App() {
   if (!isConfigured && !demoAllowed) return <ErrorBoundary><ConfigMissing/></ErrorBoundary>
-  return <ErrorBoundary><BrowserRouter><AuthProvider><IdleSessionGuard/><MotionLayer/><a className="skip-link" href="#main-content">Langsung ke isi halaman</a><Header/><main id="main-content" className="min-w-0" tabIndex={-1}><Suspense fallback={<section className="board" role="status"><p>Memuat halaman…</p></section>}><Routes>
+  return <ErrorBoundary><BrowserRouter><AuthProvider><IdleSessionGuard/><MotionLayer/><a className="skip-link" href="#main-content">Langsung ke isi halaman</a><Header/><main id="main-content" className="min-w-0" tabIndex={-1}><PageErrorBoundary><Suspense fallback={<section className="board" role="status"><p>Memuat halaman…</p></section>}><Routes>
     <Route path="/" element={<Home/>}/>
     <Route path="/login" element={<Login/>}/>
     <Route path="/daftar" element={<Register/>}/>
@@ -119,6 +120,6 @@ export default function App() {
     <Route path="/audit" element={<ProtectedRoute><AuditLog/></ProtectedRoute>}/>
     <Route path="/pengumuman" element={<ProtectedRoute><Announcements/></ProtectedRoute>}/>
     <Route path="*" element={<section className="login"><h1>Halaman tidak ditemukan</h1><Link to="/">Kembali</Link></section>}/>
-  </Routes></Suspense></main><footer>© {SCHOOL.appName} · {SCHOOL.name} · {SCHOOL.motto}</footer></AuthProvider></BrowserRouter></ErrorBoundary>
+  </Routes></Suspense></PageErrorBoundary></main><footer>© {SCHOOL.appName} · {SCHOOL.name} · {SCHOOL.motto}</footer></AuthProvider></BrowserRouter></ErrorBoundary>
 }
 

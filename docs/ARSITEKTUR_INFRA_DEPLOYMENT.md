@@ -183,10 +183,10 @@ Tanpa proses jangka panjang, tidak ada liveness/readiness probe. Padanannya:
 | Probe | Pelaksana | Frekuensi |
 | --- | --- | --- |
 | Kandidat rilis sehat | `smoke-production.mjs` pada URL deployment sebelum promote | Setiap rilis |
-| Produksi sehat | `smoke.yml`; gagal dua kali berturut-turut membuka issue | Per jam |
+| Produksi sehat | `smoke.yml`; gagal dua kali berturut-turut membuka issue | Tiap 10 menit pada jam sekolah, per jam di luar itu. **Belum berjalan** sampai branch default diubah ke `main` |
 | Skema hosted sesuai repo | `drift.yml` | Harian |
 
-**Usulan I5: penanda versi.** Smoke sekarang tidak bisa membuktikan bahwa yang tayang adalah SHA yang baru dirilis. Tanamkan SHA commit saat build (misalnya `<meta name="app-version">` dari variabel build), lalu smoke membandingkannya dengan SHA rilis. Ini juga membantu laporan galat dari guru: versi yang mereka pakai terlihat.
+**I5: penanda versi (selesai).** `vite.config.ts` menanam `<meta name="app-version">` dan `smoke-production.mjs` membandingkannya dengan `SMOKE_EXPECTED_SHA`. Alasan awalnya: smoke tidak bisa membuktikan bahwa yang tayang adalah SHA yang baru dirilis. Tanamkan SHA commit saat build (misalnya `<meta name="app-version">` dari variabel build), lalu smoke membandingkannya dengan SHA rilis. Ini juga membantu laporan galat dari guru: versi yang mereka pakai terlihat.
 
 ### 9.2 Graceful shutdown (padanan di sisi klien) (**Ada**)
 

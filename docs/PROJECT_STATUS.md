@@ -2,7 +2,7 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 24 Desember 2026 (WITA).
+Diperbarui: 25 Desember 2026 (WITA).
 
 **Launch bertahap: guru 5 Januari 2027, wali menyusul (D19).** Urutan langkahnya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md), keputusannya D16-D35 di [DECISIONS.md](DECISIONS.md).
 
@@ -16,6 +16,7 @@ Diperbarui: 24 Desember 2026 (WITA).
 | Pemeriksaan | Hasil |
 | --- | --- |
 | Branch launch pada `25ff093` (24 Desember, GitHub Actions, Node 24) | CI **hijau semua**: `static`, `unit`, `build`, `db` (Supabase lokal), e2e desktop dan ponsel, gerbang `verify`. Security hijau (gitleaks, CodeQL, npm audit). Pemeriksaan `Workers Builds` merah karena build variables Cloudflare belum diisi. Hasil commit sesudahnya tercatat di PR. |
+| Batas kegagalan per halaman dan peta system design (24 Desember, Claude) | Branch `ai/claude-peta-system-design` di atas `fda0c59`, Node 26: lint berkas yang diubah, typecheck aplikasi dan node, migrasi (**60** berkas), dan workflow CI OK. Tes di luar empat berkas database: **203/208** pada satu putaran. Dari lima yang gagal, `data-changes` lulus 3/3 saat diulang sendiri; empat tes `security-audit` tetap berhenti dengan `Array buffer allocation failed` (memori mesin). Playwright `page-error-boundary.spec.ts` + `audit-session.spec.ts` **20/20** di desktop dan ponsel, API tiruan, terhadap bundel esbuild. **Belum lulus di sini** karena memori habis: `database`, `mfa-enforcement`, `school-configuration`, `hosted-drift-quarantine`, dan build produksi (1.906 modul tertransformasi, lalu berhenti). Belum dijalankan: suite browser penuh dan Node 24. Semuanya menunggu CI. |
 | Pembacaan peran Modul Ajar (6 Desember, Codex) | Pada Node 24.22.3, `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **219/219** tes unit/database, dan build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **24/24** di desktop dan ponsel dengan API tiruan. Versi awal gagal pada tes regresi karena membaca peran lagi saat berpindah halaman. |
 | Pembacaan peran Materi dan Tugas Kelas (6 Desember, Codex) | Node 24.22.3: `npm run check` lulus, termasuk validasi migrasi dan workflow, lint, tipe, **210/210** tes unit/database, serta build terisolasi. Playwright `app.spec.ts` dan `audit-responsive.spec.ts` terpilih lulus **42/42** pada desktop dan ponsel dengan API tiruan dan Chromium headless. Tes regresi gagal pada versi awal karena satu permintaan peran tambahan setelah berpindah halaman. |
 | Laporan wali tercatat Sakit/Izin (22 Desember, Claude) | Branch `ai/claude-laporan-wali-jenis`, Node 26: migrasi **57** berkas OK, lint, tipe, **221/221** tes unit/database, `build:isolated` sintetis OK. Playwright API tiruan `absence-reports.spec.ts` **14/14** dan `audit-responsive.spec.ts` terpilih **48/48**. Migrasi `20261222090000_guardian_absence_kind` belum diterapkan ke produksi. |

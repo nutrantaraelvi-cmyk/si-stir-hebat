@@ -100,6 +100,23 @@ test('an idle session warns first, can be kept, and signs out once the limit pas
   await expect(page.getByText('Sesi berakhir karena tidak ada aktivitas selama 30 menit.')).toBeVisible()
 })
 
+test('the idle warning stays usable above an open confirm dialog', async ({ page }) => {
+  await setup(page, 'administrator')
+  await page.goto('/audit')
+  await page.getByRole('button', { name: 'Cabut sesi akun ini' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+
+  await page.evaluate(() => {
+    localStorage.setItem('si-stir:last-activity', String(Date.now() - 29.5 * 60 * 1000))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const warning = page.getByRole('alertdialog', { name: 'Sesi hampir berakhir' })
+  await warning.getByRole('button', { name: 'Tetap masuk' }).click({ timeout: 5000 })
+  await expect(warning).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+})
+
 test('a background token refresh keeps the open page mounted', async ({ page }) => {
   await setup(page, 'teacher')
   await page.goto('/akun')

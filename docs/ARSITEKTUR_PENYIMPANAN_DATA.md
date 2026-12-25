@@ -85,7 +85,7 @@ Aturan yang perlu dijaga saat menambah fitur: tulis dulu kueri yang akan dijalan
 
 **Aturan tinjau indeks:** advisor "unused index" wajar selama produksi belum berisi data. Jangan menghapus indeks sebelum satu semester pemakaian nyata, lalu tinjau dengan `pg_stat_user_indexes` dan `EXPLAIN (ANALYZE, BUFFERS)` pada kueri lambat dari Reports.
 
-**Celah (Agen): daftar akun menunggu terpotong tanpa tanda.** RPC `list_pending_school_accounts` mengembalikan paling banyak 200 akun terlama (`limit 200`, [account_two_step_verification](../supabase/migrations/20261126100000_account_two_step_verification.sql)). Halaman Akun lalu menyaring daftar itu di browser ([SchoolAccounts.tsx:71](../src/features/school/SchoolAccounts.tsx#L71)). Saat peluncuran, ratusan wali bisa mendaftar dalam beberapa hari. Bila lebih dari 200 akun menunggu, admin mencari nama yang tidak ada di 200 baris pertama dan mendapat hasil kosong, tanpa tahu daftarnya terpotong. Ini melanggar aturan proyek "daftar terpotong selalu diberi tanda". Perbaikan minimal tanpa migrasi: tampilkan pemberitahuan bila hasil berisi tepat 200 baris. Perbaikan penuh: RPC menerima parameter pencarian dan halaman, lalu mengembalikan sentinel `hasMore`.
+**Sudah ditandai (dicek 24 Des 2026): daftar akun menunggu terpotong.** `SchoolAccounts.tsx` kini menampilkan pemberitahuan lewat `hasMore`; pencarian dan halaman di RPC masih usulan. Uraian awal: RPC `list_pending_school_accounts` mengembalikan paling banyak 200 akun terlama (`limit 200`, [account_two_step_verification](../supabase/migrations/20261126100000_account_two_step_verification.sql)). Halaman Akun lalu menyaring daftar itu di browser ([SchoolAccounts.tsx:71](../src/features/school/SchoolAccounts.tsx#L71)). Saat peluncuran, ratusan wali bisa mendaftar dalam beberapa hari. Bila lebih dari 200 akun menunggu, admin mencari nama yang tidak ada di 200 baris pertama dan mendapat hasil kosong, tanpa tahu daftarnya terpotong. Ini melanggar aturan proyek "daftar terpotong selalu diberi tanda". Perbaikan minimal tanpa migrasi: tampilkan pemberitahuan bila hasil berisi tepat 200 baris. Perbaikan penuh: RPC menerima parameter pencarian dan halaman, lalu mengembalikan sentinel `hasMore`.
 
 ## 5. ACID
 
@@ -186,7 +186,7 @@ Untuk SI STIR HEBAT ketiganya menunjuk ke satu PostgreSQL:
 | No | Celah | Tindakan | Pemilik |
 | --- | --- | --- | --- |
 | 1 | Backup DB dan Storage belum terbukti | Naik ke Supabase Pro, uji restore database **dan** salinan bucket ke staging | Pemilik |
-| 2 | Daftar akun menunggu terpotong di 200 tanpa tanda | Tampilkan pemberitahuan saat hasil = 200; lalu RPC dengan parameter pencarian + halaman + `hasMore` | Agen |
+| 2 | Daftar akun menunggu dibatasi 200 (tanda sudah ada) | RPC dengan parameter pencarian + halaman + `hasMore` | Agen |
 | 3 | Gambar diunggah tanpa kompresi | Kompres gambar di perangkat sebelum unggah (PDF dibiarkan) | Agen |
 | 4 | Indeks belum diuji dengan data nyata | Setelah satu semester: tinjau `pg_stat_user_indexes`, kueri lambat, dan bloat tabel `attendance_records`/`notifications` | Agen, data dari Pemilik |
 | 5 | Edge Function di masa depan | Wajib memakai pooler mode transaction; tulis di kontrak saat fungsi pertama dibuat | Agen |

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { schoolToday } from '../../src/features/attendance/attendance-model'
 import writeExcelFile from 'write-excel-file/node'
 import { readSheet } from 'read-excel-file/node'
@@ -24,6 +24,11 @@ async function clickNavLink(page: Page, name: string) {
   if (!(await link.count())) await toggle.click()
   await link.click()
 }
+
+// Kontrol yang lebih pendek dari target sentuh 44px (docs/DESIGN_READ.md).
+const shortControls = (area: Locator) => area.locator('a, button, label').evaluateAll(items => items
+  .map(item => ({ name: item.getAttribute('aria-label') ?? item.textContent?.trim().slice(0, 40), height: Math.round(item.getBoundingClientRect().height) }))
+  .filter(item => item.height < 44))
 
 async function mockSchool(page: Page, { role = 'administrator', signedIn = true, failNews = false, many = false, masterUnavailable = false, relationsReady = false } = {}) {
   let profile = { id: userId, full_name: 'Pengguna Uji', role }
@@ -681,6 +686,94 @@ test('dashboard overview failure shows a recoverable error', async ({ page }) =>
   const summary = page.getByRole('region', { name: 'Ringkasan kepala sekolah' })
   await expect(summary.getByRole('article', { name: 'Pasca-observasi' })).toContainText('0')
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+// Panggil setelah dashboard terbuka: hanya "Muat ulang" yang membaca profil lagi.
+const profileRequest = /\/rest\/v1\/profiles\?/
+
+async function openAdminDashboardWithSearch(page: Page) {
+  await mockSchool(page)
+  await page.goto('/dashboard')
+  const services = page.getByRole('region', { name: 'Pusat kendali administrator', exact: true })
+  const search = services.getByRole('searchbox', { name: 'Cari layanan administrator' })
+  await search.fill('jadwal')
+  await expect(services.getByText('1 layanan tersedia')).toBeVisible()
+  await expect(page.getByRole('article', { name: 'Siswa aktif' })).toContainText('2')
+  return { search, title: await page.getByRole('heading', { level: 1 }).innerText() }
+}
+
+test('dashboard refresh keeps the workspace on screen until new data arrives', async ({ page }) => {
+  const { search, title } = await openAdminDashboardWithSearch(page)
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(profileRequest, async route => { await held; await route.fallback() })
+  await page.route('**/rpc/dashboard_overview', route => route.fulfill({ json: { ...overviewFixture, profile: { full_name: 'Pengguna Uji', role: 'administrator' }, active: { students: 31, teachers: 4, classes: 3 } } }))
+
+  await page.getByRole('button', { name: 'Muat ulang', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Memuat…', exact: true })).toBeDisabled()
+  await expect(page.getByRole('status').filter({ hasText: 'Memperbarui dashboard' })).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+  await expect(page.getByRole('article', { name: 'Siswa aktif' })).toContainText('2')
+  await expect(search).toHaveValue('jadwal')
+
+  release()
+  await expect(page.getByRole('article', { name: 'Siswa aktif' })).toContainText('31')
+  await expect(page.getByRole('button', { name: 'Muat ulang', exact: true })).toBeEnabled()
+  await expect(search).toHaveValue('jadwal')
+})
+
+test('failed dashboard refresh keeps the previous data and says it is not current', async ({ page }) => {
+  const { search, title } = await openAdminDashboardWithSearch(page)
+  await page.route(profileRequest, route => route.fulfill({ status: 500, json: { message: 'profile down' } }))
+  await page.getByRole('button', { name: 'Muat ulang', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('hasil pemuatan sebelumnya')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+  await expect(page.getByRole('article', { name: 'Siswa aktif' })).toContainText('2')
+  await expect(search).toHaveValue('jadwal')
+})
+
+for (const { reason, response, message } of [
+  { reason: 'access is refused', response: { status: 403, json: { code: '42501', message: 'mfa_required' } }, message: 'Profil belum dapat dimuat' },
+  // Gateway menolak tanpa kode galat PostgREST: hanya status HTTP yang menandainya.
+  { reason: 'the gateway rejects the session', response: { status: 401, json: { message: 'Invalid API key' } }, message: 'Profil belum dapat dimuat' },
+  { reason: 'the profile is gone', response: { json: [] }, message: 'Profil sekolah belum tersedia' },
+]) {
+  test(`dashboard refresh clears school data when ${reason}`, async ({ page }) => {
+    await openAdminDashboardWithSearch(page)
+    await page.route(profileRequest, route => route.fulfill(response))
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText(message)
+    await expect(page.getByRole('article', { name: 'Siswa aktif' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: workspaceTitles.administrator })).toHaveCount(0)
+  })
+}
+
+test('dashboard refresh drops school totals when the overview fails or the role changes', async ({ page }) => {
+  await mockSchool(page, { role: 'principal' })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: 'Ringkasan kepala sekolah' })).toBeVisible()
+  await page.route('**/rpc/dashboard_overview', route => route.fulfill({ status: 500, json: { message: 'overview down' } }))
+  await page.getByRole('button', { name: 'Muat ulang', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Ringkasan dashboard belum dapat dimuat' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ringkasan data sekolah' })).toHaveCount(0)
+  await expect(page.getByText('Belum ada pengumuman terbit', { exact: false })).toHaveCount(0)
+
+  await page.unroute('**/rpc/dashboard_overview')
+  await page.getByRole('button', { name: 'Muat ulang', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Ringkasan data sekolah' })).toBeVisible()
+  // Angka peran lama hilang begitu peran baru diketahui, tanpa menunggu kabar untuk peran baru.
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/rest\/v1\/announcements\?/, async route => { await held; await route.fallback() })
+  await page.route(profileRequest, route => route.fulfill({ json: [{ id: userId, full_name: 'Pengguna Uji', role: 'teacher' }] }))
+  await page.getByRole('button', { name: 'Muat ulang', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Ruang kerja guru' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ringkasan data sekolah' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Ringkasan kepala sekolah' })).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Menyiapkan dashboard' })).toBeVisible()
+  release()
+  await expect(page.getByRole('heading', { name: 'Kabar terbaru' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ringkasan data sekolah' })).toHaveCount(0)
 })
 
 test('pending account can edit its profile without school announcements', async ({ page }) => {
@@ -1419,6 +1512,30 @@ for (const { role, attendance, journals, learning } of [
   })
 }
 
+test('page behind the mobile menu does not scroll', async ({ page }) => {
+  // Laptop dengan zoom 150% juga memakai tata letak ponsel, tetapi menggulir dengan mouse.
+  if ((page.viewportSize()?.width ?? 1280) >= 1000) await page.setViewportSize({ width: 900, height: 700 })
+  await mockSchool(page)
+  await page.goto('/dashboard')
+  // Ringkasan yang datang belakangan menggeser halaman, jadi tunggu sampai tampil.
+  await expect(page.getByRole('article', { name: 'Siswa aktif' })).toBeVisible()
+  const scrollBy = async (distance: number) => {
+    const before = await page.evaluate(() => window.scrollY)
+    await page.mouse.move(195, 40)
+    await page.mouse.wheel(0, distance)
+    await page.waitForTimeout(250)
+    return Math.round(await page.evaluate(() => window.scrollY) - before)
+  }
+  // Pembanding: tanpa menu terbuka halaman memang bisa digulir.
+  expect(await scrollBy(300)).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Lainnya', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Menu lainnya' })).toBeVisible()
+  expect(await scrollBy(300)).toBe(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Menu lainnya' })).toHaveCount(0)
+  expect(await scrollBy(300)).toBeGreaterThan(0)
+})
+
 async function mockAssessments(page: Page, { role = 'teacher', empty = false, conflict = false, overflow = false } = {}) {
   await mockSchool(page, { role })
   const assessment = {
@@ -1905,6 +2022,7 @@ for (const role of ['administrator', 'principal', 'teacher', 'student', 'parent'
       if (allowed) await expect(links.first()).toBeVisible()
       else await expect(links).toHaveCount(0)
     }
+    expect(await shortControls(services)).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     if (role === 'administrator') await page.screenshot({ path: testInfo.outputPath('dashboard-release.png'), fullPage: true })
   })
@@ -2252,4 +2370,15 @@ test('student can personalize shortcuts in friendly language', async ({ page }) 
     .toHaveText([/Materi kelas/, /Tugas kelas/, /Asesmen dan hasil/, /Kehadiranku/])
   await expect(page.locator('.ws-shortcuts a[href="/sekolah"], .ws-shortcuts a[href="/absensi-guru"]')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('shortcut editor and service filters keep the 44px touch target', async ({ page }) => {
+  await mockSchool(page)
+  await page.addInitScript(id => localStorage.setItem(`si-stir:ruang:administrator:${id}`, JSON.stringify({ pinned: ['/sekolah', '/pengumuman'], recent: ['/jadwal'], custom: true })), userId)
+  await page.goto('/dashboard')
+  const services = page.getByRole('region', { name: workspaceTitles.administrator, exact: true })
+  await services.getByRole('button', { name: 'Atur pintasan' }).click()
+  await services.getByRole('searchbox').fill('jadwal')
+  await expect(services.getByText('Terakhir dibuka')).toBeVisible()
+  expect(await shortControls(services)).toEqual([])
 })

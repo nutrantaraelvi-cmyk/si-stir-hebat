@@ -79,7 +79,7 @@ test('admin records a request, the principal approves it, and the admin records 
   await page.getByLabel('Data yang diminta dihapus').fill('Data Contoh foto kegiatan murid')
   await page.getByLabel('Alasan').fill('Data Contoh wali menarik izin publikasi')
   await page.getByRole('button', { name: 'Catat permintaan' }).click()
-  await expect(page.getByRole('status')).toContainText('Kepala sekolah akan diberi tahu')
+  await expect(page.getByRole('status').filter({ hasText: 'Kepala sekolah akan diberi tahu' })).toBeVisible()
   await expect(page.getByText('Menunggu keputusan kepala sekolah.')).toBeVisible()
   expect(calls.some(call => call.path.endsWith('/rpc/decide_deletion_request'))).toBe(false)
 
@@ -92,7 +92,7 @@ test('admin records a request, the principal approves it, and the admin records 
   await page.getByRole('button', { name: 'Setujui' }).click()
   const dialog = page.getByRole('dialog', { name: 'Setujui penghapusan data?' })
   await dialog.getByRole('button', { name: 'Ya, setujui' }).click()
-  await expect(page.getByRole('status')).toContainText('Permintaan disetujui')
+  await expect(page.getByRole('status').filter({ hasText: 'Permintaan disetujui' })).toBeVisible()
   await expect(page.getByText('Tidak ada permintaan yang menunggu keputusan.')).toBeVisible()
 
   roleRef.role = 'administrator'
@@ -101,7 +101,7 @@ test('admin records a request, the principal approves it, and the admin records 
   await page.getByLabel('Catatan pelaksanaan').fill('Foto dihapus dari arsip kegiatan 23 Desember')
   await page.getByRole('button', { name: 'Catat pelaksanaan' }).click()
   await page.getByRole('dialog', { name: 'Catat pelaksanaan penghapusan?' }).getByRole('button', { name: 'Ya, catat' }).click()
-  await expect(page.getByRole('status')).toHaveText('Pelaksanaan penghapusan tercatat.')
+  await expect(page.getByRole('status').filter({ hasText: 'Pelaksanaan penghapusan tercatat.' })).toBeVisible()
   await page.getByRole('button', { name: 'Semua riwayat' }).click()
   await expect(page.getByText('Sudah dilaksanakan')).toBeVisible()
   expect(rows[0]).toMatchObject({ status: 'executed', decision_note: 'Disetujui sesuai surat wali' })

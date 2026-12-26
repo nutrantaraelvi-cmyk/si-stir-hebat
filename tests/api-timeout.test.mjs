@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createClient } from '@supabase/supabase-js'
 import {
   buatFetchDenganTimeout, batasWaktuUntuk, TIMEOUT_BAWAAN_MS, TIMEOUT_BERKAS_MS,
   normalisasiError,
@@ -117,4 +118,42 @@ test('timeout message is readable Indonesian even with a supabase-js name prefix
   const { fn } = fetchMenggantung()
   const error = await buatFetchDenganTimeout(fn, { batasMs: () => 5 })(`${BASE}/rest/v1/a`).catch(e => e)
   assert.match(error.message, /Server terlalu lama merespons/)
+})
+
+// supabase-js mengulang pembacaan yang gagal sampai tiga kali dengan jeda 1, 2, lalu 4 detik.
+const klien = (fetchAsli, opsi) => createClient(BASE, 'sb_publishable_abcdefghijklmnopqrstuv_12345678', {
+  global: { fetch: buatFetchDenganTimeout(fetchAsli, opsi) }, auth: { persistSession: false, autoRefreshToken: false },
+})
+async function baca(client) {
+  const mulai = performance.now()
+  const { data, error, status } = await client.from('kelas').select('id')
+  return { data, kode: error && normalisasiError({ ...error, status }).code, lamaMs: performance.now() - mulai }
+}
+
+test('server yang menggantung dilaporkan setelah satu batas waktu, bukan empat', async () => {
+  const { fn, panggilan } = fetchMenggantung()
+  const hasil = await baca(klien(fn, { batasMs: () => 50 }))
+  assert.equal(hasil.kode, 'timeout')
+  assert.equal(panggilan.length, 1)
+  assert.ok(hasil.lamaMs < 900, `${hasil.lamaMs} ms`)
+})
+
+test('perangkat offline langsung diberi tahu, tanpa menunggu pengulangan', async () => {
+  let panggilan = 0
+  const putus = async () => { panggilan += 1; throw new TypeError('Failed to fetch') }
+  const hasil = await baca(klien(putus, { offline: () => true }))
+  assert.equal(hasil.kode, 'network')
+  assert.equal(panggilan, 1)
+  assert.ok(hasil.lamaMs < 900, `${hasil.lamaMs} ms`)
+})
+
+test('gangguan sesaat saat online tetap diulang otomatis', async () => {
+  let panggilan = 0
+  const sesaat = async () => {
+    panggilan += 1
+    if (panggilan === 1) throw new TypeError('Failed to fetch')
+    return new Response('[{"id":1}]', { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+  const hasil = await baca(klien(sesaat, { offline: () => false }))
+  assert.deepEqual([hasil.data, hasil.kode, panggilan], [[{ id: 1 }], null, 2])
 })

@@ -13,6 +13,7 @@
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "test:browser": "playwright test",
     "test:pwa": "playwright test -c playwright.pwa.config.ts",
+    "periksa": "node --env-file-if-exists=.env.local scripts/periksa-mesin.mjs",
     "check:supabase": "node --env-file=.env.local scripts/check-supabase.mjs",
     "ikon:buat": "node scripts/buat-ikon.mjs",
     "akun:buat": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.admin.local scripts/buat-akun.mjs",

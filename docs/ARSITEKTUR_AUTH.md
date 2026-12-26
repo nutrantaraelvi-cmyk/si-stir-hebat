@@ -125,7 +125,9 @@ C layak dibuka lagi bila aplikasi kelak memuat skrip pihak ketiga. Sekarang risi
 | 5 | `mfa_enrollment_required` | Administrator atau kepala sekolah tanpa faktor | Pendaftaran 2FA |
 | 6 | `ok` | Selain di atas | Aplikasi |
 
-Kode TOTP diminta sebelum ganti kata sandi karena Supabase menolak penggantian dari sesi `aal1` pada akun ber-2FA. Ganti kata sandi mendahului pendaftaran 2FA agar faktor tidak didaftarkan oleh orang yang hanya tahu kata sandi awal.
+Kode TOTP diminta sebelum ganti kata sandi karena Supabase menolak penggantian dari sesi `aal1` pada akun ber-2FA. Ganti kata sandi mendahului pendaftaran 2FA supaya kata sandi awal sudah tidak berlaku saat faktor didaftarkan. Ini urutan layar, bukan paksaan server.
+
+**Batas gerbang.** Yang dijaga adalah Data API dan Storage, bukan API Supabase Auth. Akun nonaktif masih bisa login, dan orang yang memegang kata sandi awal masih bisa mengganti kata sandi atau mendaftarkan faktor dengan memanggil Auth langsung. Yang ditutup adalah akses ke data sekolah.
 
 ```sql
 alter table public.profiles
@@ -152,6 +154,7 @@ language sql stable security definer set search_path = '' as $$
     where m.user_id = (select auth.uid()) and m.status = 'verified') as enrolled) f
   left join public.profiles p on p.id = (select auth.uid());
 $$;
+revoke all on function school_private.session_gate() from public, anon, authenticated;
 ```
 
 Baris `mfa_enrollment_required` **tidak ikut** di migration pertama. D24 menetapkan 2FA dipaksa setelah kedua peran itu mendaftar, supaya tidak ada yang terkunci.
@@ -175,7 +178,7 @@ Penyetelan ulang oleh operator menjalankan trigger yang sama. Karena itu skrip h
 
 `TwoFactorGate` menjadi `SessionGate`, dengan aturan berikut:
 
-1. Panggil `session_gate_status` **sebelum** peran dibaca. Akun yang tertahan tidak bisa membaca `profiles`, dan `fetchOwnRole` mengartikan hasil kosong sebagai `pending`; pengguna yang dinonaktifkan akan melihat pesan "menunggu verifikasi" yang keliru.
+1. Panggil `session_gate_status` **sebelum** peran dibaca. Akun yang tertahan ditolak `42501` saat membaca `profiles`, sehingga `useOwnRole` hanya tahu ada galat dan pengguna melihat pesan gagal memuat, bukan sebabnya. Bila pre-request hilang dan tinggal RLS yang menahan, hasilnya kosong dan terbaca sebagai `pending`.
 2. Setiap alasan punya satu layar. Alasan yang tidak dikenal menahan halaman.
 3. Panggil ulang saat token berganti dan saat Data API membalas `42501` dengan salah satu alasan di 5.1. Jangan me-remount halaman, supaya isian formulir tidak hilang.
 4. **Luring bukan penolakan.** Bila jaringan putus, pakai hasil `ok` terakhir untuk `session_id` yang sama, supaya absensi luring tetap terbuka setelah halaman dimuat ulang. Bila belum pernah `ok`, tampilkan "Belum bisa memeriksa sesi" dan tombol coba lagi. Server tetap memeriksa saat antrean dikirim.
@@ -212,6 +215,7 @@ Aturan kedua RPC baru:
 - Hanya administrator, dengan alasan 5 sampai 300 karakter. Sasarannya bukan diri sendiri dan bukan administrator lain; akun administrator diurus operator darurat (D22). Akibatnya sekolah tidak bisa kehilangan semua administrator lewat aplikasi.
 - Menonaktifkan akun juga menghapus sesinya, tetapi mempertahankan tautan dan riwayat supaya bisa dibatalkan. Penghapusan data mengikuti alur retensi, bukan RPC ini.
 - Reset 2FA menghapus faktor dan semua sesi. Kata sandi tidak berubah. Administrator wajib mengenali orangnya langsung, karena sesudahnya kata sandi saja cukup untuk masuk.
+- Pemilik akun diberi tahu lewat `school_private.emit_notification`. Email "faktor dilepas" dari Supabase tidak bisa diandalkan di sini, karena penghapusan lewat SQL tidak melewati Supabase Auth.
 - Tercatat di `security_audit_events` dengan jenis baru `account_suspended`, `account_restored`, dan `mfa_reset` serta kolom `reason`. `CHECK` tabel itu perlu diperluas.
 
 `admin_reset_mfa` menghapus baris `auth.mfa_factors` langsung, sama seperti `admin_revoke_sessions` pada `auth.sessions`. Bila staging menolak hak itu, gantinya Edge Function dengan `auth.admin.mfa.deleteFactor`.
@@ -280,8 +284,8 @@ Alur tautan email tetap `implicit`. PKCE mengharuskan tautan dibuka di peramban 
 | Token dicuri lewat XSS | CSP, tanpa skrip inline | Pencabutan seketika, batas sesi di server |
 | Token `aal1` dipakai langsung ke API | Pre-request dan policy restrictive | Tetap |
 | Pengguna menaikkan perannya sendiri | Hak kolom hanya `full_name` | Tetap; dua kolom baru juga tidak bisa ditulis pengguna |
-| Mantan guru masih masuk | Cabut sesi, tetapi ia bisa masuk lagi | `account_suspended` |
-| Administrator salah gunakan reset 2FA | Tidak berlaku | Alasan wajib, audit, notifikasi email dari Supabase bila aktif |
+| Mantan guru masih membuka data | Cabut sesi, tetapi ia bisa masuk lagi | `account_suspended`: login mungkin berhasil, data tetap tertutup |
+| Administrator salah gunakan reset 2FA | Tidak berlaku | Alasan wajib, audit, notifikasi di aplikasi |
 | Kunci `service_role` bocor | Tidak ada di repo atau CI | Tetap risiko terbesar. Putar kuncinya bila ragu; hapus dari komputer setelah undangan email dipakai |
 
 ## 10. Tahapan

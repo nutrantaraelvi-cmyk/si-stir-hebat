@@ -173,7 +173,7 @@ test('halaman tetap mendapat jawaban bila penyegaran gagal, dan cangkang lama ti
   const online = startWorker()
   await online.install()
   const offline = startWorker({ caches: online.caches, network: async () => { throw new TypeError('Failed to fetch') } })
-  assert.deepEqual(await offline.message('segarkan-cangkang'), ['selesai'])
+  assert.deepEqual(await offline.message('segarkan-cangkang'), ['gagal'], 'halaman tidak dimuat ulang ke rilis lama')
   assert.equal(await (await offline.fetch(navigation('/'))).text(), html)
 })
 
@@ -202,4 +202,25 @@ test('pembersihan membuang aset rilis lama, bukan aset yang masih dipakai', asyn
   assert.equal((await assets.keys()).length, 150)
   for (const path of ['/assets/index-abc123.js', ...daftarHalaman, '/assets/baru.js']) assert.ok(await assets.match(path), path)
   assert.equal(await assets.match('/assets/lama-0.js'), undefined)
+})
+
+test('rilis yang terunduh sebagian tidak menggantikan rilis lama yang masih utuh', async t => {
+  const awal = startWorker()
+  await awal.install()
+  t.after(() => { tayang = html })
+  tayang = cangkang('rilis3')
+  const goyah = startWorker({ caches: awal.caches, network: async input => {
+    if (absolute(input).includes('rilis3')) throw new TypeError('Failed to fetch')
+    return fetch(input)
+  } })
+  assert.deepEqual(await goyah.message('segarkan-cangkang'), ['gagal'])
+  const offline = startWorker({ caches: awal.caches, network: async () => { throw new TypeError('Failed to fetch') } })
+  assert.equal(await (await offline.fetch(navigation('/dashboard'))).text(), html)
+})
+
+test('halaman tetap terbuka saat penyimpanan perangkat penuh', async () => {
+  const caches = createCaches()
+  const penuh = { ...caches, open: async nama => ({ ...await caches.open(nama), put: async () => { throw new DOMException('Penuh', 'QuotaExceededError') } }) }
+  const response = await startWorker({ caches: penuh }).fetch(navigation('/dashboard'))
+  assert.equal(await response.text(), html)
 })

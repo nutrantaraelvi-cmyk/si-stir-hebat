@@ -14,6 +14,7 @@ export function DeviceNotices({ signedIn }: { signedIn: boolean }) {
   const online = useOnline()
   const { available, postpone } = useNewVersion()
   const [reloading, setReloading] = useState(false)
+  const [unfinished, setUnfinished] = useState(false)
   useApplyDisplayPreferences()
 
   useEffect(() => {
@@ -22,6 +23,14 @@ export function DeviceNotices({ signedIn }: { signedIn: boolean }) {
     return () => window.clearTimeout(timer)
   }, [signedIn, online])
 
+  async function reload() {
+    setReloading(true)
+    setUnfinished(false)
+    if (await reloadToLatest()) return
+    setReloading(false)
+    setUnfinished(true)
+  }
+
   if (!online) return <div className="device-notice" role="alert">
     <WifiOff size={20} aria-hidden="true" />
     <p><strong>Perangkat sedang offline.</strong> {signedIn ? 'Menu dan data terbaru muncul lagi setelah tersambung.' : 'Sambungkan internet untuk masuk.'}</p>
@@ -29,9 +38,11 @@ export function DeviceNotices({ signedIn }: { signedIn: boolean }) {
   if (!available) return null
   return <div className="device-notice" role="status">
     <RefreshCw size={20} aria-hidden="true" />
-    <p><strong>Versi baru sudah tersedia.</strong> Simpan pekerjaan Anda, lalu muat ulang.</p>
+    {unfinished
+      ? <p><strong>Versi baru belum selesai diunduh.</strong> Periksa internet, lalu coba lagi.</p>
+      : <p><strong>Versi baru sudah tersedia.</strong> Simpan pekerjaan Anda, lalu muat ulang.</p>}
     <div className="device-notice-actions">
-      <button type="button" className="button" disabled={reloading} onClick={() => { setReloading(true); void reloadToLatest() }}>{reloading ? 'Memuat…' : 'Muat ulang'}</button>
+      <button type="button" className="button" disabled={reloading} onClick={() => void reload()}>{reloading ? 'Memuat…' : 'Muat ulang'}</button>
       <button type="button" className="text-button" disabled={reloading} onClick={postpone}>Nanti</button>
     </div>
   </div>

@@ -13,9 +13,12 @@
 
 type Entri<T> = {
   readonly muatan: Promise<T>
-  /** Waktu kedaluwarsa (ms). `null` selama muatan belum selesai. */
-  readonly kedaluwarsa: number | null
+  /** Waktu kedaluwarsa (ms). Selama memuat, ini batas bagi peminta baru untuk ikut menunggu. */
+  readonly kedaluwarsa: number
 }
+
+/** Muatan yang macet lebih lama dari ini tidak ditunggu peminta berikutnya; mereka memuat sendiri. */
+const BATAS_IKUT_MENUNGGU_MS = 30_000
 
 export type OpsiAmbil<T> = {
   readonly ttlMs: number
@@ -75,11 +78,11 @@ export function buatCacheKueri(opsi: OpsiCache = {}): CacheKueri {
     if (signal?.aborted) return Promise.reject(galatAbort())
 
     const ada = entri.get(kunci) as Entri<T> | undefined
-    const masihBerlaku = ada && (ada.kedaluwarsa === null || ada.kedaluwarsa > now())
+    const masihBerlaku = ada && ada.kedaluwarsa > now()
     if (ada && masihBerlaku && !segarkan) return denganSignal(ada.muatan, signal)
 
     const muatan = Promise.resolve().then(loader)
-    const baru: Entri<T> = { muatan, kedaluwarsa: null }
+    const baru: Entri<T> = { muatan, kedaluwarsa: now() + BATAS_IKUT_MENUNGGU_MS }
     simpan(kunci, baru)
     muatan.then(
       value => {

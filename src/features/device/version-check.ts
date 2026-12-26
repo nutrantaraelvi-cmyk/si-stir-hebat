@@ -15,13 +15,14 @@ async function fetchLivePage(): Promise<string> {
   return response.ok ? response.text() : ''
 }
 
-/** Versi baru yang sudah tayang, atau null bila sama, tidak diketahui, atau jaringan gagal. */
-export async function findNewVersion(current: string | null, loadPage: () => Promise<string> = fetchLivePage): Promise<string | null> {
+/** Versi baru yang sudah tayang, null bila tidak ada, atau undefined bila belum bisa diperiksa. */
+export async function findNewVersion(current: string | null, loadPage: () => Promise<string> = fetchLivePage): Promise<string | null | undefined> {
   if (!current) return null
   try {
     const live = readVersion(await loadPage())
-    return live && live !== current ? live : null
+    if (!live) return undefined
+    return live === current ? null : live
   } catch {
-    return null
+    return undefined
   }
 }

@@ -19,17 +19,23 @@ const assetsIn = text => [...new Set(text.match(/\/assets\/[^"'\s>]+/g) ?? [])]
 async function storeAsset(cache, path) {
   if (await cache.match(path)) return
   const asset = await fetch(path).catch(() => null)
-  if (asset?.ok) await cache.put(path, asset)
+  // Penyimpanan perangkat bisa penuh; pemanggil yang memeriksa apakah aset benar-benar ada.
+  if (asset?.ok) await cache.put(path, asset).catch(() => undefined)
 }
 
 // Simpan index.html sekaligus aset awal yang dirujuknya (JS/CSS entri), sehingga
-// kunjungan berikutnya tidak perlu menunggu jaringan sama sekali.
+// kunjungan berikutnya tidak perlu menunggu jaringan sama sekali. Rilis yang asetnya
+// belum lengkap tidak disimpan: saat koneksi putus, cangkang lama yang utuh masih terbuka.
 async function cacheShell(response) {
   const html = await response.clone().text()
   const assetCache = await caches.open(ASSET_CACHE)
-  await Promise.all(assetsIn(html).map(path => storeAsset(assetCache, path)))
+  const paths = assetsIn(html)
+  await Promise.all(paths.map(path => storeAsset(assetCache, path)))
+  const stored = await Promise.all(paths.map(path => assetCache.match(path)))
+  if (!stored.every(Boolean)) return false
   await (await caches.open(SHELL_CACHE)).put(SHELL_URL, response)
-  await trimAssets()
+  await trimAssets().catch(() => undefined)
+  return true
 }
 
 // Simpan semua halaman (sekitar 100 KB terkompresi) satu per satu, sehingga halaman
@@ -45,8 +51,8 @@ async function cachePages() {
 
 async function refreshShell() {
   const response = await fetch(new Request(SHELL_URL, { cache: 'reload' }))
-  if (response.ok && !response.redirected) await cacheShell(response.clone())
-  return response
+  const stored = response.ok && !response.redirected && await cacheShell(response.clone()).catch(() => false)
+  return { response, stored }
 }
 
 self.addEventListener('install', event => {
@@ -59,13 +65,16 @@ self.addEventListener('activate', event => {
     .then(() => self.clients.claim()))
 })
 
-// Pekerjaan yang diminta halaman (src/features/device/service-worker.ts). Dijawab
-// walau gagal, agar halaman tidak menunggu.
-const TASKS = new Map([['segarkan-cangkang', refreshShell], ['simpan-halaman', cachePages]])
+// Pekerjaan yang diminta halaman (src/features/device/service-worker.ts). Selalu dijawab
+// 'selesai' atau 'gagal', agar halaman tidak menunggu.
+const TASKS = new Map([
+  ['segarkan-cangkang', async () => (await refreshShell()).stored],
+  ['simpan-halaman', async () => { await cachePages(); return true }],
+])
 
 self.addEventListener('message', event => {
   const task = TASKS.get(event.data)
-  if (task) event.waitUntil(task().catch(() => undefined).then(() => event.ports[0]?.postMessage('selesai')))
+  if (task) event.waitUntil(task().catch(() => false).then(done => event.ports[0]?.postMessage(done ? 'selesai' : 'gagal')))
 })
 
 // Buang yang tertua lebih dulu, kecuali yang masih dirujuk cangkang atau daftar
@@ -107,7 +116,7 @@ self.addEventListener('fetch', event => {
     // chunk lama yang hilang ditangani register-sw.ts dengan memuat ulang.
     const update = refreshShell()
     event.waitUntil(update.catch(() => undefined))
-    event.respondWith(caches.match(SHELL_URL).then(cached => cached ?? update)
+    event.respondWith(caches.match(SHELL_URL).then(cached => cached ?? update.then(({ response }) => response))
       .catch(async () => (await caches.match(SHELL_URL)) ?? Response.error()))
     return
   }

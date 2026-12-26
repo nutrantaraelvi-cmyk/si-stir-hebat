@@ -3,6 +3,7 @@ import { VERSION_META, findNewVersion } from './version-check'
 
 const FIRST_CHECK_MS = 10_000
 const GAP_MS = 60 * 60_000
+const RETRY_MS = 5 * 60_000
 
 /** Memberi tahu bila rilis lain sudah tayang. Tidak aktif di server dev karena penanda versinya tidak ada. */
 export function useNewVersion() {
@@ -17,7 +18,9 @@ export function useNewVersion() {
       if (document.hidden || Date.now() < nextCheck.current) return
       // Jeda acak: perangkat satu sekolah tidak memeriksa pada saat yang sama.
       nextCheck.current = Date.now() + GAP_MS * (1 + Math.random() / 4)
-      if (await findNewVersion(current) && active) setAvailable(true)
+      const found = await findNewVersion(current)
+      if (found === undefined) nextCheck.current = Date.now() + RETRY_MS
+      if (found && active) setAvailable(true)
     }
     const first = window.setTimeout(check, FIRST_CHECK_MS)
     const timer = window.setInterval(check, 60_000)

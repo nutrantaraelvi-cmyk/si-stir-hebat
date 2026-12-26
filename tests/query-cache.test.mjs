@@ -152,3 +152,15 @@ test('hapusAwalan(): hanya kelompok kunci itu yang dibuang', async () => {
   assert.equal(await cache.ambil('rujukan:mapel:u1', async () => 20, { ttlMs: 1000 }), 20)
   assert.equal(await cache.ambil('peran:u1', async () => 'x', { ttlMs: 1000 }), 'teacher')
 })
+
+test('muatan yang macet tidak menahan permintaan berikutnya selamanya', async () => {
+  const waktu = jam()
+  const cache = buatCacheKueri({ now: waktu.now })
+  const macet = tunda()
+  void cache.ambil('peran:u1', () => macet.promise, { ttlMs: 300_000 })
+  waktu.maju(30_000)
+  assert.equal(await cache.ambil('peran:u1', async () => 'teacher', { ttlMs: 300_000 }), 'teacher')
+  macet.resolve('basi')
+  await macet.promise
+  assert.equal(await cache.ambil('peran:u1', async () => 'lain', { ttlMs: 300_000 }), 'teacher')
+})

@@ -110,3 +110,27 @@ test.describe('versi baru', () => {
     expect(rilis.muat).toBe(2)
   })
 })
+
+test('rilis yang belum selesai diunduh tidak memuat ulang halaman', async ({ page }) => {
+  await masukSebagai(page, 'teacher')
+  const html = await (await page.request.get('/index.html')).text()
+  let versi = VERSI_LAMA
+  let muat = 0
+  await page.route(url => url.pathname === '/dashboard' || url.pathname === '/', route => {
+    if (route.request().isNavigationRequest()) muat += 1
+    return route.fulfill({ contentType: 'text/html', body: html.replace('<head>', `<head><meta name="app-version" content="${versi}">`) })
+  })
+  // Service worker tiruan: menjawab bahwa unduhannya gagal.
+  await page.addInitScript(() => {
+    const controller = { postMessage: (_: string, [port]: MessagePort[]) => port.postMessage('gagal') }
+    Object.defineProperty(navigator, 'serviceWorker', { value: { controller } })
+  })
+  await page.goto('/dashboard')
+  await expect(menuCepat(page).getByRole('link')).toHaveCount(4)
+  versi = VERSI_BARU
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  await kabarVersi(page).getByRole('button', { name: 'Muat ulang' }).click()
+  const belum = page.getByRole('status').filter({ hasText: 'Versi baru belum selesai diunduh.' })
+  await expect(belum.getByRole('button', { name: 'Muat ulang' })).toBeEnabled()
+  expect(muat).toBe(1)
+})

@@ -19,11 +19,12 @@ test('rilis baru dikenali dari halaman yang tayang', async () => {
   assert.equal(await findNewVersion(baru, async () => halaman(baru)), null)
 })
 
+// undefined berarti belum terperiksa, sehingga dicoba lagi lebih cepat; null berarti memang sama.
 test('tidak ada pemberitahuan palsu saat versi tidak diketahui atau jaringan gagal', async () => {
   let dipanggil = 0
   assert.equal(await findNewVersion(null, async () => { dipanggil += 1; return halaman(baru) }), null)
   assert.equal(dipanggil, 0, 'tanpa versi sendiri tidak perlu bertanya ke server')
-  assert.equal(await findNewVersion(lama, async () => { throw new TypeError('Failed to fetch') }), null)
+  assert.equal(await findNewVersion(lama, async () => { throw new TypeError('Failed to fetch') }), undefined)
   // Halaman masuk Wi-Fi atau halaman galat hosting tidak membawa penanda versi.
-  assert.equal(await findNewVersion(lama, async () => '<html>Masuk ke Wi-Fi sekolah</html>'), null)
+  assert.equal(await findNewVersion(lama, async () => '<html>Masuk ke Wi-Fi sekolah</html>'), undefined)
 })

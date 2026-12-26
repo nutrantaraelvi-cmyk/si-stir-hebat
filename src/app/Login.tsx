@@ -7,7 +7,8 @@ import { clearIdleLogoutReason, hasIdleLogoutReason, markActivity, recordAuthEve
 import { Captcha, captchaEnabled, type CaptchaHandle } from '../components/auth/Captcha'
 import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
-import { initialRole, loginRoles, RolePicker } from './login-roles'
+import { readPreference } from '../lib/device-preference'
+import { initialRole, LAST_ROLE_KEY, loginRoles, RolePicker } from './login-roles'
 import { clearThrottle, formatWait, isRateLimitError, readThrottle, registerFailure, registerServerLimit, remainingLockMs, writeThrottle, type ThrottleState } from '../lib/login-throttle'
 import { SCHOOL } from '../config/school'
 
@@ -21,7 +22,7 @@ export function Login() {
   const [error, setError] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
   const captcha = useRef<CaptchaHandle>(null)
-  const [selectedRole, setSelectedRole] = useState(() => initialRole(searchParams.get('ruang'), 'student'))
+  const [selectedRole, setSelectedRole] = useState(() => initialRole(searchParams.get('ruang'), initialRole(readPreference(LAST_ROLE_KEY), 'student')))
   const activeRole = loginRoles.find(role => role.id === selectedRole) ?? loginRoles[0]
   const RoleIcon = activeRole.icon
   const [idleNotice] = useState(() => searchParams.get('sesi') === 'berakhir' || hasIdleLogoutReason())

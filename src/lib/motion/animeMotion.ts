@@ -2,7 +2,7 @@
  * Lapisan gerak bergaya "Anime.js" tanpa dependensi tambahan.
  * - Reveal bertahap (stagger) saat elemen masuk layar, termasuk halaman lazy.
  * - Sorotan kursor (spotlight) pada kartu, tombol magnetik, angka statistik berhitung.
- * Semua efek mati otomatis saat pengguna memilih "kurangi gerakan".
+ * Semua efek mati saat gerakan dikurangi, lewat pengaturan perangkat atau kartu "Perangkat ini".
  * Lapisan ini hanya dekoratif: tidak mengubah teks, peran, atau logika halaman.
  */
 
@@ -21,8 +21,8 @@ const SPOT_SELECTOR = [
 
 const MAGNET_SELECTOR = '.button, .portal-primary-action, .refresh-button'
 
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+export const prefersReducedMotion = () => typeof window !== 'undefined'
+  && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.gerak === 'kurang')
 
 const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t))
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, WifiOff } from 'lucide-react'
+import { useApplyDisplayPreferences } from './display-preferences'
 import { reloadToLatest, savePagesForOffline } from './service-worker'
 import { useNewVersion } from './use-new-version'
 import { useOnline } from './use-online'
@@ -13,6 +14,7 @@ export function DeviceNotices({ signedIn }: { signedIn: boolean }) {
   const online = useOnline()
   const { available, postpone } = useNewVersion()
   const [reloading, setReloading] = useState(false)
+  useApplyDisplayPreferences()
 
   useEffect(() => {
     if (!signedIn || !online) return

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  callName, isSchoolHoliday, MAX_PINNED, MAX_RECENT, greetingFor, movePinned, parsePreferences, pickAllowed, preferencesKey, recordVisit, togglePinned } from '../src/app/dashboard/personalization.ts'
+  callName, isSchoolHoliday, MAX_PINNED, MAX_RECENT, greetingFor, movePinned, parsePreferences, pickAllowed, preferencesKey, quickItems, recordVisit, togglePinned } from '../src/app/dashboard/personalization.ts'
 
 const empty = { pinned: [], recent: [], custom: false }
 
@@ -54,6 +54,17 @@ test('kunjungan terbaru di depan, tanpa duplikat', () => {
 test('hanya layanan yang diizinkan peran yang ditampilkan', () => {
   const services = [{ to: '/absensi' }, { to: '/jurnal' }, { to: '/materi' }]
   assert.deepEqual(pickAllowed(['/sekolah', '/materi', '/absensi'], services).map(item => item.to), ['/materi', '/absensi'])
+})
+
+test('bilah bawah ponsel: Dashboard lalu pintasan pilihan pengguna, selalu empat bila menunya cukup', () => {
+  const menu = ['/', '/dashboard', '/absensi', '/absensi-guru', '/jurnal', '/materi', '/tugas', '/akun'].map(to => ({ to }))
+  const bilah = prefs => quickItems(menu, { ...empty, ...prefs }).map(item => item.to)
+  assert.deepEqual(bilah({}), ['/', '/dashboard', '/absensi', '/absensi-guru'], 'bawaan tidak berubah')
+  assert.deepEqual(bilah({ pinned: ['/jurnal'], custom: false }), ['/', '/dashboard', '/absensi', '/absensi-guru'], 'pintasan awal peran bukan pilihan pengguna')
+  assert.deepEqual(bilah({ pinned: ['/jurnal', '/tugas', '/materi', '/absensi'], custom: true }), ['/dashboard', '/jurnal', '/tugas', '/materi'])
+  assert.deepEqual(bilah({ pinned: ['/jurnal'], custom: true }), ['/dashboard', '/jurnal', '/', '/absensi'], 'sisa tempat diisi menu bawaan')
+  assert.deepEqual(bilah({ pinned: ['/sekolah', '/kata-sandi'], custom: true }), ['/', '/dashboard', '/absensi', '/absensi-guru'], 'di luar menu peran diabaikan')
+  assert.deepEqual(bilah({ pinned: ['/dashboard', '/jurnal'], custom: true }), ['/dashboard', '/jurnal', '/', '/absensi'], 'tanpa duplikat')
 })
 
 test('kunci penyimpanan dipisah per peran dan akun', () => {

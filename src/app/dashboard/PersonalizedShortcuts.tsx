@@ -71,6 +71,7 @@ function ShortcutPanel({ userId, role, services, defaults }: { userId: string; r
           <span>{service.title}</span>
         </label>
       })}</div>
+      <p className="ws-shortcut-hint">Di ponsel, tiga pilihan pertama juga mengisi bilah bawah.</p>
       {full && <p className="ws-shortcut-limit" role="status">Batas {MAX_PINNED} pintasan tercapai. Lepas salah satu untuk memilih yang lain.</p>}
     </fieldset>}
 

@@ -1,3 +1,4 @@
+import { readPreference, writePreference } from '../../lib/device-preference.ts'
 import { SCHOOL_TIME_ZONE, formatSchoolDate } from '../../utils/date.ts'
 // Personalisasi ruang peran: pintasan yang disematkan dan layanan terakhir dibuka.
 // Disimpan di perangkat per akun dan per peran. Ini hanya preferensi tampilan:
@@ -9,6 +10,7 @@ export type WorkspacePreferences = { pinned: string[]; recent: string[]; custom:
 
 export const MAX_PINNED = 6
 export const MAX_RECENT = 3
+const QUICK_LIMIT = 4
 
 const empty = (): WorkspacePreferences => ({ pinned: [], recent: [], custom: false })
 
@@ -59,6 +61,13 @@ export function pickAllowed<T extends { to: string }>(order: string[], services:
   return order.flatMap(path => byPath.get(path) ?? [])
 }
 
+// Bilah bawah ponsel: Dashboard, lalu pintasan pilihan pengguna. Tanpa pilihan sendiri, urutan menu bawaan dipakai.
+export function quickItems<T extends { to: string }>(items: T[], prefs: WorkspacePreferences): T[] {
+  const pinned = prefs.custom ? pickAllowed(prefs.pinned, items) : []
+  if (!pinned.length) return items.slice(0, QUICK_LIMIT)
+  return [...new Set([...pickAllowed(['/dashboard'], items), ...pinned, ...items])].slice(0, QUICK_LIMIT)
+}
+
 export function greetingFor(date: Date): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: SCHOOL_TIME_ZONE }).format(date))
   if (hour >= 4 && hour < 11) return 'Selamat pagi'
@@ -85,14 +94,10 @@ export function todayLabel(date: Date): string {
   return formatSchoolDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function storage(): Storage | undefined {
-  try { return typeof window === 'undefined' ? undefined : window.localStorage } catch { return undefined }
-}
-
 export function loadPreferences(userId: string, role: string): WorkspacePreferences {
-  try { return parsePreferences(storage()?.getItem(preferencesKey(userId, role)) ?? null) } catch { return empty() }
+  return parsePreferences(readPreference(preferencesKey(userId, role)))
 }
 
 export function savePreferences(userId: string, role: string, prefs: WorkspacePreferences) {
-  try { storage()?.setItem(preferencesKey(userId, role), JSON.stringify(prefs)) } catch { /* penyimpanan penuh atau diblokir: abaikan */ }
+  writePreference(preferencesKey(userId, role), JSON.stringify(prefs))
 }

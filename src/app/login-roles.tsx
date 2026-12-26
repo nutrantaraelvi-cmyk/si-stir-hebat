@@ -8,6 +8,9 @@ export const loginRoles: { id: string; label: string; title: string; detail: str
   { id: 'administrator', label: 'Administrator', title: 'Selamat datang, Administrator', detail: 'Kelola layanan sekolah sesuai kewenangan akun.', icon: Sparkles },
 ]
 
+/** Peran akun terakhir di perangkat ini, agar halaman masuk langsung tampil sesuai pemakainya. */
+export const LAST_ROLE_KEY = 'si-stir:ruang-masuk'
+
 export function initialRole(value: string | null, fallback: string) {
   return value && loginRoles.some(role => role.id === value) ? value : fallback
 }

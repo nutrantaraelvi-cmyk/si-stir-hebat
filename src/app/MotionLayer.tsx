@@ -1,14 +1,16 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useDisplayPreferences } from '../features/device/display-preferences'
 import { prefersReducedMotion, startAnimeMotion } from '../lib/motion/animeMotion'
 
-/** Memasang lapisan gerak sekali, lalu memutar ulang transisi halaman tiap rute berganti. */
+/** Memasang lapisan gerak sesuai pilihan pengguna, lalu memutar ulang transisi halaman tiap rute berganti. */
 export function MotionLayer() {
   const { pathname } = useLocation()
+  const [{ lessMotion }] = useDisplayPreferences()
   useEffect(() => {
     const main = document.getElementById('main-content')
     return main ? startAnimeMotion(main) : undefined
-  }, [])
+  }, [lessMotion])
   useEffect(() => {
     const main = document.getElementById('main-content')
     if (!main || prefersReducedMotion()) return

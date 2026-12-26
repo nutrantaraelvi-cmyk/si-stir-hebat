@@ -9,6 +9,7 @@ import { canManageAnnouncements, canReadAnnouncements, type Announcement } from 
 import { schoolRoleLabels } from '../lib/school'
 import { canReadDashboardOverview, isPrincipal } from '../utils/permissions'
 import { getDashboardOverview, type DashboardOverview } from '../lib/dashboard-overview'
+import { prefersReducedMotion } from '../lib/motion/animeMotion'
 import { AdminServiceCenter } from './dashboard/AdminServiceCenter'
 import { StudentWorkspace } from './dashboard/StudentWorkspace'
 import { TeacherWorkspace } from './dashboard/TeacherWorkspace'
@@ -98,7 +99,7 @@ function SchoolDashboard({ userId }: { userId: string }) {
   const preparing = loading && !news
 
   useEffect(() => {
-    if (preparing || !profile || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
+    if (preparing || !profile || prefersReducedMotion() || !('IntersectionObserver' in window)) return
     const targets = document.querySelectorAll<HTMLElement>('.dashboard [data-reveal]')
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {

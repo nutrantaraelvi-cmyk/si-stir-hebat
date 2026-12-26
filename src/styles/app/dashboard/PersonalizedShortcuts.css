@@ -29,6 +29,7 @@
 .ws-shortcut-options label.is-checked { border-color: color-mix(in srgb, var(--brand) 35%, white); background: var(--lilac); color: var(--ink); font-weight: 500; }
 .ws-shortcut-options label:has(input:disabled) { opacity: .55; cursor: not-allowed; }
 .ws-shortcut-options input { accent-color: var(--brand); }
+.ws-shortcut-hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 .ws-shortcut-limit { margin: 8px 0 0; color: var(--danger); font-size: 13px; }
 .ws-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ws-recent p { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; }

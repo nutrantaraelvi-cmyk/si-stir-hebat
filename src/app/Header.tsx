@@ -9,10 +9,13 @@ import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
 import { normalisasiError } from '../lib/api/errors'
 import { fetchOwnRole } from '../lib/api/own-role'
+import { usePreference, writePreference } from '../lib/device-preference'
 import { supabase } from '../lib/supabase'
 import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadDeletionRequests, canReviewDataChanges } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
 import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
+import { parsePreferences, preferencesKey, quickItems } from './dashboard/personalization'
+import { LAST_ROLE_KEY } from './login-roles'
 import '../styles/app/Header.css'
 import { SCHOOL } from '../config/school'
 
@@ -150,13 +153,15 @@ function SessionNavigation({ userId, token }: { userId: string; token: string })
   const role = useRole(userId, token, location.key)
   const [open, setOpen] = useState(false)
   const items = navItems(role)
-  const primary = items.slice(0, 4)
-  const overflow = items.slice(4)
+  const preferences = usePreference(role && preferencesKey(userId, role))
+  const primary = quickItems(items, parsePreferences(preferences))
+  const overflow = items.filter(item => !primary.includes(item))
   const unread = useUnreadNotifications(userId, canReadNotifications(role))
   const overflowHasNotifications = overflow.some(item => item.to === '/notifikasi')
   const overflowBadge = overflowHasNotifications ? unreadBadge(unread) : ''
 
   useEffect(() => { setOpen(false) }, [location.key])
+  useEffect(() => { if (role) writePreference(LAST_ROLE_KEY, role) }, [role])
 
   return <>
     {role === 'administrator' && <PendingAccountsBell />}

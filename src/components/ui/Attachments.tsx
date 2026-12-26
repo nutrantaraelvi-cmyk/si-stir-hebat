@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Paperclip } from 'lucide-react'
 import { EmptyState, ErrorNotice, LoadingState } from './Feedback'
-import { compressPhoto } from '../../lib/compress-photo'
+import { compressPhoto, PHOTO_UNREADABLE } from '../../lib/compress-photo'
 import { supabase } from '../../lib/supabase'
 import '../../styles/components/ui/Attachments.css'
 
@@ -123,6 +123,7 @@ function AttachmentPanel({ bucket, ownerId, editable, label }: { bucket: Attachm
     const client = supabase
     void run(async () => {
       const file = await compressPhoto(picked)
+      if (!file) { setError(PHOTO_UNREADABLE); return }
       if (file.size > bucket.maxBytes) { setError(wrongFile); return }
       const { error: failure } = await client.storage.from(bucket.id)
         .upload(`${ownerId}/${crypto.randomUUID()}-${safeAttachmentName(file.name)}`, file, { contentType: file.type, upsert: false })
@@ -137,7 +138,7 @@ function AttachmentPanel({ bucket, ownerId, editable, label }: { bucket: Attachm
     const client = supabase
     if (!client || busy) return
     void run(async () => {
-      const { data, error: failure } = await client.storage.from(bucket.id).download(`${ownerId}/${name}`)
+      const { data, error: failure } = await client.storage.from(bucket.id).download(`${ownerId}/${name}`, {}, { cache: 'no-store' })
       if (failure) throw failure
       const url = URL.createObjectURL(data)
       const link = document.createElement('a')

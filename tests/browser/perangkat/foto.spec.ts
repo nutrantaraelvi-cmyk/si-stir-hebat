@@ -30,9 +30,9 @@ async function siapkanFoto(page: Page) {
 
 async function kecilkan(page: Page, contoh: Contoh) {
   return page.evaluate(async contoh => {
-    const { buatFoto, compressPhoto } = window as unknown as { buatFoto: (c: Contoh) => Promise<File>; compressPhoto: (f: File) => Promise<File> }
+    const { buatFoto, compressPhoto } = window as unknown as { buatFoto: (c: Contoh) => Promise<File>; compressPhoto: (f: File) => Promise<File | null> }
     const asli = await buatFoto(contoh)
-    const hasil = await compressPhoto(asli)
+    const hasil = (await compressPhoto(asli))!
     const gambar = new Image()
     gambar.src = URL.createObjectURL(hasil)
     await gambar.decode()
@@ -74,13 +74,14 @@ test.describe('pengecil foto', () => {
     expect(await kecilkan(page, { lebar: 400, tinggi: 300, tipe: 'image/png', nama: 'ikon.png', polos: true })).toMatchObject({ sama: true })
   })
 
-  test('berkas lain dan gambar rusak dikembalikan apa adanya', async ({ page }) => {
-    const sama = await page.evaluate(async () => {
-      const { compressPhoto } = window as unknown as { compressPhoto: (f: File) => Promise<File> }
+  test('berkas lain dibiarkan, foto yang tidak bisa diolah ditolak', async ({ page }) => {
+    const hasil = await page.evaluate(async () => {
+      const { compressPhoto } = window as unknown as { compressPhoto: (f: File) => Promise<File | null> }
       const berkas = [new File(['%PDF-1.4'], 'surat.pdf', { type: 'application/pdf' }), new File(['bukan gambar'], 'rusak.jpg', { type: 'image/jpeg' })]
-      return Promise.all(berkas.map(async satu => await compressPhoto(satu) === satu))
+      return Promise.all(berkas.map(async satu => { const olahan = await compressPhoto(satu); return olahan === satu ? 'sama' : olahan }))
     })
-    expect(sama).toEqual([true, true])
+    // Foto asli bisa memuat lokasi rumah, jadi tidak pernah dikirim sebagai gantinya.
+    expect(hasil).toEqual(['sama', null])
   })
 })
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
-import { compressPhoto } from '../../lib/compress-photo'
+import { compressPhoto, PHOTO_UNREADABLE } from '../../lib/compress-photo'
 import { supabase } from '../../lib/supabase'
 
 const bucket = 'supervision-evidence'
@@ -74,6 +74,7 @@ export function SupervisionEvidence({ sessionId, editable, onBusyChange }: {
     start()
     try {
       const file = await compressPhoto(picked)
+      if (!file) { setError(PHOTO_UNREADABLE); return }
       if (file.size > 10 * 1024 * 1024) { setError(wrongFile); return }
       const name = file.name.replace(/[^A-Za-z0-9_.-]/g, '_').slice(-100)
       const { error: failure } = await supabase.storage.from(bucket)
@@ -95,7 +96,7 @@ export function SupervisionEvidence({ sessionId, editable, onBusyChange }: {
     if (!supabase || busy) return
     start()
     try {
-      const { data, error: failure } = await supabase.storage.from(bucket).download(`${sessionId}/${name}`)
+      const { data, error: failure } = await supabase.storage.from(bucket).download(`${sessionId}/${name}`, {}, { cache: 'no-store' })
       if (failure) throw failure
       const url = URL.createObjectURL(data)
       const link = document.createElement('a')

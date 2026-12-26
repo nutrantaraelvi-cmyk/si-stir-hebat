@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../components/auth/auth-context'
 import { clearIdleLogoutReason, hasIdleLogoutReason, markActivity, recordAuthEvent } from '../lib/session-security'
@@ -55,6 +56,9 @@ export function Login() {
       if (failure && isRateLimitError(failure)) {
         saveThrottle(registerServerLimit(current, Date.now()))
         setError('')
+      } else if (isAuthRetryableFetchError(failure)) {
+        // Kata sandi belum sempat diperiksa, jadi tidak dihitung sebagai percobaan yang salah.
+        setError('Server belum bisa dihubungi. Periksa internet, lalu coba lagi.')
       } else if (failure) {
         const next = registerFailure(current, Date.now())
         saveThrottle(next)

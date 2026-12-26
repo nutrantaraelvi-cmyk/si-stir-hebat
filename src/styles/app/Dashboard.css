@@ -1,7 +1,7 @@
 /* Gaya khusus Dashboard.tsx. Gaya bersama ada di src/styles/. */
 /* Arah: ruang TU sekolah. Permukaan tenang, angka ditata seperti lembar rekap. */
 
-.board.dashboard { max-width: 1184px; margin: 32px auto 48px; padding: 0 32px; }
+.board.dashboard { max-width: 1184px; margin: 32px auto 48px; padding: 28px 32px 36px; }
 
 /* ---------- Judul halaman: nama ruang, tanggal, nama, stempel peran ---------- */
 .dashboard-heading { align-items: flex-end; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
@@ -100,7 +100,7 @@
   .principal-block--modules { border-top: 1px solid var(--line); border-left: 0; }
 }
 @media (max-width: 760px) {
-  .board.dashboard { margin-top: 20px; padding: 0 16px; }
+  .board.dashboard { margin-top: 20px; padding: 20px 16px 28px; }
   .dashboard-heading { align-items: flex-start; padding-bottom: 20px; }
   .dashboard-heading h1 { font-size: 26px; }
   .role-space { grid-template-columns: 32px minmax(0, 1fr); padding: 16px; }

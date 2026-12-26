@@ -4,6 +4,7 @@ import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { HabitDayEditor } from './HabitDayEditor'
 import { formatSchoolDate, schoolToday } from '../../utils/date'
+import { fetchOwnRole } from '../../lib/api/own-role'
 import { supabase } from '../../lib/supabase'
 import { daftarKebiasaan, habitLabels, ringkasanKebiasaanMingguan, validasiKebiasaan, type HabitRecord, type HabitWeeklySummary } from './api'
 import { canReadHabits, canSubmitHabits, canValidateHabits, isStudent, isTeacher } from '../../utils/permissions'
@@ -44,9 +45,7 @@ function HabitsWorkspace({ userId }: { userId: string }) {
     if (!supabase) { setRosterError('Supabase belum terkonfigurasi.'); setLoading(false); return }
     setLoading(true); setRosterError(''); setDenied(false)
     try {
-      const profile = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
-      if (profile.error) throw profile.error
-      const currentRole = profile.data ? String(profile.data.role) : ''
+      const currentRole = await fetchOwnRole(supabase, userId)
       setRole(currentRole)
       if (!canReadHabits(currentRole)) { setDenied(true); setStudents([]); return }
       let list: RosterStudent[] = []

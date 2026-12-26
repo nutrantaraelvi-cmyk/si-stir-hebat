@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
+import { fetchOwnRole } from '../../lib/api/own-role'
 import { supabase } from '../../lib/supabase'
 import { isAdministrator } from '../../utils/permissions'
 import { cariAkunSekolah, type LinkKind, type LinkPrefill } from './accounts-api'
@@ -55,8 +56,8 @@ function RelationshipForm({ userId, prefill }: { userId: string; prefill: LinkPr
     let mounted = true
     const load = async () => {
       try {
-        const result = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
-        if (mounted) setAccess(result.error ? 'error' : isAdministrator(result.data?.role ?? null) ? 'allowed' : 'denied')
+        const role = await fetchOwnRole(client, userId)
+        if (mounted) setAccess(isAdministrator(role) ? 'allowed' : 'denied')
       } catch {
         if (mounted) setAccess('error')
       }

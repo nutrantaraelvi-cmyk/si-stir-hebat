@@ -1,7 +1,7 @@
-import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { useOwnRole } from '../../components/auth/use-own-role'
+import { kelasJadwal, lupakanRujukan, penugasanJadwal, type KelasJadwal, type PenugasanJadwal } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
 import { canReadAnnouncements } from '../../lib/announcements'
 import { ErrorNotice, LoadingState } from '../../components/ui/Feedback'
@@ -13,24 +13,22 @@ import '../../styles/features/schedule/Schedules.css'
 import { schoolToday } from '../../utils/date'
 
 type Schedule = { id: string; assignment_id: string; class_name: string; teacher_name: string; subject_name: string; weekday: number; start_minute: number; end_minute: number; effective_from: string; effective_until: string; is_active: boolean; revision: number }
-type Assignment = { id: string; teachers: { name: string }; school_classes: { name: string }; subjects: { name: string } }
-type ClassOption = { id: string; name: string; academic_years: { name: string } }
 const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 const clock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3))
 
 export function Schedules() {
   const { session } = useAuth()
-  return session && <Workspace key={session.user.id} />
+  return session && <Workspace key={session.user.id} userId={session.user.id} />
 }
-function Workspace() {
+function Workspace({ userId }: { userId: string }) {
   const [date, setDate] = useState(() => schoolToday())
   const [all, setAll] = useState(false)
   const [roleAttempt, setRoleAttempt] = useState(0)
   const roleState = useOwnRole(roleAttempt)
   const role = roleState.state === 'ready' ? roleState.role : ''
   const [rows, setRows] = useState<Schedule[]>([])
-  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [assignments, setAssignments] = useState<PenugasanJadwal[]>([])
   const [editing, setEditing] = useState<Schedule | 'new' | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -41,7 +39,7 @@ function Workspace() {
   const [history, setHistory] = useState<string | null>(null)
   const [classId, setClassId] = useState('')
   const [referencesTruncated, setReferencesTruncated] = useState(false)
-  const [classes, setClasses] = useState<ClassOption[]>([])
+  const [classes, setClasses] = useState<KelasJadwal[]>([])
   useEffect(() => {
     const client = supabase
     if (!client) { setLoading(false); return }
@@ -61,25 +59,22 @@ function Workspace() {
         }
         const [list, options, classOptions] = await Promise.all([
           query.range(page * 25, page * 25 + 25).abortSignal(controller.signal),
-          isAdministrator(nextRole) ? client.from('teacher_assignments').select('id,teachers!inner(name),school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
-            .eq('is_active', true).eq('teachers.is_active', true).eq('school_classes.is_active', true).eq('subjects.is_active', true)
-            .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<Assignment[], { merge: false }>() : null,
-          client.from('school_classes').select('id,name,academic_years!inner(name)', { count: 'exact' }).order('name').order('id')
-            .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<ClassOption[], { merge: false }>(),
+          isAdministrator(nextRole) ? penugasanJadwal(client, userId, controller.signal) : null,
+          kelasJadwal(client, userId, controller.signal),
         ])
-        if (list.error || options?.error || classOptions.error) throw new Error('Unavailable')
+        if (list.error) throw new Error('Unavailable')
         if (!controller.signal.aborted) {
           setRows(list.data as Schedule[])
-          setAssignments(options?.data?.slice(0, referenceLimit) ?? [])
-          setClasses(classOptions.data.slice(0, referenceLimit))
-          setReferencesTruncated(hasMoreReferences(options) || hasMoreReferences(classOptions))
+          setAssignments(options?.items ?? [])
+          setClasses(classOptions.items)
+          setReferencesTruncated(Boolean(options?.truncated) || classOptions.truncated)
         }
       } catch { if (!controller.signal.aborted) setFailed(true) }
       finally { if (!controller.signal.aborted) setLoading(false) }
     })()
     return () => controller.abort()
-  }, [roleState.state, role, date, all, attempt, page, classId])
-  function reload() { setEditing(null); setError(''); if (roleState.state === 'error') setRoleAttempt(value => value + 1); setAttempt(value => value + 1) }
+  }, [userId, roleState.state, role, date, all, attempt, page, classId])
+  function reload() { lupakanRujukan(); setEditing(null); setError(''); if (roleState.state === 'error') setRoleAttempt(value => value + 1); setAttempt(value => value + 1) }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || busy || !editing || !(isAdministrator(role) || isTeacher(role))) return

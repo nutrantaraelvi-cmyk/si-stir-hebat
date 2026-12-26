@@ -3,6 +3,7 @@ import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
+import { fetchOwnRole } from '../../lib/api/own-role'
 import { supabase } from '../../lib/supabase'
 import { cariPesan, daftarPesan, indeksPenerima, kirimPesan, kunciPenerima, semuaPenerima, type PesanBaru, type PesanKomunikasi, type PenerimaKomunikasi } from './api'
 import { isParent, isTeacher } from '../../utils/permissions'
@@ -55,9 +56,7 @@ export function Communication() {
         const known = directory.current?.userId === userId ? directory.current : null
         let role = known?.role
         if (!role) {
-          const profile = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
-          if (profile.error) throw profile.error
-          const profileRole = profile.data?.role
+          const profileRole = await fetchOwnRole(client, userId, { segarkan: attempt > 0 })
           role = isTeacher(profileRole) ? 'teacher' : isParent(profileRole) ? 'parent' : undefined
         }
         if (!role) {

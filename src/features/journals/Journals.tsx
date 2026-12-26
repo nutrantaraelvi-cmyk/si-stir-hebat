@@ -1,19 +1,19 @@
-import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { canReadJournals, isTeacher } from '../../utils/permissions'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
 import { useOwnRole } from '../../components/auth/use-own-role'
+import { lupakanRujukan } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { SCHOOL_TIME_LABEL, formatSchoolDateTime, schoolToday } from '../../utils/date'
+import { pilihanPenugasanJurnal, type PilihanJurnal } from './journal-assignments'
 import { journalPayload, validateJournal, validateJournalRange, type JournalDraft } from './journal-model'
 import '../../styles/features/journals/Journals.css'
 
 type Journal = JournalDraft & { id:string; held_on:string; class_name:string; subject_name:string; teacher_name:string; academic_year_name:string; created_at:string }
-type Choice = { id:string; label:string }
 type Editor = { id:string; held_on:string; draft:JournalDraft }
 const pageSize=20
 const columns='id,assignment_id,held_on,topic,activities,reflection,class_name,subject_name,teacher_name,academic_year_name,created_at'
@@ -27,7 +27,7 @@ function JournalWorkspace({userId}:{userId:string}) {
   const roleState=useOwnRole(roleAttempt)
   const role=roleState.state==='ready' ? roleState.role : null
   const [rows,setRows]=useState<Journal[]>([])
-  const [choices,setChoices]=useState<Choice[]>([])
+  const [choices,setChoices]=useState<PilihanJurnal[]>([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [saveError,setSaveError]=useState('')
@@ -63,21 +63,8 @@ function JournalWorkspace({userId}:{userId:string}) {
         if(!active) return
         setRows((journal.data??[]).slice(0,pageSize) as Journal[]);setHasNext((journal.data?.length??0)>pageSize)
         if(isTeacher(nextRole)) {
-          const [teacher,assignments,classes,subjects,years]=await Promise.all([
-            client.from('teachers').select('id').eq('profile_id',userId).eq('is_active',true).maybeSingle(),
-            client.from('teacher_assignments').select('id,teacher_id,class_id,subject_id', { count: 'exact' }).eq('is_active',true).limit(referenceLimit),
-            client.from('school_classes').select('id,name,academic_year_id', { count: 'exact' }).eq('is_active',true).limit(referenceLimit),
-            client.from('subjects').select('id,name', { count: 'exact' }).eq('is_active',true).limit(referenceLimit),
-            client.from('academic_years').select('id,name').limit(201),
-          ])
-          for(const result of [teacher,assignments,classes,subjects,years]) if(result.error) throw result.error
-          if(active) setChoicesTruncated([assignments,classes,subjects].some(result=>hasMoreReferences(result)) || (years.data?.length??0)>200)
-          const options=(assignments.data??[]).filter(item=>item.teacher_id===teacher.data?.id).flatMap(item=>{
-            const classroom=classes.data?.find(row=>row.id===item.class_id)
-            const subject=subjects.data?.find(row=>row.id===item.subject_id)
-            return classroom && subject ? [{id:item.id,label:`${classroom.name} · ${subject.name} · ${years.data?.find(row=>row.id===classroom.academic_year_id)?.name??'Tahun tidak tersedia'}`}] : []
-          })
-          if(active) setChoices(options.sort((a,b)=>a.label.localeCompare(b.label,'id')))
+          const options=await pilihanPenugasanJurnal(client,userId)
+          if(active) {setChoicesTruncated(options.truncated);setChoices(options.choices)}
         }
       } catch(failure) {
         if(active) setError(typeof failure==='object' && failure && 'code' in failure && failure.code==='PGRST205' ? 'Layanan jurnal sedang disiapkan. Hubungi pengelola aplikasi.' : 'Jurnal atau penugasan belum dapat dimuat. Periksa koneksi lalu coba lagi.')
@@ -114,6 +101,7 @@ function JournalWorkspace({userId}:{userId:string}) {
       }
       setEditor(null);setConfirm(false);setMessage('Jurnal mengajar berhasil disimpan.');setPage(0);setAttempt(value=>value+1)
     } catch(failure) {
+      lupakanRujukan()
       const code=typeof failure==='object' && failure && 'code' in failure ? failure.code : ''
       setSaveError(code==='23514' ? 'Periksa isi dan kalender kelas. Jurnal hanya dapat dibuat untuk hari ini; buka catatan baru jika tanggal sudah berganti.' : code==='23505' ? 'ID catatan sudah digunakan dengan isi berbeda. Tutup form dan periksa daftar sebelum membuat catatan baru.' : 'Penyimpanan belum dapat dipastikan. Periksa izin/koneksi. Anda dapat mencoba lagi dengan isi yang sama; ID catatan tetap dipertahankan.')
       setConfirm(false)

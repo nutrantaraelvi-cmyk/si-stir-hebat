@@ -1,9 +1,9 @@
-import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { useOwnRole } from '../../components/auth/use-own-role'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
+import { lupakanRujukan, penugasanMengajar, type PenugasanMengajar } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
 import { canReadLearningData, isParent, isStudent, isTeacher } from '../../utils/permissions'
 import { TaskSubmissions } from './TaskSubmissions'
@@ -12,7 +12,6 @@ import { Attachments, materialFiles } from '../../components/ui/Attachments'
 import '../../styles/features/learning/ClassMaterials.css'
 
 const statuses = { draft: 'Draf', published: 'Terbit', archived: 'Diarsipkan' }
-type Assignment = { id: string; school_classes: { name: string }; subjects: { name: string } }
 type Material = {
   id: string; class_name: string; subject_name: string; title: string; body: string
   status: keyof typeof statuses; revision: number
@@ -22,10 +21,10 @@ type Kind = 'material' | 'task'
 
 export function ClassMaterials({ kind = 'material' }: { kind?: Kind }) {
   const { session } = useAuth()
-  return session && <MaterialWorkspace key={`${session.user.id}:${kind}`} kind={kind} />
+  return session && <MaterialWorkspace key={`${session.user.id}:${kind}`} userId={session.user.id} kind={kind} />
 }
 
-function MaterialWorkspace({ kind }: { kind: Kind }) {
+function MaterialWorkspace({ userId, kind }: { userId: string; kind: Kind }) {
   const task = kind === 'task'
   const itemLabel = task ? 'tugas' : 'materi'
   const heading = task ? 'Tugas Kelas' : 'Materi Kelas'
@@ -33,7 +32,7 @@ function MaterialWorkspace({ kind }: { kind: Kind }) {
   const roleState = useOwnRole(attempt)
   const role = roleState.state === 'ready' ? roleState.role : null
   const [rows, setRows] = useState<Material[]>([])
-  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [assignments, setAssignments] = useState<PenugasanMengajar[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [draftId, setDraftId] = useState('')
   const [confirm, setConfirm] = useState<{ row: Material; status: 'published' | 'archived' } | null>(null)
@@ -59,15 +58,13 @@ function MaterialWorkspace({ kind }: { kind: Kind }) {
           client.from('class_materials').select('id,class_name,subject_name,title,body,status,revision,due_on').eq('kind', kind)
             .order('updated_at', { ascending: false }).order('id').range(page * 20, page * 20 + 20)
             .abortSignal(controller.signal).overrideTypes<Material[], { merge: false }>(),
-          isTeacher(role) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
-            .eq('is_active', true).eq('school_classes.is_active', true).eq('subjects.is_active', true)
-            .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<Assignment[], { merge: false }>() : null,
+          isTeacher(role) ? penugasanMengajar(client, userId, controller.signal) : null,
         ])
-        if (materials.error || options?.error) throw new Error('Materials unavailable')
+        if (materials.error) throw new Error('Materials unavailable')
         if (!controller.signal.aborted) {
           setRows(materials.data ?? [])
-          setAssignments(options?.data?.slice(0, referenceLimit) ?? [])
-          setOptionsTruncated(hasMoreReferences(options))
+          setAssignments(options?.items ?? [])
+          setOptionsTruncated(options?.truncated ?? false)
         }
       } catch {
         if (!controller.signal.aborted) setLoadError(true)
@@ -77,10 +74,11 @@ function MaterialWorkspace({ kind }: { kind: Kind }) {
     }
     void load()
     return () => controller.abort()
-  }, [role, kind, page])
+  }, [role, userId, kind, page])
 
   const draft = rows.find(row => row.id === editing)
   function reload() {
+    lupakanRujukan()
     setPage(0)
     setLoading(true)
     setAttempt(value => value + 1)

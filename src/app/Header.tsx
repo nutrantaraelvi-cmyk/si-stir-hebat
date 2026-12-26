@@ -7,6 +7,8 @@ import { useOnline } from '../features/device/use-online'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
+import { normalisasiError } from '../lib/api/errors'
+import { fetchOwnRole } from '../lib/api/own-role'
 import { supabase } from '../lib/supabase'
 import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadDeletionRequests, canReviewDataChanges } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
@@ -68,35 +70,27 @@ function navItems(role: string | null): NavItem[] {
 // Dibaca ulang setiap token berganti dan setiap koneksi kembali. Akun ber-2FA mendapat
 // token aal1 lebih dulu; database menolak permintaannya (42501) sampai kode dimasukkan,
 // lalu token aal2 baru memicu pembacaan ulang tanpa perlu memuat ulang halaman.
-// Gangguan jaringan tidak memangkas menu yang sudah tampil; hak akses tetap dijaga RLS.
-function useRole(userId: string | null, token: string | null) {
+// Gangguan sementara tidak memangkas menu yang sudah tampil; hak akses tetap dijaga RLS.
+// Selama peran belum pasti, pindah halaman ikut memeriksanya lagi, jadi akun yang baru
+// disetujui mendapat menu lengkap tanpa memuat ulang aplikasi.
+function useRole(userId: string, token: string, locationKey: string) {
   const [role, setRole] = useState<string | null>(null)
   const online = useOnline()
+  const wasOffline = useRef(false)
+  const visit = role === null || role === 'pending' ? locationKey : ''
 
   useEffect(() => {
-    if (!userId) {
-      setRole(null)
-      return
-    }
     const client = supabase
-    if (!client) {
-      setRole(null)
-      return
-    }
+    if (!client) return
+    if (!online) { wasOffline.current = true; return }
 
-    if (!online) return
-
-    let active = true
-    const loadRole = async () => {
-      try {
-        const { data, error, status } = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
-        // Status 0: permintaan tidak sampai ke server, jadi peran belum diketahui.
-        if (active && status !== 0) setRole(error ? null : data?.role ?? null)
-      } catch { /* sama seperti status 0: pertahankan peran terakhir */ }
-    }
-    void loadRole()
-    return () => { active = false }
-  }, [userId, token, online])
+    const controller = new AbortController()
+    fetchOwnRole(client, userId, { signal: controller.signal, segarkan: wasOffline.current }).then(setRole, failure => {
+      if (!controller.signal.aborted && !normalisasiError(failure).retryable) setRole(null)
+    })
+    wasOffline.current = false
+    return () => controller.abort()
+  }, [userId, token, online, visit])
 
   return role
 }
@@ -152,8 +146,8 @@ function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unre
 }
 
 function SessionNavigation({ userId, token }: { userId: string; token: string }) {
-  const role = useRole(userId, token)
   const location = useLocation()
+  const role = useRole(userId, token, location.key)
   const [open, setOpen] = useState(false)
   const items = navItems(role)
   const primary = items.slice(0, 4)

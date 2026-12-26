@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
+import { fetchOwnRole } from '../../lib/api/own-role'
+import { ambilRujukan, lupakanRujukan } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
-import { fetchOwnRole } from '../../components/auth/use-own-role'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { createCsv, downloadCsv } from '../../utils/csv'
@@ -70,11 +71,14 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
       try {
         if (!supabase) throw new Error('configuration')
         const client = supabase
-        const nextRole = await fetchOwnRole(client, userId)
+        const nextRole = await fetchOwnRole(client, userId, { segarkan: attempt > 0 })
         if (!active) return
         setRole(nextRole)
         if (!canReadAttendance(nextRole)) return
-        const [sessionPage, references] = await Promise.all([daftarSesiAbsensi(client, page), muatReferensiKelas(client)])
+        const [sessionPage, references] = await Promise.all([
+          daftarSesiAbsensi(client, page),
+          ambilRujukan('kelas-absensi', userId, () => muatReferensiKelas(client), { adaIsi: hasil => hasil.classes.length > 0 }),
+        ])
         if (!active) return
         setClasses(references.classes)
         setReferencesTruncated(references.truncated)
@@ -83,7 +87,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
         setHasNext(sessionPage.hasMore)
         setSelected(previous => sessionPage.items.some(item => item.id === previous) ? previous : sessionPage.items[0]?.id ?? '')
         if (isTeacher(nextRole)) {
-          const assignments = await kelasPenugasanGuru(client, userId)
+          const assignments = await ambilRujukan('kelas-penugasan', userId, () => kelasPenugasanGuru(client, userId), { adaIsi: hasil => hasil.classIds.length > 0 })
           if (active) {
             if (assignments.truncated) setReferencesTruncated(true)
             setAllowedClasses(assignments.classIds)
@@ -184,6 +188,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
       setConfirmCreate(false); setSelected(sessionId); setPage(0); setAttempt(value => value+1)
       setMessage('Sesi hari ini dibuat. Seluruh peserta masih berstatus belum diisi.')
     } catch (failure) {
+      lupakanRujukan()
       setConfirmCreate(false)
       setSaveError(typeof failure === 'object' && failure && 'code' in failure && failure.code === '23505' ? 'Sesi kelas hari ini sudah ada. Pilih sesi tersebut pada daftar.' : 'Sesi belum dapat dibuat. Pastikan kelas memiliki siswa aktif, kalender tahun ajaran sesuai hari ini, dan penugasan Anda masih berlaku.')
     } finally { setSaving(false) }

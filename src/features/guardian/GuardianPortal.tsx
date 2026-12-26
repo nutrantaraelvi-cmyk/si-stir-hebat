@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
+import { fetchOwnRole } from '../../lib/api/own-role'
 import { supabase } from '../../lib/supabase'
 import { attendanceLabels, type AttendanceStatus } from '../attendance/attendance-model'
 import { isParent } from '../../utils/permissions'
@@ -33,11 +34,8 @@ function GuardianAttendance({ userId }: { userId: string }) {
     const controller = new AbortController()
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', userId)
-          .abortSignal(controller.signal).maybeSingle()
-        if (profile.error) throw profile.error
-        if (controller.signal.aborted) return
-        if (!isParent(profile.data?.role)) {
+        const role = await fetchOwnRole(client, userId, { signal: controller.signal, segarkan: attempt > 0 })
+        if (!isParent(role)) {
           setResult({ state: 'denied' })
           return
         }

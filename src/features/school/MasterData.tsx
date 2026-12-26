@@ -2,6 +2,8 @@ import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import { useAuth } from '../../components/auth/auth-context'
+import { fetchOwnRole } from '../../lib/api/own-role'
+import { lupakanRujukan } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
@@ -52,11 +54,10 @@ function MasterManager({ userId, kind }: { userId: string; kind: MasterKind }) {
     async function load() {
       try {
         if (!supabase) throw new Error('configuration')
-        const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
-        if (profileError) throw profileError
+        const nextRole = await fetchOwnRole(supabase, userId, { segarkan: attempt > 0 })
         if (!active) return
-        setRole(profile?.role ?? null)
-        if (!canReadMasterData(kind, profile?.role ?? null)) return
+        setRole(nextRole)
+        if (!canReadMasterData(kind, nextRole)) return
         const columns = ['id', ...definition.fields.map(field => field.key)].join(',')
         const requests: PromiseLike<{ data: unknown; error: unknown }>[] = [supabase.from(kind).select(columns).order('created_at', { ascending: false }).order('id').range(page * pageSize, page * pageSize + pageSize)]
         if (requiresYear) requests.push(supabase.from('academic_years').select('id,name,starts_on,ends_on').order('starts_on', { ascending: false }).limit(201))
@@ -116,6 +117,7 @@ function MasterManager({ userId, kind }: { userId: string; kind: MasterKind }) {
         : supabase.from(kind).update(updates).eq('id', editing.id)
       const { error: failure } = await query.select('id').single()
       if (failure) throw failure
+      lupakanRujukan()
       setEditing(null)
       setConfirming(false)
       setMessage(`${definition.label} berhasil disimpan.`)

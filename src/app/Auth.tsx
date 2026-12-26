@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Navigate } from 'react-router-dom'
+import { cacheKueri } from '../lib/api/cache'
 import { supabase } from '../lib/supabase'
 import { AuthContext, useAuth } from '../components/auth/auth-context'
 import { TwoFactorGate } from '../features/two-factor/TwoFactorGate'
@@ -20,8 +21,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let active = true
     let changed = false
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => {
+    let account: string | undefined
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, next) => {
       changed = true
+      // Isi cache milik satu akun pada satu tingkat sesi: akun lain, keluar, atau naik lewat 2FA mulai dari kosong.
+      if (next?.user.id !== account || event === 'MFA_CHALLENGE_VERIFIED') cacheKueri.kosongkan()
+      account = next?.user.id
       if (active) { setSession(next); setError(''); setLoading(false) }
     })
     void client.auth.getSession().then(({ data, error: failure }) => {

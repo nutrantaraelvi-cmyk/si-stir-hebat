@@ -45,7 +45,7 @@ test('normalisasiError never exposes raw backend text to the user', () => {
 })
 
 test('normalisasiError maps HTTP status when no SQL code is present', () => {
-  const cases = [[401, 'unauthenticated'], [403, 'forbidden'], [404, 'not_found'], [409, 'conflict'],
+  const cases = [[0, 'network'], [401, 'unauthenticated'], [403, 'forbidden'], [404, 'not_found'], [409, 'conflict'],
     [429, 'rate_limited'], [408, 'timeout'], [504, 'timeout'], [500, 'server'], [503, 'server']]
   for (const [status, expected] of cases) assert.equal(normalisasiError({ status, message: 'x' }).code, expected, String(status))
   assert.equal(normalisasiError({ status: 503 }).retryable, true)

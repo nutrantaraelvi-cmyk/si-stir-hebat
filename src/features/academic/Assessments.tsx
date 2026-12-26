@@ -1,8 +1,9 @@
-import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { isAssessmentId } from '../notifications/api'
 import { useAuth } from '../../components/auth/auth-context'
+import { fetchOwnRole } from '../../lib/api/own-role'
+import { lupakanRujukan, penugasanMengajar, type PenugasanMengajar } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
@@ -12,8 +13,6 @@ import { AssessmentDetail } from './AssessmentDetail'
 import { AcademicReport } from './AcademicReport'
 import '../../styles/features/academic/Assessments.css'
 
-type Assignment = { id: string; school_classes: { name: string }; subjects: { name: string } }
-
 export function Assessments() {
   const { session } = useAuth()
   return session && <AssessmentWorkspace key={session.user.id} userId={session.user.id} />
@@ -22,7 +21,7 @@ export function Assessments() {
 function AssessmentWorkspace({ userId }: { userId: string }) {
   const [role, setRole] = useState('')
   const [rows, setRows] = useState<Assessment[]>([])
-  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [assignments, setAssignments] = useState<PenugasanMengajar[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [error, setError] = useState('')
@@ -49,24 +48,19 @@ function AssessmentWorkspace({ userId }: { userId: string }) {
     setOptionsTruncated(false)
     void (async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', userId).abortSignal(controller.signal).maybeSingle()
-        if (profile.error) throw profile.error
-        const nextRole = profile.data?.role ?? ''
-        if (controller.signal.aborted) return
+        const nextRole = await fetchOwnRole(client, userId, { signal: controller.signal, segarkan: attempt > 0 })
         setRole(nextRole)
         if (!canReadAssessmentData(nextRole)) return
         const [list, options] = await Promise.all([
           client.from('assessments').select(assessmentFields).order('held_on', { ascending: false }).order('id')
             .range(page * 20, page * 20 + 20).abortSignal(controller.signal),
-          isTeacher(nextRole) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
-            .eq('is_active', true).eq('school_classes.is_active', true).eq('subjects.is_active', true)
-            .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<Assignment[], { merge: false }>() : null,
+          isTeacher(nextRole) ? penugasanMengajar(client, userId, controller.signal) : null,
         ])
-        if (list.error || options?.error) throw new Error('Assessment unavailable')
+        if (list.error) throw new Error('Assessment unavailable')
         if (!controller.signal.aborted) {
           setRows(list.data as Assessment[])
-          setAssignments(options?.data?.slice(0, referenceLimit) ?? [])
-          setOptionsTruncated(hasMoreReferences(options))
+          setAssignments(options?.items ?? [])
+          setOptionsTruncated(options?.truncated ?? false)
         }
       } catch {
         if (!controller.signal.aborted) setLoadError(true)
@@ -101,7 +95,7 @@ function AssessmentWorkspace({ userId }: { userId: string }) {
     }
   }
 
-  function reload() { setAttempt(value => value + 1); setError(''); setCreating(null) }
+  function reload() { lupakanRujukan(); setAttempt(value => value + 1); setError(''); setCreating(null) }
   if (selected) return <AssessmentDetail key={selected} id={selected} role={role} onBack={() => { setSelected(null); reload() }} />
   return <section className="workspace assessments-page">
     <h1>Asesmen dan Nilai</h1>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
+import { fetchOwnRole } from '../../lib/api/own-role'
 import { supabase } from '../../lib/supabase'
 import { SupervisionReport } from './SupervisionReport'
 import { SupervisionEvidence } from './SupervisionEvidence'
@@ -49,11 +50,7 @@ function SupervisionWorkspace({ userId }: { userId: string }) {
     setTeachersTruncated(false)
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', userId)
-          .abortSignal(controller.signal).maybeSingle()
-        if (profile.error) throw profile.error
-        if (controller.signal.aborted) return
-        const nextRole = profile.data?.role ?? null
+        const nextRole = await fetchOwnRole(client, userId, { signal: controller.signal, segarkan: attempt > 0 })
         setRole(nextRole)
         if (!canReadSupervision(nextRole)) return
         const [sessions, options] = await Promise.all([

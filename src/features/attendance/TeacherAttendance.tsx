@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { TruncationNotice } from '../../components/ui/TruncationNotice'
+import { fetchOwnRole } from '../../lib/api/own-role'
 import { supabase } from '../../lib/supabase'
 import { SCHOOL_TIME_LABEL, schoolToday } from '../../utils/date'
 import { canCheckInTeacherAttendance, canReadTeacherAttendance, canReviewTeacherAttendance } from '../../utils/permissions'
@@ -54,9 +55,7 @@ export function TeacherAttendance() {
     let active = true
     const load = async () => {
       try {
-        const profile = await client.from('profiles').select('role').eq('id', session.user.id).maybeSingle()
-        if (profile.error) throw profile.error
-        const role = profile.data?.role
+        const role = await fetchOwnRole(client, session.user.id, { segarkan: attempt > 0 })
         if (!canReadTeacherAttendance(role)) {
           if (active) setPageState({ state: 'denied' })
           return
@@ -76,7 +75,7 @@ export function TeacherAttendance() {
         ])
         if (!active) return
         setPageState({
-          state: 'ready', role: role as string, today: own?.items[0] ?? null,
+          state: 'ready', role, today: own?.items[0] ?? null,
           items: attendance.items, hasMore: attendance.hasMore,
           corrections: corrections.items, correctionsHasMore: corrections.hasMore, names,
         })

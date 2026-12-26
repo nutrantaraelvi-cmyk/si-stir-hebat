@@ -1,10 +1,10 @@
-import { hasMoreReferences, referenceLimit } from '../../utils/references'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../components/auth/auth-context'
 import { useOwnRole } from '../../components/auth/use-own-role'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { canReadTeachingModules, isPrincipal, isTeacher } from '../../utils/permissions'
+import { lupakanRujukan, penugasanMengajar } from '../../lib/api/school-references'
 import { supabase } from '../../lib/supabase'
 import '../../styles/features/learning/TeachingModules.css'
 
@@ -23,10 +23,10 @@ function assignmentLabel(assignment: Assignment | null) {
 
 export function TeachingModules() {
   const { session } = useAuth()
-  return session && <ModuleWorkspace key={session.user.id} />
+  return session && <ModuleWorkspace key={session.user.id} userId={session.user.id} />
 }
 
-function ModuleWorkspace() {
+function ModuleWorkspace({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState(0)
   const roleState = useOwnRole(attempt)
   const role = roleState.state === 'ready' ? roleState.role : null
@@ -56,15 +56,13 @@ function ModuleWorkspace() {
         const [records, options] = await Promise.all([
           client.from('teaching_modules').select(moduleColumns).order('updated_at', { ascending: false }).order('id')
             .range(page * pageSize, page * pageSize + pageSize).abortSignal(controller.signal).overrideTypes<Module[], { merge: false }>(),
-          isTeacher(role) ? client.from('teacher_assignments').select('id,school_classes!inner(name),subjects!inner(name)', { count: 'exact' })
-            .eq('is_active', true).eq('school_classes.is_active', true).eq('subjects.is_active', true)
-            .limit(referenceLimit).abortSignal(controller.signal).overrideTypes<Assignment[], { merge: false }>() : null,
+          isTeacher(role) ? penugasanMengajar(client, userId, controller.signal) : null,
         ])
-        if (records.error || options?.error) throw new Error('Module list unavailable')
+        if (records.error) throw new Error('Module list unavailable')
         if (!controller.signal.aborted) {
           setModules(records.data ?? [])
-          setAssignments(options?.data?.slice(0, referenceLimit) ?? [])
-          setOptionsTruncated(hasMoreReferences(options))
+          setAssignments(options?.items ?? [])
+          setOptionsTruncated(options?.truncated ?? false)
         }
       } catch {
         if (!controller.signal.aborted) setLoadError(true)
@@ -74,9 +72,10 @@ function ModuleWorkspace() {
     }
     void load()
     return () => controller.abort()
-  }, [role, page])
+  }, [role, userId, page])
 
   function reload() {
+    lupakanRujukan()
     setLoading(true)
     setAttempt(value => value + 1)
   }

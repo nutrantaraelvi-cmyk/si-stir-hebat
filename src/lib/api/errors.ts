@@ -48,6 +48,8 @@ const kodeSql: Readonly<Record<string, ApiErrorCode>> = {
 }
 
 function kodeStatus(status: number): ApiErrorCode | null {
+  // supabase-js memberi status 0 bila permintaan tidak pernah sampai ke server.
+  if (status === 0) return 'network'
   if (status === 401) return 'unauthenticated'
   if (status === 403) return 'forbidden'
   if (status === 404) return 'not_found'

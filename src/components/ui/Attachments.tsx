@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Paperclip } from 'lucide-react'
 import { EmptyState, ErrorNotice, LoadingState } from './Feedback'
+import { compressPhoto } from '../../lib/compress-photo'
 import { supabase } from '../../lib/supabase'
 import '../../styles/components/ui/Attachments.css'
 
@@ -109,9 +110,10 @@ function AttachmentPanel({ bucket, ownerId, editable, label }: { bucket: Attachm
     event.preventDefault()
     if (!supabase || !editable || busy) return
     const form = event.currentTarget
-    const file = new FormData(form).get('attachment')
-    if (!(file instanceof File) || !bucket.mimeTypes.includes(file.type) || file.size === 0 || file.size > bucket.maxBytes) {
-      setError(`Pilih berkas ${bucket.formats}.`)
+    const picked = new FormData(form).get('attachment')
+    const wrongFile = `Pilih berkas ${bucket.formats}.`
+    if (!(picked instanceof File) || !bucket.mimeTypes.includes(picked.type) || picked.size === 0) {
+      setError(wrongFile)
       return
     }
     if (files.length >= maxFiles) {
@@ -120,6 +122,8 @@ function AttachmentPanel({ bucket, ownerId, editable, label }: { bucket: Attachm
     }
     const client = supabase
     void run(async () => {
+      const file = await compressPhoto(picked)
+      if (file.size > bucket.maxBytes) { setError(wrongFile); return }
       const { error: failure } = await client.storage.from(bucket.id)
         .upload(`${ownerId}/${crypto.randomUUID()}-${safeAttachmentName(file.name)}`, file, { contentType: file.type, upsert: false })
       if (failure) throw failure
@@ -176,7 +180,8 @@ function AttachmentPanel({ bucket, ownerId, editable, label }: { bucket: Attachm
     </div>}
     {editable && <form className="attachments-form" onSubmit={upload}>
       <label htmlFor={inputId}>Tambah berkas ({bucket.formats})</label>
-      <input id={inputId} type="file" name="attachment" accept={bucket.mimeTypes.join(',')} disabled={busy} required />
+      <input id={inputId} type="file" name="attachment" accept={bucket.mimeTypes.join(',')} aria-describedby={`${inputId}-help`} disabled={busy} required />
+      <small id={`${inputId}-help`}>Foto dari kamera dikecilkan otomatis sebelum dikirim.</small>
       <button type="submit" className="button secondary" disabled={busy}>{busy ? 'Memproses…' : 'Unggah lampiran'}</button>
     </form>}
   </section>

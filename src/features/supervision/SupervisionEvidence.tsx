@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
+import { compressPhoto } from '../../lib/compress-photo'
 import { supabase } from '../../lib/supabase'
 
 const bucket = 'supervision-evidence'
@@ -64,14 +65,17 @@ export function SupervisionEvidence({ sessionId, editable, onBusyChange }: {
     event.preventDefault()
     if (!supabase || !editable || busy) return
     const form = event.currentTarget
-    const file = new FormData(form).get('evidence')
-    if (!(file instanceof File) || !mimeTypes.includes(file.type) || file.size === 0 || file.size > 10 * 1024 * 1024) {
-      setError('Pilih PDF, JPEG, atau PNG dengan ukuran paling banyak 10 MB.')
+    const picked = new FormData(form).get('evidence')
+    const wrongFile = 'Pilih PDF, JPEG, atau PNG dengan ukuran paling banyak 10 MB.'
+    if (!(picked instanceof File) || !mimeTypes.includes(picked.type) || picked.size === 0) {
+      setError(wrongFile)
       return
     }
-    const name = file.name.replace(/[^A-Za-z0-9_.-]/g, '_').slice(-100)
     start()
     try {
+      const file = await compressPhoto(picked)
+      if (file.size > 10 * 1024 * 1024) { setError(wrongFile); return }
+      const name = file.name.replace(/[^A-Za-z0-9_.-]/g, '_').slice(-100)
       const { error: failure } = await supabase.storage.from(bucket)
         .upload(`${sessionId}/${crypto.randomUUID()}-${name}`, file, { contentType: file.type, upsert: false })
       if (failure) throw failure

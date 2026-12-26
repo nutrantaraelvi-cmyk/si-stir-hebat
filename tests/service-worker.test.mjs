@@ -9,15 +9,20 @@ import vm from 'node:vm'
 import { parseHeadersFile } from '../scripts/lib/headers-file.ts'
 
 const source = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
-const html = '<!doctype html><title>Data Contoh</title><script type="module" src="/assets/index-abc123.js"></script>'
+const cangkang = kode => `<!doctype html><title>Data Contoh</title><script type="module" src="/assets/index-${kode}.js"></script>`
+const html = cangkang('abc123')
 const shellCsp = "default-src 'self'"
 let server
 let origin
+// Isi yang tayang di hosting; tes rilis baru menggantinya sementara.
+let tayang = html
+let daftarHalaman = ['/assets/Jurnal-1.js', '/assets/Jurnal-1.css']
 
 before(async () => {
   server = createServer((request, response) => {
     if (request.url === '/index.html') response.writeHead(307, { Location: '/' }).end()
-    else if (request.url === '/') response.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': shellCsp }).end(html)
+    else if (request.url === '/') response.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': shellCsp }).end(tayang)
+    else if (request.url === '/aset.json') response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(daftarHalaman))
     else if (request.url.startsWith('/assets/')) response.writeHead(200, { 'Content-Type': 'text/javascript' }).end('export {}')
     else response.writeHead(404).end()
   })
@@ -36,7 +41,7 @@ function createCaches() {
     return {
       match: async request => store.get(absolute(request))?.clone(),
       put: async (request, response) => { store.set(absolute(request), response) },
-      keys: async () => [...store.keys()],
+      keys: async () => [...store.keys()].map(url => ({ url })),
       delete: async request => store.delete(absolute(request)),
     }
   }
@@ -54,7 +59,7 @@ function createCaches() {
   }
 }
 
-function startWorker({ caches = createCaches(), network = input => fetch(input) } = {}) {
+function startWorker({ caches = createCaches(), network = input => fetch(absolute(input)) } = {}) {
   const listeners = new Map()
   class WorkerRequest extends Request {
     constructor(input, init) { super(absolute(input), init) }
@@ -88,6 +93,12 @@ function startWorker({ caches = createCaches(), network = input => fetch(input) 
     caches,
     install: async () => { await dispatch('install'); await dispatch('activate') },
     fetch: request => dispatch('fetch', { request }),
+    /** Pesan dari halaman; menghasilkan jawaban yang diterima halaman. */
+    message: async data => {
+      const answers = []
+      await dispatch('message', { data, ports: [{ postMessage: answer => answers.push(answer) }] })
+      return answers
+    },
   }
 }
 
@@ -144,4 +155,51 @@ test('CSP connect-src mengizinkan setiap host luar yang diambil service worker',
   assert.notEqual(fetched.length, 0, 'tes ini harus benar-benar memicu fetch')
   // fetch() di service worker diperiksa dengan connect-src, bukan style-src/font-src.
   for (const host of fetched) assert.ok(sources('connect-src').includes(host), `${host} belum ada di connect-src`)
+})
+
+test('permintaan segarkan memasang rilis baru sebelum halaman dimuat ulang', async t => {
+  const worker = startWorker()
+  await worker.install()
+  t.after(() => { tayang = html })
+  tayang = cangkang('rilis2')
+  assert.deepEqual(await worker.message('segarkan-cangkang'), ['selesai'])
+  // Muat ulang dijawab dari cache, jadi harus sudah berisi rilis baru beserta aset entrinya.
+  const offline = startWorker({ caches: worker.caches, network: async () => { throw new TypeError('Failed to fetch') } })
+  assert.equal(await (await offline.fetch(navigation('/dashboard'))).text(), tayang)
+  assert.ok(await worker.caches.match('/assets/index-rilis2.js'))
+})
+
+test('halaman tetap mendapat jawaban bila penyegaran gagal, dan cangkang lama tidak hilang', async () => {
+  const online = startWorker()
+  await online.install()
+  const offline = startWorker({ caches: online.caches, network: async () => { throw new TypeError('Failed to fetch') } })
+  assert.deepEqual(await offline.message('segarkan-cangkang'), ['selesai'])
+  assert.equal(await (await offline.fetch(navigation('/'))).text(), html)
+})
+
+test('halaman yang belum pernah dibuka tersedia saat koneksi putus', async () => {
+  const online = startWorker()
+  await online.install()
+  await online.message('simpan-halaman')
+  const offline = startWorker({ caches: online.caches, network: async () => { throw new TypeError('Failed to fetch') } })
+  for (const path of daftarHalaman) assert.equal((await offline.fetch({ method: 'GET', mode: 'cors', url: `${origin}${path}` })).status, 200, path)
+})
+
+test('pesan yang tidak dikenal diabaikan', async () => {
+  const worker = startWorker()
+  assert.deepEqual(await worker.message('hapus-semua'), [])
+  assert.deepEqual(await worker.message({ jenis: 'lain' }), [])
+})
+
+test('pembersihan membuang aset rilis lama, bukan aset yang masih dipakai', async () => {
+  const worker = startWorker()
+  // Aset entri dan daftar halaman tersimpan paling awal, jadi paling dulu kena bila hanya umur yang dilihat.
+  await worker.install()
+  await worker.message('simpan-halaman')
+  const assets = await worker.caches.open('si-stir-assets-v2')
+  for (let i = 0; i < 200; i += 1) await assets.put(`/assets/lama-${i}.js`, new Response('export {}'))
+  await worker.fetch({ method: 'GET', mode: 'cors', url: `${origin}/assets/baru.js` })
+  assert.equal((await assets.keys()).length, 150)
+  for (const path of ['/assets/index-abc123.js', ...daftarHalaman, '/assets/baru.js']) assert.ok(await assets.match(path), path)
+  assert.equal(await assets.match('/assets/lama-0.js'), undefined)
 })

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UserPen, UsersRound, type LucideIcon } from 'lucide-react'
+import { DeviceNotices } from '../features/device/DeviceNotices'
 import { InstallMenuItem } from '../features/device/InstallGuide'
+import { useOnline } from '../features/device/use-online'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
@@ -63,11 +65,13 @@ function navItems(role: string | null): NavItem[] {
   return items
 }
 
-// Dibaca ulang setiap token berganti. Akun ber-2FA mendapat token aal1 lebih
-// dulu; database menolak permintaannya (42501) sampai kode dimasukkan, lalu
-// token aal2 baru memicu pembacaan ulang tanpa perlu memuat ulang halaman.
+// Dibaca ulang setiap token berganti dan setiap koneksi kembali. Akun ber-2FA mendapat
+// token aal1 lebih dulu; database menolak permintaannya (42501) sampai kode dimasukkan,
+// lalu token aal2 baru memicu pembacaan ulang tanpa perlu memuat ulang halaman.
+// Gangguan jaringan tidak memangkas menu yang sudah tampil; hak akses tetap dijaga RLS.
 function useRole(userId: string | null, token: string | null) {
   const [role, setRole] = useState<string | null>(null)
+  const online = useOnline()
 
   useEffect(() => {
     if (!userId) {
@@ -80,18 +84,19 @@ function useRole(userId: string | null, token: string | null) {
       return
     }
 
+    if (!online) return
+
     let active = true
     const loadRole = async () => {
       try {
-        const { data, error } = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
-        if (active) setRole(error ? null : data?.role ?? null)
-      } catch {
-        if (active) setRole(null)
-      }
+        const { data, error, status } = await client.from('profiles').select('role').eq('id', userId).maybeSingle()
+        // Status 0: permintaan tidak sampai ke server, jadi peran belum diketahui.
+        if (active && status !== 0) setRole(error ? null : data?.role ?? null)
+      } catch { /* sama seperti status 0: pertahankan peran terakhir */ }
     }
     void loadRole()
     return () => { active = false }
-  }, [userId, token])
+  }, [userId, token, online])
 
   return role
 }
@@ -179,7 +184,7 @@ function SessionNavigation({ userId, token }: { userId: string; token: string })
 export function Header() {
   const { session, loading } = useAuth()
 
-  return <header className="header">
+  return <><header className="header">
     <Link className="brand" to="/">
       <span className="logo" aria-hidden="true">S</span>
       <span>{SCHOOL.appNameParts[0]} <strong>{SCHOOL.appNameParts[1]}</strong><small>{SCHOOL.name.toUpperCase()}</small></span>
@@ -188,4 +193,5 @@ export function Header() {
       ? <SessionNavigation key={session.user.id} userId={session.user.id} token={session.access_token} />
       : <nav className="guest-nav" aria-label="Navigasi utama"><NavLink to="/" end>Beranda</NavLink><NavLink to="/login">Masuk</NavLink></nav>)}
   </header>
+  <DeviceNotices signedIn={!!session} /></>
 }

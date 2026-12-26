@@ -51,13 +51,27 @@ function appVersionMeta(env: Record<string, string | undefined>) {
   }
 }
 
+// Daftar potongan semua halaman untuk public/sw.js, agar halaman yang belum pernah dibuka
+// tersedia saat offline. Pembuat PDF dan pembaca Excel (sekitar 540 KB) tetap diunduh saat dipakai.
+function offlinePageList() {
+  return {
+    name: 'offline-page-list',
+    apply: 'build' as const,
+    enforce: 'post' as const,
+    generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => string }, _options: unknown, bundle: Record<string, unknown>) {
+      const pages = Object.keys(bundle).filter(name => /^assets\/.+\.(?:js|css)$/.test(name) && !/pdf|xlsx/i.test(name))
+      this.emitFile({ type: 'asset', fileName: 'aset.json', source: JSON.stringify(pages.map(name => `/${name}`)) })
+    },
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
   if (command === 'build' && !getPublicSupabaseConfig(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
     throw new Error('Build dihentikan: konfigurasi Supabase belum valid. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY pada hosting sebelum build.')
   }
   return {
-  plugins: [academicPdfFonts(), react(), tailwindcss(), appVersionMeta(env)],
+  plugins: [academicPdfFonts(), react(), tailwindcss(), appVersionMeta(env), offlinePageList()],
   server: {
     host: '127.0.0.1',
     port: 5173,

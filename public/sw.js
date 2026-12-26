@@ -11,19 +11,35 @@ const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 // Bukan '/index.html': Cloudflare mengalihkannya ke '/' (307), dan browser menolak
 // respons hasil pengalihan sebagai jawaban navigasi, sehingga halaman gagal dibuka.
 const SHELL_URL = '/'
+// Daftar potongan JS/CSS semua halaman, dibuat vite.config.ts saat build.
+const PAGES_URL = '/aset.json'
+
+const assetsIn = text => [...new Set(text.match(/\/assets\/[^"'\s>]+/g) ?? [])]
+
+async function storeAsset(cache, path) {
+  if (await cache.match(path)) return
+  const asset = await fetch(path).catch(() => null)
+  if (asset?.ok) await cache.put(path, asset)
+}
 
 // Simpan index.html sekaligus aset awal yang dirujuknya (JS/CSS entri), sehingga
 // kunjungan berikutnya tidak perlu menunggu jaringan sama sekali.
 async function cacheShell(response) {
   const html = await response.clone().text()
-  const assets = [...new Set(html.match(/\/assets\/[^"'\s>]+/g) ?? [])]
   const assetCache = await caches.open(ASSET_CACHE)
-  await Promise.all(assets.map(async path => {
-    if (await assetCache.match(path)) return
-    const asset = await fetch(path).catch(() => null)
-    if (asset?.ok) await assetCache.put(path, asset)
-  }))
+  await Promise.all(assetsIn(html).map(path => storeAsset(assetCache, path)))
   await (await caches.open(SHELL_CACHE)).put(SHELL_URL, response)
+  await trimAssets()
+}
+
+// Simpan semua halaman (sekitar 100 KB terkompresi) satu per satu, sehingga halaman
+// yang belum pernah dibuka pun tampil saat koneksi putus dan terbuka seketika.
+async function cachePages() {
+  const response = await fetch(new Request(PAGES_URL, { cache: 'no-cache' }))
+  if (!response.ok || response.redirected) return
+  await (await caches.open(SHELL_CACHE)).put(PAGES_URL, response.clone())
+  const assetCache = await caches.open(ASSET_CACHE)
+  for (const path of assetsIn(await response.text())) await storeAsset(assetCache, path)
   await trimAssets()
 }
 
@@ -43,10 +59,24 @@ self.addEventListener('activate', event => {
     .then(() => self.clients.claim()))
 })
 
+// Pekerjaan yang diminta halaman (src/features/device/service-worker.ts). Dijawab
+// walau gagal, agar halaman tidak menunggu.
+const TASKS = new Map([['segarkan-cangkang', refreshShell], ['simpan-halaman', cachePages]])
+
+self.addEventListener('message', event => {
+  const task = TASKS.get(event.data)
+  if (task) event.waitUntil(task().catch(() => undefined).then(() => event.ports[0]?.postMessage('selesai')))
+})
+
+// Buang yang tertua lebih dulu, kecuali yang masih dirujuk cangkang atau daftar
+// halaman: pustaka yang jarang berubah justru tersimpan paling awal.
 async function trimAssets() {
-  const cache = await caches.open(ASSET_CACHE)
+  const [cache, shell] = await Promise.all([caches.open(ASSET_CACHE), caches.open(SHELL_CACHE)])
+  const current = await Promise.all([SHELL_URL, PAGES_URL].map(async url => (await shell.match(url))?.text() ?? ''))
+  const inUse = new Set(assetsIn(current.join(' ')))
   const keys = await cache.keys()
-  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map(key => cache.delete(key)))
+  const unused = keys.filter(key => !inUse.has(new URL(key.url).pathname))
+  await Promise.all(unused.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map(key => cache.delete(key)))
 }
 
 function cacheFirst(event, cacheName, after) {

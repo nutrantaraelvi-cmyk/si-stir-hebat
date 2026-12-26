@@ -110,3 +110,11 @@ footer{margin-top:24px;padding:32px 16px 40px;border-top:1px solid var(--line);c
 
 /* Cloudflare Turnstile: cadangkan tinggi widget agar formulir tidak melompat saat dimuat. */
 .captcha { margin: 0.75rem 0; min-height: 65px; }
+
+/* Layar pembuka di index.html sebelum React berjalan. Bantuan muncul lewat CSS,
+   jadi tetap terlihat di browser lama yang gagal menjalankan aplikasi. */
+.mula { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100vh; padding: 24px; color: var(--paper); font-size: 17px; font-weight: 600; line-height: 1.6; text-align: center; }
+.mula p { max-width: 30rem; margin: 0; }
+.mula-bantuan { font-size: 14px; font-weight: 400; opacity: 0; animation: mula-bantuan 1ms 8s forwards; }
+@keyframes mula-bantuan { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mula-bantuan { opacity: 1; } }

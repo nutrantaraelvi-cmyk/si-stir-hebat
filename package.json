@@ -12,6 +12,7 @@
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "test:browser": "playwright test",
     "check:supabase": "node --env-file=.env.local scripts/check-supabase.mjs",
+    "ikon:buat": "node scripts/buat-ikon.mjs",
     "akun:buat": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.admin.local scripts/buat-akun.mjs",
     "check": "node scripts/check-migrations.mjs && node scripts/check-ci.mjs && npm run lint && npm run typecheck && npm test && npm run build:isolated",
     "lint": "eslint . --max-warnings 0",

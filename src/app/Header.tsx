@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UserPen, UsersRound, type LucideIcon } from 'lucide-react'
+import { InstallMenuItem } from '../features/device/InstallGuide'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
@@ -140,6 +141,7 @@ function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unre
         <button ref={closeRef} type="button" onClick={onDismiss}>Tutup</button>
       </div>
       <nav aria-label="Menu tambahan"><NavLinks items={items} unread={unread} icon /></nav>
+      <InstallMenuItem />
     </div>
   </dialog>
 }

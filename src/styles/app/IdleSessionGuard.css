@@ -5,6 +5,10 @@
 /* Peringatan sesi tidak aktif (PRD 6.3) */
 .idle-warning p{margin:0 0 var(--space-2);line-height:1.6;color:var(--ink)}
 .idle-warning .button{margin-top:var(--space-2);min-height:var(--touch)}
+@media (max-width:999px) {
+  /* Di ponsel dan tablet, tepat di atas bilah bawah. */
+  .idle-warning{inset:auto max(12px,var(--aman-kanan)) calc(88px + var(--jarak-bilah)) auto}
+}
 @media (max-width:600px) {
-  .idle-warning{inset:auto 12px 84px 12px;max-width:none}
+  .idle-warning{left:12px;max-width:none}
 }

@@ -21,7 +21,7 @@ for (const directory of ['supabase/migrations', 'supabase/tests', 'worker', 'scr
   await cp(join(root, directory), join(destination, directory), { recursive: true })
 }
 await mkdir(join(destination, 'scripts'), { recursive: true })
-for (const name of ['guard-env.mjs', 'check-migrations.mjs', 'check-ci.mjs', 'check-demo-bundle.mjs', 'check-supabase.mjs', 'database-denial.mjs', 'qa-academic-pdf.mjs', 'smoke-production.mjs']) {
+for (const name of ['buat-ikon.mjs', 'guard-env.mjs', 'check-migrations.mjs', 'check-ci.mjs', 'check-demo-bundle.mjs', 'check-supabase.mjs', 'database-denial.mjs', 'qa-academic-pdf.mjs', 'smoke-production.mjs']) {
   await cp(join(root, 'scripts', name), join(destination, 'scripts', name))
 }
 for (const name of ['package.json', 'package-lock.json', 'index.html', '.gitignore', '.env.example', 'vite.config.ts', 'vercel.json', 'wrangler.jsonc', 'eslint.config.js', 'playwright.config.ts', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json']) {

@@ -14,7 +14,10 @@
 }
 
 /* Halaman di belakang dialog tidak ikut tergulir (alasan yang sama dengan menu ponsel di Header.css). */
-.confirm-dialog-backdrop { overflow: auto; overscroll-behavior: contain; }
+.confirm-dialog-backdrop {
+  overflow: auto; overscroll-behavior: contain;
+  padding: max(20px, var(--aman-atas)) max(20px, var(--aman-kanan)) max(20px, var(--aman-bawah)) max(20px, var(--aman-kiri));
+}
 @media (pointer: coarse) {
   html:has(.confirm-dialog-backdrop) { overflow: hidden; }
 }

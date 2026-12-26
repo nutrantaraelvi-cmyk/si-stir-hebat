@@ -65,6 +65,14 @@
   --radius-pop: 22px;
   --touch: 44px;
 
+  /* Area aman layar berponi dan bilah beranda (iPhone, iPad, Android tanpa tombol). Nol di layar biasa. */
+  --aman-atas: env(safe-area-inset-top, 0px);
+  --aman-kanan: env(safe-area-inset-right, 0px);
+  --aman-bawah: env(safe-area-inset-bottom, 0px);
+  --aman-kiri: env(safe-area-inset-left, 0px);
+  /* Jarak bilah bawah ponsel dari tepi layar. */
+  --jarak-bilah: max(8px, var(--aman-bawah));
+
   /* Bayangan */
   --shadow-card: 0 4px 0 var(--ink);
   --am-card-border: var(--ink);

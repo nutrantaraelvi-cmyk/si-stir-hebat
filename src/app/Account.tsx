@@ -9,6 +9,7 @@ import { initialsOf, isProfileRole } from './profile/role-profile'
 import { personaFor } from './dashboard/role-persona'
 import { schoolRoleLabels } from '../lib/school'
 import { recordAuthEvent } from '../lib/session-security'
+import { DeviceCard } from '../features/device/DeviceCard'
 import { TwoFactorCard } from '../features/two-factor/TwoFactorCard'
 import '../styles/app/Account.css'
 import { SCHOOL } from '../config/school'
@@ -111,6 +112,8 @@ export function Account() {
           </button>
           <p className="help">Sesi berakhir otomatis setelah 30 menit tanpa aktivitas. Gunakan &ldquo;Keluar dari semua perangkat&rdquo; bila akun pernah dipakai di HP atau komputer lain.</p>
         </aside>
+
+        <DeviceCard />
       </div>
     </section>
   )

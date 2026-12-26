@@ -1,0 +1,25 @@
+/* Gaya khusus src/features/device/. */
+
+.device-card { grid-column: 1; }
+@media (min-width: 761px) {
+  /* Kartu tindakan lebih tinggi dari kolom kiri: sisa tingginya jatuh ke baris terakhir, bukan menjadi celah antarkartu. */
+  .account-grid { grid-template-rows: auto auto 1fr; }
+  .account-grid .account-actions { grid-row: 1 / span 3; }
+}
+.device-note { margin: 0; line-height: 1.55; }
+.device-steps { display: grid; gap: 8px; margin: 0; padding-left: 1.25rem; line-height: 1.55; }
+.device-steps li { padding-left: 4px; }
+.device-steps li::marker { color: var(--brand); font-weight: 700; }
+.device-install { gap: 8px; }
+
+/* Panduan pasang di menu ponsel. */
+.nav-drawer-install { scroll-margin-bottom: 18px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: var(--paper); }
+.nav-drawer-install > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px; font-family: var(--font-ui); font-size: 13px; font-weight: 600; cursor: pointer; }
+.nav-drawer-install > summary::-webkit-details-marker { display: none; }
+.nav-drawer-install > summary .nav-icon { color: var(--brand); }
+.nav-drawer-install > :not(summary) { margin: 0 12px 14px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .device-card { grid-column: auto; }
+  .device-install { width: 100%; justify-content: center; }
+}

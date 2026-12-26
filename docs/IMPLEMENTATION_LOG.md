@@ -1,3 +1,9 @@
+## Arsitektur autentikasi (Claude) - 26 Desember 2026
+
+- Dokumen baru [ARSITEKTUR_AUTH.md](ARSITEKTUR_AUTH.md): komponen, siklus hidup akun, alur masuk, usulan gerbang sesi tunggal di database, pengaturan Auth, tahapan, dan cara membatalkan.
+- **Penghalang launch ditemukan, belum diperbaiki.** Pre-request dari migration `20261224090000` tidak memberi izin kepada `service_role`, sehingga `npm run akun:buat` (juga `--sandi-baru`) akan ditolak `42501`. Diperagakan di PGlite dengan semua migration; belum diperiksa di hosted karena project dijeda. Usulan migration ada di bagian 2 dokumen itu dan perlu terpasang sebelum GO_LIVE langkah 9.
+- Tidak ada migration, perubahan kode, perubahan hosted, atau deploy. `npm run check` tidak dijalankan.
+
 ## Perbaikan celah hasil audit seluruh kode (Claude) - 25 Desember 2026
 
 Setiap perbaikan punya tes yang gagal pada kode lama (`fda0c59`) atau saat perbaikan itu dicabut, dan lulus sesudahnya.

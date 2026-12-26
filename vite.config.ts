@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { getPublicSupabaseConfig } from './src/lib/config'
 import { APP_VERSION_META, resolveBuildVersion } from './scripts/lib/build-version'
-import { parseHeadersFile } from './scripts/lib/headers-file.ts'
+import { parseHeadersFile, withoutHttpsRules } from './scripts/lib/headers-file.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -14,10 +14,7 @@ const require = createRequire(import.meta.url)
 // upgrade-insecure-requests dilepas karena preview berjalan di http://127.0.0.1.
 function productionSecurityHeaders(): Record<string, string> {
   const rules = parseHeadersFile(readFileSync(new URL('./public/_headers', import.meta.url), 'utf8'))
-  const entries = Object.entries(rules.find(rule => rule.path === '/*')?.headers ?? {})
-  return Object.fromEntries(entries
-    .filter(([key]) => key !== 'Strict-Transport-Security')
-    .map(([key, value]) => [key, value.replace(/;\s*upgrade-insecure-requests/, '')]))
+  return withoutHttpsRules(rules.find(rule => rule.path === '/*')?.headers ?? {})
 }
 
 // The academic report uses only normal and bold Roboto. Keep its lazy font

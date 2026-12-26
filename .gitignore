@@ -10,6 +10,7 @@ playwright-report/
 .vercel/
 release/
 dist-check
+dist-pwa
 
 # Artefak lokal agen (bukti resmi disimpan di docs/logs/)
 /.tmp-shots/

@@ -191,6 +191,9 @@ jobs:
       # Browser diambil dari cache bila ada; dependensi OS selalu dipasang.
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browser -- --project=${{ matrix.project }}
+      # Build produksi di balik penyeimbang beban: service worker, mode offline, pergantian rilis.
+      - if: matrix.project == 'desktop'
+        run: npm run test:pwa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

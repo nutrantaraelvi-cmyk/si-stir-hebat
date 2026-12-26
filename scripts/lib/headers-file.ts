@@ -14,3 +14,10 @@ export function parseHeadersFile(source: string): HeaderRule[] {
   }
   return rules
 }
+
+/** Untuk server HTTP lokal: HSTS dan upgrade-insecure-requests hanya benar di HTTPS. */
+export function withoutHttpsRules(headers: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(headers)
+    .filter(([name]) => name !== 'Strict-Transport-Security')
+    .map(([name, value]) => [name, value.replace(/;\s*upgrade-insecure-requests/, '')]))
+}

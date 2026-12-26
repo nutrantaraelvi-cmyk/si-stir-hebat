@@ -18,6 +18,10 @@ dist-pwa
 /check-*.log
 /.arsip-lokal/
 
+# Sertifikat dan kunci HTTPS untuk npm run server
+*.pem
+*.key
+
 # Hasil buat-akun berisi kata sandi awal
 *-hasil.csv
 akun.csv

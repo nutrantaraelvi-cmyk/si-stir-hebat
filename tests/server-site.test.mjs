@@ -81,3 +81,17 @@ test('hanya membaca: metode lain ditolak, HEAD tanpa isi, dan ETag menghemat kir
 test('folder yang belum di-build ditolak dengan petunjuk', async () => {
   await assert.rejects(loadSite(join(induk, 'belum-ada')), /npm run build/)
 })
+
+test('berkas titik tidak dilayani, dan folder yang bukan hasil build ditolak', async () => {
+  const proyek = join(induk, 'proyek')
+  await mkdir(join(proyek, 'assets', '.simpan'), { recursive: true })
+  await writeFile(join(proyek, 'index.html'), '<!doctype html>')
+  await writeFile(join(proyek, '.env.local'), 'RAHASIA=contoh')
+  await assert.rejects(loadSite(proyek), /npm run build/)
+  await writeFile(join(proyek, 'assets', 'app.js'), 'export {}')
+  await writeFile(join(proyek, 'assets', '.simpan', 'a.js'), 'RAHASIA')
+  const layani = await loadSite(proyek)
+  for (const url of ['/.env.local', '/%2eenv.local', '/assets/.simpan/a.js']) {
+    assert.doesNotMatch(String((await layani({ method: 'GET', url, headers: {} })).body), /RAHASIA/, url)
+  }
+})

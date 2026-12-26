@@ -58,9 +58,15 @@ export async function startServer({ folder = 'dist', host = '127.0.0.1', port = 
     await Promise.all(closed)
   }
 
+  const running = () => [...children].filter(([, served]) => served).map(([child, served]) => ({ pid: child.pid, port: served }))
+  if (!running().length) {
+    await (stopped = stop())
+    throw new Error('Tidak ada replika yang berhasil berjalan. Pesan galatnya ada di atas.')
+  }
+
   return {
     url: `${tls ? 'https' : 'http'}://${LOOPBACK.has(host) ? host : 'localhost'}:${server.address().port}`,
-    replicas: () => [...children].filter(([, served]) => served).map(([child, served]) => ({ pid: child.pid, port: served })),
+    replicas: running,
     stop: () => (stopped ??= stop()),
   }
 }
@@ -72,9 +78,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     cert: { type: 'string' }, key: { type: 'string' },
   } })
   try {
+    if (!values.cert !== !values.key) throw new Error('HTTPS membutuhkan --cert dan --key sekaligus.')
     const tls = values.cert && values.key ? { cert: readFileSync(values.cert), key: readFileSync(values.key) } : undefined
     const server = await startServer({ folder: values.folder, host: values.host, port: Number(values.port), replicas: Number(values.replicas), tls })
-    console.log(`Aplikasi siap di ${server.url} dengan ${values.replicas} replika. Tekan Ctrl+C untuk berhenti.`)
+    console.log(`Aplikasi siap di ${server.url} dengan ${server.replicas().length} replika. Tekan Ctrl+C untuk berhenti.`)
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => void server.stop().then(() => process.exit(0)))
   } catch (error) {
     console.error(error.code === 'EADDRINUSE' ? `Port ${values.port} sedang dipakai program lain. Pilih port lain dengan --port.` : error.message)

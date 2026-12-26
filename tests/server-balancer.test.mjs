@@ -1,5 +1,6 @@
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -76,6 +77,18 @@ test('replika yang diistirahatkan dicoba lagi bila tidak ada pilihan lain', asyn
   assert.equal((await ambil(url)).isi, 'dari pulih')
 })
 
+test('replika yang terus gagal makin jarang dicoba, lalu normal lagi setelah pulih', async () => {
+  let rusak = true
+  let dicoba = 0
+  const { url } = await penyeimbang([await replika((req, res) => { dicoba += 1; if (rusak) res.socket.destroy(); else sehat('pulih')(req, res) }), await replika(sehat('cadangan'))], { restMs: 40 })
+  const selama = async ms => { const awal = dicoba; const batas = Date.now() + ms; while (Date.now() < batas) await ambil(url); return dicoba - awal }
+  // Istirahat 40, 80, 160, 320 ms; tanpa penggandaan ada belasan percobaan.
+  assert.ok(await selama(600) <= 6)
+  rusak = false
+  await selama(700)
+  assert.ok(await selama(200) > 3)
+})
+
 test('status dan header replika diteruskan, termasuk 304', async () => {
   const { url } = await penyeimbang([await replika((req, res) => {
     if (req.headers['if-none-match'] === '"v1"') { res.statusCode = 304; return res.end() }
@@ -139,5 +152,9 @@ test('jaringan sekolah hanya dilayani lewat HTTPS; pengaturan yang salah ditolak
   await assert.rejects(startServer({ folder, host: '0.0.0.0', port: 0 }), /HTTPS/)
   await assert.rejects(startServer({ folder, host: '192.168.1.5', port: 0 }), /HTTPS/)
   await assert.rejects(startServer({ folder, replicas: 0, port: 0 }), /replika/i)
+  const jalankan = (...opsi) => spawnSync(process.execPath, ['scripts/server/start.mjs', '--folder', folder, '--port', '0', ...opsi], { encoding: 'utf8', timeout: 5_000 })
+  const separuh = jalankan('--cert', 'sekolah.pem')
+  assert.equal(separuh.status, 1)
+  assert.match(separuh.stderr, /--cert dan --key/)
   await assert.rejects(startServer({ folder: join(folder, 'kosong'), port: 0 }), /npm run build/)
 })

@@ -14,6 +14,8 @@ const EMPTY = Buffer.alloc(0)
 async function readFolder(folder) {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => [])
   const files = entries.filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name))
+    // Berkas titik seperti .env.local tidak pernah bagian dari hasil build.
+    .filter(file => !relative(folder, file).split(/[\\/]/).some(part => part.startsWith('.')))
   return new Map(await Promise.all(files.map(async file => [`/${relative(folder, file).replaceAll('\\', '/')}`, await readFile(file)])))
 }
 
@@ -34,7 +36,8 @@ function isCached(ifNoneMatch, etag) {
  */
 export async function loadSite(folder, { https = false } = {}) {
   const files = await readFolder(folder)
-  if (!files.has('/index.html')) throw new Error(`Folder "${folder}" belum berisi hasil build. Jalankan npm run build lebih dulu.`)
+  // index.html saja belum cukup: akar proyek juga punya, dan isinya bukan untuk dilayani.
+  if (!files.has('/index.html') || ![...files.keys()].some(path => path.startsWith('/assets/'))) throw new Error(`Folder "${folder}" belum berisi hasil build. Jalankan npm run build lebih dulu.`)
   const rules = parseHeadersFile(String(files.get('/_headers') ?? ''))
     .map(rule => ({ path: rule.path, headers: https ? rule.headers : withoutHttpsRules(rule.headers) }))
 

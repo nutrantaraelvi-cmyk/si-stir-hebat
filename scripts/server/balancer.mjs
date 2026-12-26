@@ -2,6 +2,7 @@ import { Agent, request } from 'node:http'
 
 // Header sambungan antar-dua titik; tidak boleh diteruskan ke pengguna.
 const HOP_HEADERS = new Set(['connection', 'keep-alive', 'transfer-encoding'])
+const MAX_REST_MS = 60_000
 
 /**
  * Penyeimbang beban untuk berkas statis. Permintaan diberikan ke replika yang paling longgar,
@@ -44,6 +45,14 @@ export function createBalancer({ timeoutMs = 5000, restMs = 2000 } = {}) {
     })
   }
 
+  /** Tiap gagal berturut-turut menggandakan istirahatnya, agar replika yang menggantung jarang menahan pengguna. */
+  function rest(target) {
+    const now = Date.now()
+    if (target.restUntil > now) return // Permintaan serentak yang gagal bersama dihitung sekali.
+    target.restUntil = now + Math.min(restMs * 2 ** target.failures, Math.max(restMs, MAX_REST_MS))
+    target.failures += 1
+  }
+
   async function forward(req) {
     const tried = new Set()
     for (let target = next(tried); target; target = next(tried)) {
@@ -53,9 +62,10 @@ export function createBalancer({ timeoutMs = 5000, restMs = 2000 } = {}) {
       try {
         const answer = await ask(target, req)
         target.restUntil = 0
+        target.failures = 0
         return answer
       } catch {
-        target.restUntil = Date.now() + restMs
+        rest(target)
       } finally { target.active -= 1 }
     }
     return {
@@ -65,7 +75,7 @@ export function createBalancer({ timeoutMs = 5000, restMs = 2000 } = {}) {
   }
 
   return {
-    add(port) { targets.set(port, { port, active: 0, lastTurn: 0, restUntil: 0 }) },
+    add(port) { targets.set(port, { port, active: 0, lastTurn: 0, restUntil: 0, failures: 0 }) },
     remove(port) { targets.delete(port) },
     async handle(req, res) {
       const { status, headers, body } = await forward(req)

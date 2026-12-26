@@ -7,7 +7,6 @@ import { createServer } from 'node:net'
 import { freemem } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getPublicSupabaseConfig } from '../src/lib/config.ts'
 
 const AKAR = resolve(import.meta.dirname, '..')
 const PORT = { 5173: 'server dev', 5180: 'tes browser', 4180: 'npm run server' }
@@ -77,11 +76,13 @@ export async function periksaPort(daftar) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const config = getPublicSupabaseConfig(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_PUBLISHABLE_KEY)
-  const temuan = await Promise.all([
-    periksaNode(process.versions.node, Number.parseInt(readFileSync(resolve(AKAR, '.nvmrc'), 'utf8'), 10)),
-    periksaPaket(), periksaBrowser(), periksaServer(config), periksaMemori(freemem()), periksaPort(Object.keys(PORT).map(Number)),
-  ])
+  const node = periksaNode(process.versions.node, Number.parseInt(readFileSync(resolve(AKAR, '.nvmrc'), 'utf8'), 10))
+  // Diimpor di sini karena Node lama tidak bisa membaca .ts; pesan versinya tetap harus tampil.
+  const pustaka = await import('../src/lib/config.ts').catch(() => null)
+  const config = pustaka?.getPublicSupabaseConfig(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+  const temuan = pustaka ? await Promise.all([
+    node, periksaPaket(), periksaBrowser(), periksaServer(config), periksaMemori(freemem()), periksaPort(Object.keys(PORT).map(Number)),
+  ]) : [node]
   for (const { nama, hasil, pesan } of temuan) console.log(`${hasil.toUpperCase().padEnd(9)}  ${nama}: ${pesan}`)
   if (temuan.some(({ hasil }) => hasil === 'masalah')) process.exitCode = 1
 }

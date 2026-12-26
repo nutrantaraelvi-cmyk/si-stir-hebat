@@ -40,7 +40,7 @@ npm run server -- --host 0.0.0.0 --cert sekolah.pem --key sekolah-key.pem
 ```
 
 - Satu penyeimbang membagi permintaan ke 2 atau 3 salinan aplikasi. Permintaan diberikan ke salinan yang paling longgar.
-- Salinan yang mati, menggantung lebih dari 5 detik, atau menjawab 5xx langsung digantikan salinan lain dalam permintaan yang sama. Salinan yang mati dijalankan lagi otomatis.
+- Salinan yang mati, menggantung lebih dari 5 detik, atau menjawab 5xx langsung digantikan salinan lain dalam permintaan yang sama. Salinan yang mati dijalankan lagi otomatis. Yang terus gagal makin jarang dicoba: 2, 4, 8 detik, dan seterusnya sampai 60 detik.
 - Aturan header dan rute memakai berkas yang sama dengan produksi (`_headers` dan `worker/index.js`). Bedanya, server ini mengirim berkas tanpa kompresi, sedangkan Cloudflare mengompresnya.
 - Perangkat lain di jaringan sekolah hanya dilayani lewat HTTPS. Tanpa HTTPS, browser mematikan mode offline dan pemasangan aplikasi.
 - Masuk dan data sekolah tetap lewat Supabase, jadi server ini tidak membuat aplikasi berjalan tanpa internet.

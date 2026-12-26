@@ -12,6 +12,14 @@ Permintaan pemilik 26 Desember (D36). Branch `ai/claude-semua-perangkat`, di ata
 - **Load balancing.** `npm run server` menjalankan 2-3 salinan build di belakang penyeimbang dan mengganti salinan yang mati. Produksi tetap ditangani Cloudflare. Angka uji beban ada di [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md).
 - **Personalisasi.** Bilah bawah HP mengikuti pintasan pilihan pengguna, halaman masuk mengingat ruang terakhir, dan ukuran teks serta animasi diatur per perangkat.
 - **Lingkungan pengembang.** `npm run periksa` menyebut apa yang kurang di mesin. `npm run test:pwa` menguji build produksi. CI menjalankan tes perangkat di Chromium dan WebKit.
+- **Hasil tinjauan kode dan keamanan.** Tidak ada temuan kritis atau tinggi. Yang diperbaiki:
+  - Isi halaman langsung ditutup saat sesi berakhir. Dulu masih terlihat sampai proses keluar selesai, dan sentuhan berikutnya bisa menghidupkan sesi itu lagi.
+  - Saat server tidak terjangkau, akun bisa dikeluarkan dari perangkat bersama lewat tombol **Keluar**. Login yang benar tidak lagi berakhir di layar "Coba lagi" karena pemeriksaan sesi lama belum selesai.
+  - Foto yang gagal digambar ulang ditolak, karena aslinya bisa memuat lokasi GPS. Unduhan lampiran dan bukti tidak disimpan cache browser.
+  - Rilis baru dipasang hanya bila semua berkas awalnya tersimpan. Bila unduhannya gagal, halaman tidak dimuat ulang dan pengguna diberi tahu.
+  - Muatan cache yang macet tidak ditunggu lebih dari 30 detik oleh permintaan berikutnya.
+  - `npm run server` menolak folder yang bukan hasil build, tidak melayani berkas titik, dan makin jarang mencoba salinan yang terus gagal.
+  - Dibiarkan: nama peran terakhir tersimpan di perangkat untuk tampilan halaman masuk. Isinya hanya nama peran, dan hak akses tidak bergantung padanya.
 - **Belum diuji:** iPhone, iPad, dan HP Android sungguhan, serta Supabase sungguhan karena project produksi masih dijeda. Daftar ujinya di [UAT_CHECKLIST.md](UAT_CHECKLIST.md) bagian 10.
 - Tidak ada migration, perubahan hosted, atau deploy.
 

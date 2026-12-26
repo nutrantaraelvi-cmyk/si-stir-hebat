@@ -115,7 +115,7 @@ Tanpa server sendiri, menolak beban adalah tugas Supabase (connection pooler, ra
 - Antrean absensi offline: maksimal 50 entri, dikirim berurutan, berhenti di entri pertama yang hasilnya `retry` (**Ada**).
 - Polling berbasis kejadian, bukan interval rapat (**Ada**, lihat KOMUNIKASI_LAYANAN 2.4).
 - Peran akun dan rujukan sekolah (kelas, mata pelajaran, penugasan) dibaca sekali per 5 menit, dan permintaan serentak untuk data yang sama berbagi satu jawaban (**Ada**, 26 Desember 2026, `src/lib/api/cache.ts`). Isinya hanya di memori, tidak memuat data murid, dan dikosongkan saat akun berganti.
-- Pemeriksaan versi baru berjeda 60 sampai 75 menit secara acak, supaya perangkat satu sekolah tidak memeriksa bersamaan (**Ada**, 26 Desember 2026).
+- Pemeriksaan versi baru berjeda 60 sampai 75 menit secara acak, supaya perangkat satu sekolah tidak memeriksa bersamaan. Pemeriksaan yang gagal diulang setelah 5 menit (**Ada**, 26 Desember 2026).
 - **Usulan:** tombol simpan dinonaktifkan selama permintaan berjalan di semua formulir. Sebagian besar sudah; periksa saat review.
 
 ### 3.7 Graceful degradation (**Ada**)

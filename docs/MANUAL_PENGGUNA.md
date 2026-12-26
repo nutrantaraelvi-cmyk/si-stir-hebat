@@ -63,8 +63,9 @@ Petunjuk untuk perangkat yang sedang dipakai juga tampil di halaman **Akun**, ka
 
 | Pesan | Artinya dan yang perlu dilakukan |
 |---|---|
+| Versi baru belum selesai diunduh | Periksa internet, lalu tekan **Muat ulang** lagi. Halaman yang sedang dibuka tetap bisa dipakai. |
 | Versi baru sudah tersedia | Simpan pekerjaan Anda, lalu tekan **Muat ulang**. Pilih **Nanti** bila sedang mengisi sesuatu; halaman tidak dimuat ulang tanpa izin Anda. |
-| Server belum bisa dihubungi, jadi sesi Anda belum bisa diperiksa | Akun Anda tidak bermasalah. Halaman mencoba lagi sendiri setelah tersambung, atau tekan **Coba lagi**. |
+| Server belum bisa dihubungi, jadi sesi Anda belum bisa diperiksa | Akun Anda tidak bermasalah. Halaman mencoba lagi sendiri setelah tersambung, atau tekan **Coba lagi**. Di perangkat bersama, tekan **Keluar** untuk melepas akun. |
 | Server belum bisa dihubungi (saat masuk) | Kata sandi belum sempat diperiksa, jadi ini bukan salah kata sandi. Periksa internet, lalu coba lagi. |
 
 Bila pesan tentang server tetap muncul padahal internet lancar, kabari pengelola.
@@ -74,10 +75,11 @@ Bila pesan tentang server tetap muncul padahal internet lancar, kabari pengelola
 - **Ukuran teks** dan **Kurangi animasi** ada di halaman **Akun**, kartu **Perangkat ini**.
   Pilihannya berlaku untuk semua akun di perangkat itu.
 - **Pintasan:** di Dashboard, pilih **Atur pintasan**, lalu tandai layanan yang sering dibuka,
-  paling banyak enam. Di HP, tiga pilihan pertama juga mengisi bilah bawah.
+  paling banyak enam. Di HP, tiga pilihan pertama yang juga ada
+  di menu mengisi bilah bawah.
 - Halaman masuk mengingat ruang yang terakhir dipakai di perangkat itu. Hak akses tetap mengikuti
   akun, bukan tampilan yang dipilih.
-- Foto dari kamera dikecilkan otomatis sebelum dikirim, sehingga lebih cepat dan hemat kuota.
+- Foto dari kamera dikecilkan otomatis sebelum dikirim, sehingga lebih cepat dan hemat kuota. Bila muncul "Foto ini tidak bisa diproses", pilih foto lain atau ambil ulang.
 
 ## 3. Beranda, dashboard, dan akun
 

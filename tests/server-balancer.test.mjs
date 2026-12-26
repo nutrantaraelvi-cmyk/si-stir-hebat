@@ -106,16 +106,21 @@ test('mematikan replika di tengah beban: tidak ada permintaan yang gagal, dan pe
   const pengguna = Array.from({ length: 12 }, async () => {
     while (!selesai) hasil.push(await ambil(`${server.url}/assets/app.js`).then(({ status, isi }) => `${status}:${isi.length}`, error => String(error)))
   })
-  await new Promise(resolve => setTimeout(resolve, 150))
+  // Menunggu jumlah permintaan, bukan lama waktu, supaya mesin yang sibuk tidak menggagalkan tes.
+  const tunggu = async terpenuhi => {
+    const batas = Date.now() + 15_000
+    while (!terpenuhi() && Date.now() < batas) await new Promise(resolve => setTimeout(resolve, 20))
+  }
+  await tunggu(() => hasil.length >= 30)
+  const sebelumMati = hasil.length
   process.kill(awal[0], 'SIGKILL')
   process.kill(awal[1], 'SIGKILL')
-  const batas = Date.now() + 15_000
   const pulih = () => server.replicas().length === 3 && !server.replicas().some(({ pid }) => pid === awal[0] || pid === awal[1])
-  while (!pulih() && Date.now() < batas) await new Promise(resolve => setTimeout(resolve, 50))
+  await tunggu(() => pulih() && hasil.length >= sebelumMati + 30)
   selesai = true
   await Promise.all(pengguna)
   assert.deepEqual([...new Set(hasil)], ['200:200000'], `${hasil.length} permintaan`)
-  assert.ok(hasil.length > 100)
+  assert.ok(hasil.length >= sebelumMati + 30, 'tetap melayani setelah dua replika mati')
   assert.ok(pulih(), 'dua replika pengganti sudah melayani')
   assert.ok(server.replicas().some(({ pid }) => pid === awal[2]), 'replika yang sehat tidak ikut dimulai ulang')
 })

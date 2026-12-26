@@ -231,7 +231,22 @@ Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revis
 | KM-04 | Guru kelas yang mengampu beberapa mapel dan lebih dari 25 murid membuka `/komunikasi`, lalu mengirim pesan ke wali murid terakhir di daftar. | Setiap pasangan murid dan wali tampil tepat satu kali di pilihan, termasuk yang di luar 25 pertama; pesan sampai ke wali itu. | D+M | | |
 | R-01 | A membuka `/sekolah` dengan lebih dari 1.000 referensi master. | Muncul pemberitahuan "Sebagian daftar referensi dipotong…" alih-alih galat. | D | | Butuh data seed besar; jangan memakai data siswa nyata. |
 
-## 10. Setelah UAT
+## 10. Perangkat sungguhan
+
+Tes otomatis memakai Chromium dan WebKit di komputer, bukan iPhone atau Android asli. Jalankan bagian ini di satu iPhone (Safari) dan satu HP Android (Chrome), ditambah satu tablet bila ada. Dahulukan PK-01 sampai PK-03. Tulis merek, versi sistem, dan browser di kolom Catatan.
+
+| ID | Langkah | Hasil diharapkan | Layar | L/G | Catatan |
+| --- | --- | --- | --- | --- | --- |
+| PK-01 | G membuka aplikasi di browser HP, lalu memasangnya mengikuti kartu "Perangkat ini" di halaman Akun. | Langkah di layar cocok dengan HP itu; ikon SI STIR HEBAT muncul di layar utama; aplikasi terbuka tanpa bilah alamat. | M | | |
+| PK-02 | Dari aplikasi terpasang, G masuk lalu mengisi absensi satu kelas dengan HP tegak dan mendatar. | Tidak ada isi yang terpotong, tertutup poni kamera, atau tertutup bilah bawah; tombol simpan terjangkau; papan ketik tidak menutupi kolom yang diisi. | M | | |
+| PK-03 | G membuka sesi absensi, menyalakan mode pesawat, menyimpan satu status, lalu mematikan mode pesawat. | "Perangkat sedang offline" tampil; status masuk antrean, lalu terkirim sendiri setelah tersambung. | M | | |
+| PK-04 | Tutup aplikasi, nyalakan mode pesawat, buka lagi dari ikonnya, lalu matikan mode pesawat. | Aplikasi terbuka dengan menu Beranda, Dashboard, dan Akun; menu lengkap kembali setelah tersambung tanpa memuat ulang. | M | | |
+| PK-05 | G melampirkan foto langsung dari kamera pada satu tugas. | Foto terkirim, tidak miring, dan tulisannya masih terbaca. | M | | |
+| PK-06 | Pilih ukuran teks "Sangat besar" di halaman Akun, buka Absensi dan Jadwal, lalu tutup dan buka lagi aplikasinya. | Teks membesar, halaman tidak perlu digeser ke samping, dan pilihannya tetap. | M | | |
+| PK-07 | Biarkan aplikasi terbuka saat rilis baru dinaikkan. | "Versi baru sudah tersedia" tampil paling lama 75 menit kemudian; **Muat ulang** memakai versi baru. | D+M | | |
+| PK-08 | Buka Dashboard, Absensi, dan Jadwal di tablet, tegak dan mendatar. | Tata letak memakai lebar layar; menu dan tombol terjangkau. | M | | |
+
+## 11. Setelah UAT
 
 1. Kumpulkan semua baris `G` ke bagian "Permintaan Lintas AI" pada [AI_COORDINATION.md](AI_COORDINATION.md) beserta modul dan langkah.
 2. Jangan memperbaiki kode saat sesi UAT; perbaikan dilakukan pemilik modul.

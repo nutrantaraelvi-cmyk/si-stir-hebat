@@ -16,7 +16,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 - [references/](references/README.md): tujuh dokumen acuan (PRD, RBAC, Database, API, UI/UX, Implementasi, SAD) beserta hierarki otoritas.
 - [PRD_OPERASIONAL.md](PRD_OPERASIONAL.md), [RBAC_MATRIX.md](RBAC_MATRIX.md) (dari policy RLS aktual), [RBAC_RESMI_DRAFT.md](RBAC_RESMI_DRAFT.md).
 - [API_CONTRACT.md](API_CONTRACT.md): kontrak API per modul.
-- [MANUAL_PENGGUNA.md](MANUAL_PENGGUNA.md).
+- [MANUAL_PENGGUNA.md](MANUAL_PENGGUNA.md): panduan per peran, termasuk memasang aplikasi di HP, tablet, laptop, dan PC.
 
 ## Arsitektur dan keamanan
 
@@ -24,7 +24,8 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 - [desain-sistem/](desain-sistem/README.md): desain sistem, alur per peran, kasus tepi, dan skenario lintas peran beserta daftar keputusan terbuka.
 - [ARSITEKTUR_APLIKASI.md](ARSITEKTUR_APLIKASI.md), [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md), [AUDIT_ARSITEKTUR.md](AUDIT_ARSITEKTUR.md).
 - [SECURITY_REVIEW.md](SECURITY_REVIEW.md), [AUDIT_KEAMANAN.md](AUDIT_KEAMANAN.md), [AUDIT_DATA_ANAK.md](AUDIT_DATA_ANAK.md), [AUDIT_PERFORMA.md](AUDIT_PERFORMA.md).
-- [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md).
+- [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md): lapisan cache, load balancing, server lokal (`npm run server`), dan kapasitas.
+- [KETAHANAN_SISTEM.md](KETAHANAN_SISTEM.md): batas waktu, pengulangan, dan yang tetap jalan saat internet atau server putus.
 
 ## Operasional, rilis, dan database hosted
 

@@ -34,6 +34,10 @@ Cara membaca: "Ada" berarti minimal satu skenario browser pada desktop dan ponse
 | Laporan ketidakhadiran | 4 skenario UI: wali mengirim ulang laporan dengan ID sama setelah respons hilang; guru memuat ulang setelah konflik revisi lalu mengonfirmasi; guru menolak laporan (`rejected`) tanpa tombol konfirmasi tersisa dan status absensi tidak berubah; guru mendapat pesan tindak lanjut saat tidak ada tepat satu sesi absensi cocok (`55000`), tanpa sukses palsu, dan dapat kembali ke daftar. Ditambah penolakan siswa dan akun menunggu di `/laporan-ketidakhadiran` tanpa memanggil laporan/roster dan tanpa tautan navigasi; pagination 26 laporan: laporan pertama dan indikator "Daftar terpotong; muat halaman berikutnya." di halaman 1, laporan ke-26 tanpa indikator di halaman 2, tombol Sebelumnya kembali ke halaman 1 (4/4 fokus desktop + ponsel, port 5191, 14,5 dtk; pagination 2/2, 7,2 dtk) | perbaikan laporan oleh wali, lampiran bukti, notifikasi otomatis ke guru, akun sekolah nyata |
 | 7 Kebiasaan | 6 skenario UI (12 instance desktop + ponsel): akun pending ditolak, murid melihat rekap milik sendiri tanpa form tulis, guru wajib memberi catatan validasi, tanggal kosong/checklist kosong, rekap bukan peringkat, dan wali memilih salah satu dari dua anak lalu hanya mengisi untuk anak itu. Percobaan browser desktop terbaru lulus 6/6 sesudah izin UI diselaraskan dengan D6 (wali mengisi; murid baca-saja). Tes database memastikan murid ditolak saat mencoba INSERT. | sesi penuh desktop + ponsel pada perubahan terbaru, akun sekolah nyata |
 | Administrasi dokumen | Guru mengunggah draf/mengajukan, kepala sekolah menyetujui/mengarsipkan, role access, pagination dan dialog konfirmasi sudah tercakup sebelumnya. UI kini menyediakan unduh berkas aktif dan versi historis melalui bucket Storage privat; upload versi dan riwayat tinjauan sudah ada. Uji terbaru mengonfirmasi unggah versi berfungsi, tetapi unduhan belum lulus di harness browser karena mock URL Storage SDK tidak terpicu. | perbaiki mock dan verifikasi unduhan, sesi penuh desktop + ponsel terbaru, akun sekolah nyata |
+| Semua perangkat | `tests/browser/perangkat/`, Chromium dan WebKit: halaman tidak melebar dan bagian akhirnya terjangkau, kolom isian ramah sentuh, area aman iPhone dan iPad (hanya Chromium), panduan dan tombol pasang, foto dikecilkan sebelum diunggah, ukuran teks, animasi, bilah bawah mengikuti pintasan | iPhone, iPad, dan Android sungguhan ([UAT bagian 10](UAT_CHECKLIST.md#10-perangkat-sungguhan)) |
+| Koneksi putus dan server mati | pemberitahuan offline, menu kembali sendiri setelah tersambung, sesi yang belum bisa diperiksa tidak dianggap keluar, gagal masuk karena server mati tidak dihitung sebagai salah kata sandi, tawaran versi baru dan tundaannya | Supabase sungguhan yang lambat atau dijeda |
+| Aplikasi terpasang (`npm run test:pwa`) | build produksi dengan service worker asli: semua halaman terbuka saat koneksi dan server mati, rilis baru dipakai penuh setelah "Muat ulang" | WebKit dan perangkat sungguhan |
+| Cache kueri | `cache-kueri.spec.ts`: peran dan penugasan dibaca sekali untuk semua halaman, akun yang baru disetujui dan data yang baru disimpan langsung terlihat, keluar lalu masuk lagi mulai dari kosong | dua tab dengan akun berbeda |
 
 ## Uji non-browser
 
@@ -46,6 +50,11 @@ Cara membaca: "Ada" berarti minimal satu skenario browser pada desktop dan ponse
 | Fungsi API klien terhadap migration asli di PGlite (hak kolom, RLS, RPC) | `tests/school-documents-rls.test.mjs`, `tests/absence-review-rls.test.mjs`, `tests/teacher-attendance-rls.test.mjs`, `tests/communication-rls.test.mjs`, dengan `tests/helpers/pglite-client.mjs` |
 | Service worker (`public/sw.js`) dengan cache dan jaringan tiruan | `tests/service-worker.test.mjs` |
 | Autentikasi demo | `tests/demo-auth.test.mjs` |
+| Batas waktu dan pengulangan dengan klien Supabase asli | `tests/api-timeout.test.mjs` |
+| Cache kueri, peran, dan rujukan sekolah | `tests/query-cache.test.mjs`, `tests/own-role.test.mjs`, `tests/school-references.test.mjs` |
+| Penyeimbang beban dan server build | `tests/server-balancer.test.mjs`, `tests/server-site.test.mjs` |
+| Manifest, panduan pasang, versi baru, dan pilihan tampilan | `tests/pwa-manifest.test.mjs`, `tests/device-platform.test.mjs`, `tests/version-check.test.mjs`, `tests/display-preferences.test.mjs` |
+| Pemeriksaan mesin pengembang | `tests/periksa-mesin.test.mjs` |
 
 ## Batas
 

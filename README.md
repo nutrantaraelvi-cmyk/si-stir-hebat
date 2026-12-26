@@ -52,8 +52,11 @@ Gunakan Node.js 24.x sesuai `engines` dan pemeriksaan CI. Dari folder `si-stir-h
 
 ```powershell
 npm ci
+npm run periksa
 npm run dev
 ```
+
+`npm run periksa` memberi tahu apa yang kurang di komputer ini: versi Node, paket, browser tes, sambungan Supabase, memori, dan port. Tidak ada kunci atau alamat server yang ditampilkan.
 
 Buka `http://127.0.0.1:5173`. Port dibuat tetap agar konfigurasi pemulihan tidak berubah diam-diam.
 
@@ -61,10 +64,10 @@ Untuk membuka hasil produksi:
 
 ```powershell
 npm run build
-npm run preview
+npm run server
 ```
 
-Buka `http://127.0.0.1:4173`. File `dist/index.html` memerlukan server HTTP; membuka file tersebut langsung dari File Explorer tidak menjalankan aplikasi dengan benar. Ubah kode di `src`, lalu build ulang untuk memperbarui `dist`.
+Buka `http://127.0.0.1:4180`. Perintah ini menjalankan 2-3 salinan aplikasi di belakang penyeimbang beban, dengan aturan header dan rute yang sama seperti produksi. Pilihan lain, termasuk melayani perangkat lain lewat HTTPS, ada di [INFRA_SCALING_CACHE_DB.md](docs/INFRA_SCALING_CACHE_DB.md). `npm run preview` milik Vite tetap tersedia di port 4173. File `dist/index.html` memerlukan server HTTP; membuka file tersebut langsung dari File Explorer tidak menjalankan aplikasi dengan benar. Ubah kode di `src`, lalu build ulang untuk memperbarui `dist`.
 
 ## Konfigurasi Supabase
 
@@ -180,15 +183,18 @@ Guru membaca catatan sendiri selama penugasan terkait aktif. Administrator/kepal
 ```powershell
 npm run check
 npm run test:browser
+npm run test:pwa
 npm run check:supabase
 ```
 
+`npm run test:pwa` membuat build produksi sendiri, lalu menguji aplikasi saat koneksi dan server mati serta saat rilis baru tayang.
+
 `npm run check` menjalankan tes unit/database dan build. PGlite menjalankan PostgreSQL terisolasi dengan kontrak Auth minimal untuk menguji migration, trigger, batas isi, izin kolom, dan RLS tanpa mengubah database remote.
 
-Tes browser menggunakan API tiruan serta akun sintetis untuk memeriksa login salah/benar, pemulihan sesi, logout, profil, dashboard, peran pending/pembaca/pengelola, membuat/mengubah/mengarsipkan pengumuman, pagination, penanganan jaringan gagal, dan validasi kata sandi. Tes berjalan pada viewport desktop dan ponsel. Windows menggunakan Edge; platform lain menggunakan Chromium. Jika diperlukan:
+Tes browser menggunakan API tiruan serta akun sintetis untuk memeriksa login salah/benar, pemulihan sesi, logout, profil, dashboard, peran pending/pembaca/pengelola, membuat/mengubah/mengarsipkan pengumuman, pagination, penanganan jaringan gagal, dan validasi kata sandi. Tes berjalan pada viewport desktop dan ponsel. Tes di `tests/browser/perangkat/` berjalan di Chromium dan WebKit, mesin yang dipakai Safari. Windows menggunakan Edge; platform lain menggunakan Chromium. Jika diperlukan:
 
 ```powershell
-npx playwright install chromium
+npx playwright install chromium webkit
 ```
 
 Pada Windows, gunakan `$env:PLAYWRIGHT_CHANNEL='chromium'` untuk memilih Chromium yang dipasang Playwright. Pada CI Linux, browser dipasang otomatis. Pengujian browser tiruan tidak menggantikan pengujian email dan login Supabase sungguhan.

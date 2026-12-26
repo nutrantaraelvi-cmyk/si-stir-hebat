@@ -1,6 +1,6 @@
 # Keandalan dan ketahanan SI STIR HEBAT
 
-Status: desain + langkah pertama diterapkan, 23 Desember 2026. Disusun dari kode, konfigurasi, dan dokumen di repo.
+Status: desain + langkah pertama diterapkan, 23 Desember 2026; diperbarui 26 Desember 2026. Disusun dari kode, konfigurasi, dan dokumen di repo.
 
 Pertanyaan yang dijawab dokumen ini: **bagaimana aplikasi tetap berjalan ketika sebagian dependensi gagal atau lalu lintas tiba-tiba melonjak?** Tujuannya satu kalimat: kegagalan kecil (satu permintaan lambat, satu komponen rusak, Wi-Fi kelas putus) tidak boleh berubah menjadi aplikasi yang macet untuk semua orang.
 
@@ -28,15 +28,15 @@ SI STIR HEBAT adalah SPA statis yang langsung memanggil Supabase. Tidak ada serv
 
 | Pola | Status | Di SI STIR HEBAT |
 | --- | --- | --- |
-| Timeout | **Ada** (baru) | `src/lib/api/timeout.ts`: setiap permintaan Supabase dibatasi 15 dtk, berkas 120 dtk |
-| Retry terbatas | **Ada** untuk baca GET | postgrest-js mengulang GET otomatis; `denganRetry` (maks. 2 ulang, hanya idempoten) belum dipakai halaman |
+| Timeout | **Ada** | `src/lib/api/timeout.ts`: setiap permintaan Supabase dibatasi 15 dtk, berkas 120 dtk |
+| Retry terbatas | **Ada** untuk baca GET | postgrest-js mengulang GET otomatis, kecuali batas waktu habis atau perangkat offline (lihat 3.1); `denganRetry` (maks. 2 ulang, hanya idempoten) belum dipakai halaman |
 | Exponential backoff + jitter | **Ada** | Jeda 300, 900, 2700 ms dengan jitter 20% |
 | Circuit breaker | Tidak, sengaja (R2) | Satu dependensi, lalu lintas rendah; backoff + timeout sudah cukup |
 | Rate limiting & throttling | **Ada** | Batas Auth server (`sign_in_sign_ups = 30` per 5 menit per IP) + kunci login bertahap di browser |
 | Bulkhead | **Ada** (24 Des 2026) | `PageErrorBoundary` membatasi kegagalan pada satu halaman; `ErrorBoundary` luar menjadi cadangan terakhir |
 | Load shedding | Di tangan Supabase | Tidak ada server sendiri untuk menolak beban; klien cukup tidak memperburuk (lihat 3.6) |
 | Backpressure | **Ada**, terbatas | Antrean offline maksimal 50 entri, dikirim satu per satu, berhenti saat `retry` |
-| Graceful degradation | **Ada** | Service worker menyajikan cangkang saat offline; absensi tetap bisa dicatat |
+| Graceful degradation | **Ada** | Service worker menyajikan cangkang dan semua halaman saat offline, dengan pemberitahuan; absensi tetap bisa dicatat |
 | Fault isolation | **Ada** | RLS per baris, bucket privat; UI lihat bulkhead |
 | Redundancy & failover | **Celah** | Satu project Supabase tanpa backup terbukti (gate 2 PROJECT_STATUS) |
 | Cascading failure prevention | **Ada** sebagian | Timeout + retry terbatas + jitter mencegah badai ulang; lihat aturan 4 |
@@ -65,7 +65,7 @@ Perilaku yang dijaga tes (`tests/api-timeout.test.mjs`, `tests/offline-queue.tes
 
 Yang terjadi sesudahnya, menurut postgrest-js yang terpasang:
 
-- **Baca (GET/HEAD)**: postgrest-js sendiri mengulang otomatis dengan backoff saat fetch gagal, termasuk karena timeout kita (sinyal pemanggil tidak batal), maksimal 3 kali. Jadi baca yang lambat sudah mendapat retry terbatas tanpa kode tambahan, dengan harga: dalam kasus terburuk pengguna menunggu sekitar satu menit sebelum galat tampil. Bila itu terasa terlalu lama saat UAT, turunkan batas untuk GET atau matikan retry per kueri (`.retry(false)`).
+- **Baca (GET/HEAD)**: postgrest-js mengulang otomatis saat fetch gagal, maksimal 3 kali dengan jeda 1, 2, lalu 4 dtk. Sejak 26 Desember 2026 dua kegagalan tidak diulang: batas waktu yang habis dan perangkat yang sedang offline. `tanpaUlang` memberi galatnya `code: 'ABORT_ERR'`, penanda yang membuat postgrest-js berhenti. Tanpa itu, server yang tidak menjawab membuat pengguna menunggu empat kali batas waktu (sekitar 67 dtk). Sekarang galat dan tombol coba lagi tampil setelah 15 dtk, atau seketika saat offline. Gangguan jaringan sesaat ketika online tetap diulang.
 - **Tulis (POST/PATCH/RPC)**: tidak diulang. Halaman menerima galat dengan `code: ''` dan pesan `TimeoutError: Server terlalu lama merespons...`.
 
 **Celah:** halaman belum memakai `normalisasiError`. Sebagian besar menampilkan pesan tetap per fitur ("Data belum tersimpan..."), sebagian (misal `dataChangeErrorMessage`) menampilkan `message` mentah sehingga awalan `TimeoutError:` ikut terlihat. Menyatukan tampilan galat lewat `ApiError` adalah tahap 3 di bagian 6.
@@ -114,14 +114,18 @@ Tanpa server sendiri, menolak beban adalah tugas Supabase (connection pooler, ra
 - Retry hanya untuk galat sementara, maksimal 2 kali, dengan jitter (**Ada**).
 - Antrean absensi offline: maksimal 50 entri, dikirim berurutan, berhenti di entri pertama yang hasilnya `retry` (**Ada**).
 - Polling berbasis kejadian, bukan interval rapat (**Ada**, lihat KOMUNIKASI_LAYANAN 2.4).
+- Peran akun dan rujukan sekolah (kelas, mata pelajaran, penugasan) dibaca sekali per 5 menit, dan permintaan serentak untuk data yang sama berbagi satu jawaban (**Ada**, 26 Desember 2026, `src/lib/api/cache.ts`). Isinya hanya di memori, tidak memuat data murid, dan dikosongkan saat akun berganti.
+- Pemeriksaan versi baru berjeda 60 sampai 75 menit secara acak, supaya perangkat satu sekolah tidak memeriksa bersamaan (**Ada**, 26 Desember 2026).
 - **Usulan:** tombol simpan dinonaktifkan selama permintaan berjalan di semua formulir. Sebagian besar sudah; periksa saat review.
 
 ### 3.7 Graceful degradation (**Ada**)
 
 | Saat ini gagal | Yang tetap jalan |
 | --- | --- |
-| Internet putus | Cangkang aplikasi dari service worker; absensi masuk antrean dan dikirim saat online |
+| Internet putus | Semua halaman terbuka dari service worker dengan pemberitahuan offline; absensi masuk antrean dan dikirim saat online. Setelah aplikasi ditutup lalu dibuka lagi tanpa internet, menu hanya Beranda, Dashboard, dan Akun, karena peran tidak dibaca dari perangkat |
 | Supabase lambat | Permintaan berhenti dalam 15 dtk dan halaman menampilkan galatnya, bukan putaran tanpa akhir; absensi masuk antrean offline |
+| Supabase tidak terjangkau saat token perlu diperbarui | Setelah 8 dtk halaman memberi tahu bahwa sesi belum bisa diperiksa, lalu mencoba lagi sendiri saat tersambung. Pengguna tidak dilempar ke halaman masuk |
+| Supabase tidak terjangkau saat masuk | Pesan menyebut servernya, bukan "Periksa email dan kata sandi", dan percobaan itu tidak dihitung kunci login |
 | Chunk rilis lama hilang | Service worker memuat ulang cangkang terbaru |
 | Satu kartu dasbor gagal | **Usulan:** kartu lain tetap tampil; RPC `dashboard_overview` mengembalikan bagian yang berhasil |
 
@@ -143,7 +147,7 @@ Diperiksa saat review kode:
 
 1. Setiap permintaan punya batas waktu. Jangan membuat klien Supabase kedua tanpa `buatFetchDenganTimeout`.
 2. Kode yang mendeteksi gagal jaringan dari teks pesan juga harus mengenali `TimeoutError` (contoh: `isNetworkFailure`).
-3. postgrest-js sudah mengulang GET. Retry tambahan hanya lewat `denganRetry`, hanya untuk galat `retryable`, hanya untuk operasi idempoten. Tidak ada `while` atau `setInterval` buatan sendiri.
+3. postgrest-js sudah mengulang GET, kecuali galat berkode `ABORT_ERR` (batas waktu habis atau offline). Retry tambahan hanya lewat `denganRetry`, hanya untuk galat `retryable`, hanya untuk operasi idempoten. Tidak ada `while` atau `setInterval` buatan sendiri.
 4. Jangan retry `rate_limited` di login; ikuti kunci `login-throttle`.
 5. Mutasi tidak dikirim ulang otomatis kecuali punya ID dari klien atau `request_id`.
 6. Antrean apa pun di browser punya batas ukuran dan berhenti saat server menolak.
@@ -167,6 +171,7 @@ Diperiksa saat review kode:
 | 4 | `denganRetry` di `dashboard_overview` (RPC) dan tulis idempoten | Usulan |
 | 5 | Dasbor menampilkan kartu yang berhasil walau sebagian gagal | Usulan |
 | 6 | Backup harian + uji restore DB dan Storage | Pemilik (gate 2) |
+| 7 | Batas tunggu tidak berlipat karena retry; sesi dan login membedakan server mati dari salah kata sandi; pemberitahuan offline dan versi baru | **Selesai** 26 Des 2026 |
 
 ## 7. Ukuran keberhasilan
 

@@ -1,3 +1,20 @@
+## Semua perangkat, cache, dan load balancing (Claude) - 26 Desember 2026
+
+Permintaan pemilik 26 Desember (D36). Branch `ai/claude-semua-perangkat`, di atas PR 1 (`c00a456`). Perbaikan bug di bawah punya tes yang gagal pada kode lama.
+
+- **Tata letak dan kontras.** Tombol utama di ruang murid dan guru sulit terbaca; warnanya diperbaiki. Halaman tidak lagi melebar atau terpotong di HP, tablet, dan layar mendatar. Tombol dan kolom isian cukup besar untuk disentuh.
+- **Aplikasi terpasang.** Ikon, manifest, dan panduan pasang sesuai perangkat (`src/features/device/`), di halaman Akun dan menu Lainnya. Android dan komputer mendapat satu tombol bila browser mendukungnya, iPhone dan iPad mendapat langkah Safari.
+- **Offline dan versi baru.** Service worker menyimpan semua halaman (54 berkas, sekitar 0,3 MB terkompresi per rilis) dan dilewati di mode hemat data atau 2G. Pengguna diberi tahu saat koneksi putus dan saat rilis baru tayang. Halaman tidak dimuat ulang tanpa pilihan pengguna.
+- **Foto.** Lampiran dan bukti supervisi dikecilkan di perangkat, paling panjang 2.048 piksel, dan lokasi GPS di dalam foto ikut hilang. Dokumen sekolah resmi tidak disentuh.
+- **Cache kueri.** Peran akun dan rujukan sekolah dibaca sekali per 5 menit dan hanya disimpan di memori (`src/lib/api/`). Data murid tidak ikut. Isinya dikosongkan saat akun berganti.
+- **Batas tunggu.** postgrest-js mengulang pembacaan yang melewati batas waktu, sehingga satu halaman bisa menunggu sekitar 67 detik. Sekarang galat tampil setelah 15 detik, atau seketika saat offline.
+- **Sesi dan login saat server mati.** Pengguna yang masih punya sesi dilempar ke halaman masuk, dan login menyalahkan kata sandi walau servernya tidak terjangkau. Keduanya kini menyebut servernya, dan percobaan itu tidak dihitung kunci login.
+- **Load balancing.** `npm run server` menjalankan 2-3 salinan build di belakang penyeimbang dan mengganti salinan yang mati. Produksi tetap ditangani Cloudflare. Angka uji beban ada di [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md).
+- **Personalisasi.** Bilah bawah HP mengikuti pintasan pilihan pengguna, halaman masuk mengingat ruang terakhir, dan ukuran teks serta animasi diatur per perangkat.
+- **Lingkungan pengembang.** `npm run periksa` menyebut apa yang kurang di mesin. `npm run test:pwa` menguji build produksi. CI menjalankan tes perangkat di Chromium dan WebKit.
+- **Belum diuji:** iPhone, iPad, dan HP Android sungguhan, serta Supabase sungguhan karena project produksi masih dijeda. Daftar ujinya di [UAT_CHECKLIST.md](UAT_CHECKLIST.md) bagian 10.
+- Tidak ada migration, perubahan hosted, atau deploy.
+
 ## Perbaikan celah hasil audit seluruh kode (Claude) - 25 Desember 2026
 
 Setiap perbaikan punya tes yang gagal pada kode lama (`fda0c59`) atau saat perbaikan itu dicabut, dan lulus sesudahnya.

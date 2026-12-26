@@ -1,5 +1,16 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 26 Desember 2026 (semua perangkat)
+
+- **D36 — Aplikasi bisa dipakai di laptop, PC, HP, tablet, Android, dan iOS, dengan load balancing dan cache.** Kutipan pemilik: *"buat load balancing, cache dan semua lainya, kemudian buat agar web app ini bisa di operasikan di semua devicce, laptop, pc, handphone, tablet, android dan ios"*. Dikerjakan di branch `ai/claude-semua-perangkat`. Pilihan teknis di bawah diambil agen (D14) dan bisa direvisi pemilik:
+  - Tetap satu aplikasi web yang bisa dipasang dari browser. Tidak ada aplikasi terpisah di Play Store atau App Store.
+  - Browser paling rendah Safari 15.4 dan Chrome 105.
+  - Load balancing di produksi ditangani Cloudflare (D15). `npm run server` hanya untuk menguji build atau melayani aplikasi dari komputer sekolah.
+  - Data murid tidak masuk cache mana pun. Peran akun dan rujukan sekolah disimpan 5 menit, hanya di memori.
+  - Rilis baru ditawarkan lewat pemberitahuan. Halaman tidak dimuat ulang tanpa pilihan pengguna, supaya isian tidak hilang.
+  - Foto lampiran dan bukti supervisi dikecilkan sebelum diunggah. Dokumen sekolah resmi dikirim apa adanya.
+  - Ukuran teks dan animasi diatur per perangkat, bukan per akun.
+
 ## Keputusan launch — 24 Desember 2026 (didelegasikan pemilik)
 
 Pemilik menyerahkan 36 pertanyaan launch kepada agen. Kutipan pemilik: *"berikan jawaban dengan rekomendasi dan solusi terbaik, analisis lah masalah nya dengan detail dan sesuaikan dengan kebutuhan project, kemudian kerjakan semuanya untuk saya"*. Butir di bawah berlaku sekarang dan dapat direvisi pemilik kapan saja. Angka dalam kurung adalah nomor pertanyaannya. **Menunggu pemilik** berarti butir itu butuh fakta yang hanya diketahui sekolah. Nama orang, nomor telepon, dan alamat tidak ditulis di sini karena repo ini publik. Langkah pelaksanaannya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md).

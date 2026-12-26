@@ -1,6 +1,6 @@
 # Peta system design: 40 topik dan posisi SI STIR HEBAT
 
-Dicek ke kode 24 Desember 2026, di atas branch launch `ai/claude-unslop-dashboard` (`fda0c59`). Daftar topiknya mengikuti kurikulum [designed-to-scale](https://designed-to-scale.vercel.app/) (9 bab, 40 pelajaran). Alasan rinci ada di dokumen yang ditautkan; berkas ini hanya peta.
+Dicek ke kode 24 Desember 2026, di atas branch launch `ai/claude-unslop-dashboard` (`fda0c59`). Baris Load Balancing, Caching, Files & Media, Timeouts & Retries, dan Testing diperbarui 26 Desember 2026 untuk branch `ai/claude-semua-perangkat`. Daftar topiknya mengikuti kurikulum [designed-to-scale](https://designed-to-scale.vercel.app/) (9 bab, 40 pelajaran). Alasan rinci ada di dokumen yang ditautkan; berkas ini hanya peta.
 
 **Kesimpulan:** arsitektur SPA statis + Supabase sudah sesuai untuk satu sekolah (perkiraan puncak sekitar 10 permintaan per detik). Yang kurang adalah kesiapan operasi: backup, pemantauan yang benar-benar berjalan, urutan rilis, dan uji dengan akun nyata.
 
@@ -24,9 +24,9 @@ Arti status:
 | Topik | Status | Di proyek ini |
 | --- | --- | --- |
 | Vertical vs Horizontal | Ada | Frontend lewat CDN; database dinaikkan kelasnya hanya bila CPU terus di atas 70% |
-| Load Balancing | Tidak dipakai | Ditangani CDN dan Supabase |
+| Load Balancing | Ada | Di produksi oleh Cloudflare. Untuk server sekolah atau uji lokal: `npm run server` menjalankan 2-3 salinan aplikasi di belakang penyeimbang dan mengganti salinan yang mati ([INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md)). Database tetap satu |
 | Stateless Services | Ada | Identitas dibawa JWT pada setiap permintaan |
-| Caching | Ada | Aset `immutable` dan service worker. Respons data anak sengaja tidak di-cache |
+| Caching | Ada | Aset `immutable`, service worker untuk semua halaman, dan cache kueri di memori untuk peran dan rujukan sekolah (5 menit). Data murid sengaja tidak di-cache |
 | Content Delivery | Sebagian | Konfigurasi Cloudflare siap, situsnya belum tayang (D15) |
 
 ## 3. Data & Storage
@@ -43,7 +43,7 @@ Arti status:
 | CAP & Consistency | Ada | Server konsisten; absensi boleh dicatat offline lalu dicocokkan ([SISTEM_TERDISTRIBUSI.md](SISTEM_TERDISTRIBUSI.md)) |
 | Consensus & Leaders | Tidak dipakai | Hanya satu database utama |
 | Transactions & Isolation | Ada | Satu RPC satu transaksi, ditambah kolom `revision` |
-| Files & Media | Sebagian | Bucket privat dengan batas ukuran. Kompresi gambar dan backup berkas belum ada |
+| Files & Media | Sebagian | Bucket privat dengan batas ukuran. Foto dikecilkan di perangkat sebelum diunggah. Backup berkas belum ada |
 
 ## 4. Communication
 
@@ -60,7 +60,7 @@ Arti status:
 | --- | --- | --- |
 | Redundancy & Failover | **Kurang** | Satu project Supabase. Yang dibutuhkan pemulihan teruji, bukan failover |
 | Rate Limiting | Sebagian | Batas login per IP bisa habis saat satu sekolah memakai satu Wi-Fi; Turnstile belum aktif |
-| Timeouts & Retries | Sebagian | Batas 15 detik untuk semua permintaan. `denganRetry` belum dipakai halaman |
+| Timeouts & Retries | Sebagian | Batas 15 detik untuk semua permintaan, tanpa pengulangan setelah batas habis. `denganRetry` belum dipakai halaman |
 | Observability | **Kurang** | Smoke dan drift ada di kode tetapi belum pernah berjalan; galat di ponsel tidak tercatat |
 
 Kegagalan satu halaman tidak lagi menjatuhkan navigasi (`PageErrorBoundary`, 24 Desember 2026). Rincian: [KETAHANAN_SISTEM.md](KETAHANAN_SISTEM.md).
@@ -86,7 +86,7 @@ Kegagalan satu halaman tidak lagi menjatuhkan navigasi (`PageErrorBoundary`, 24 
 
 | Topik | Status | Di proyek ini |
 | --- | --- | --- |
-| Testing | Sebagian | Unit, database, dan browser dengan API tiruan. UAT akun nyata belum ada |
+| Testing | Sebagian | Unit, database, browser dengan API tiruan di Chromium dan WebKit, serta aplikasi terpasang dari build produksi. UAT akun nyata dan uji di iPhone atau Android sungguhan belum ada |
 | CI/CD & Deployments | **Kurang** | CI berjalan. Jalur Cloudflare langsung tayang saat merge, tanpa gerbang rilis ([ARSITEKTUR_INFRA_DEPLOYMENT.md](ARSITEKTUR_INFRA_DEPLOYMENT.md) I4) |
 
 ## 9. Whole Systems
@@ -108,7 +108,7 @@ Kegagalan satu halaman tidak lagi menjatuhkan navigasi (`PageErrorBoundary`, 24 
 | 4 | Project staging | Pemilik | Sebelum data nyata pertama masuk (D20) |
 | 5 | Branch default ke `main` dan variabel smoke | Pemilik | Sebelum hari pertama |
 | 6 | UAT lima peran | Pemilik + agen | Sebelum data sekolah masuk |
-| 7 | Kompresi gambar | Agen | Setelah launch |
+| 7 | Uji di iPhone dan HP Android sungguhan: pasang, masuk, absensi saat offline | Pemilik | Bersama UAT |
 
 Pencatatan galat klien sedang dikerjakan di branch `ai/claude-privasi-galat`. Keputusan D16-D35 ada di [DECISIONS.md](DECISIONS.md).
 

@@ -68,6 +68,8 @@ export function Login() {
         clearThrottle()
         markActivity()
         void recordAuthEvent(client, 'login')
+        // Kabar masuk ke AuthProvider bisa tertahan pemeriksaan sesi lama; tanpa menunggunya dashboard tampil sebagai gagal.
+        await client.auth.getSession()
         navigate('/dashboard', { replace: true })
       }
     } catch { setError('Koneksi bermasalah. Silakan coba lagi.') }

@@ -2,9 +2,11 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Navigate } from 'react-router-dom'
 import { cacheKueri } from '../lib/api/cache'
+import { clearActivity } from '../lib/session-security'
 import { supabase } from '../lib/supabase'
 import { AuthContext, useAuth } from '../components/auth/auth-context'
 import { TwoFactorGate } from '../features/two-factor/TwoFactorGate'
+import { ClosingSession, useIdleExpired } from './idle-expired'
 
 // Token akses berlaku satu jam. Setelah itu pustaka login mencoba memperbaruinya sampai sekitar 25 detik.
 const SESSION_WAIT_MS = 8_000
@@ -33,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Isi cache milik satu akun pada satu tingkat sesi: akun lain, keluar, atau naik lewat 2FA mulai dari kosong.
       if (next?.user.id !== account || event === 'MFA_CHALLENGE_VERIFIED') cacheKueri.kosongkan()
       account = next?.user.id
+      if (event === 'SIGNED_OUT') clearActivity()
       if (active) { setSession(next); setError(''); setLoading(false) }
     })
     const waiting = window.setTimeout(() => {
@@ -58,14 +61,27 @@ function SessionUnavailable({ message }: { message: string }) {
     window.addEventListener('online', retry)
     return () => window.removeEventListener('online', retry)
   }, [])
-  return <section className="login"><p role="alert">{message}</p><button className="button" type="button" onClick={() => window.location.reload()}>Coba lagi</button></section>
+  const [leaving, setLeaving] = useState(false)
+  // Perangkat bersama: akun harus bisa dilepas walau server tidak terjangkau. Setelah lepas, AuthProvider membuka halaman masuk.
+  const leave = async (client: NonNullable<typeof supabase>) => {
+    setLeaving(true)
+    try { await client.auth.signOut({ scope: 'local' }) } catch { /* tombolnya aktif lagi */ }
+    setLeaving(false)
+  }
+  return <section className="login">
+    <p role="alert">{message}</p>
+    <button className="button" type="button" onClick={() => window.location.reload()}>Coba lagi</button>
+    {supabase && <button className="text-button" type="button" disabled={leaving} onClick={() => void leave(supabase!)}>{leaving ? 'Sedang keluar…' : 'Keluar'}</button>}
+  </section>
 }
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading, error } = useAuth()
+  const expired = useIdleExpired()
   if (loading) return <section className="login" role="status">Memuat sesi…</section>
   if (error) return <SessionUnavailable message={error} />
   if (!session) return <Navigate to="/login" replace />
+  if (expired) return <ClosingSession />
   const page = <Fragment key={session.user.id}>{children}</Fragment>
   // Key per akun, bukan per token: token diperbarui otomatis tiap jam, dan
   // remount di sana akan menghapus isian formulir yang belum disimpan.

@@ -161,7 +161,7 @@ function SessionNavigation({ userId, token }: { userId: string; token: string })
   const overflowBadge = overflowHasNotifications ? unreadBadge(unread) : ''
 
   useEffect(() => { setOpen(false) }, [location.key])
-  useEffect(() => { if (role) writePreference(LAST_ROLE_KEY, role) }, [role])
+  useEffect(() => { if (role && role !== 'pending') writePreference(LAST_ROLE_KEY, role) }, [role])
 
   return <>
     {role === 'administrator' && <PendingAccountsBell />}

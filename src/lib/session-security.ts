@@ -28,6 +28,27 @@ export function markActivity(now = Date.now()) {
   try { storage()?.setItem(ACTIVITY_KEY, String(now)) } catch { /* mode privat: penghitung tetap per tab */ }
 }
 
+/** Dipanggil saat akun keluar, agar sisa penghitung tidak langsung mengakhiri sesi berikutnya. */
+export function clearActivity() {
+  try { storage()?.removeItem(ACTIVITY_KEY) } catch { /* diabaikan */ }
+}
+
+export function isIdleExpired(now = Date.now()): boolean {
+  return idleState(readLastActivity() ?? now, now) === 'expired'
+}
+
+const idleListeners = new Set<() => void>()
+
+/** IdleSessionGuard mengabari halaman setiap kali selesai memeriksa penghitung. */
+export function announceIdleCheck() {
+  for (const listener of idleListeners) listener()
+}
+
+export function onIdleCheck(listener: () => void) {
+  idleListeners.add(listener)
+  return () => { idleListeners.delete(listener) }
+}
+
 // Alasan logout otomatis disimpan sementara agar halaman login tetap dapat
 // menjelaskannya, apa pun rute yang dipakai saat sesi hilang (ProtectedRoute juga
 // mengalihkan ke /login tanpa parameter).
@@ -49,10 +70,15 @@ export type AuthAuditEvent = 'login' | 'logout' | 'logout_all'
 
 // Catatan audit bersifat best effort: kegagalan (mis. migration belum diterapkan)
 // tidak boleh menghalangi login atau logout.
-// Batas waktu mencegah koneksi lambat menahan login/logout.
+// Batas waktu mencegah koneksi lambat menahan login/logout. Sinyal batal saja tidak cukup:
+// supabase-js menunggu token lebih dulu, dan pembaruan token bisa lama saat server tidak terjangkau.
 export async function recordAuthEvent(client: SupabaseClient, event: AuthAuditEvent, timeoutMs = 2000): Promise<void> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try { await client.rpc('record_auth_event', { event }).abortSignal(controller.signal) } catch { /* diabaikan */ }
-  finally { clearTimeout(timer) }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<void>(resolve => { timer = setTimeout(() => { controller.abort(); resolve() }, timeoutMs) })
+  const record = async () => {
+    try { await client.rpc('record_auth_event', { event }).abortSignal(controller.signal) } catch { /* diabaikan */ }
+  }
+  await Promise.race([record(), limit])
+  clearTimeout(timer)
 }

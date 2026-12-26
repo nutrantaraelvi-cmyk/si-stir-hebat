@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../components/auth/auth-context'
 import { supabase } from '../lib/supabase'
-import { IDLE_LIMIT_MS, idleState, markActivity, readLastActivity, recordAuthEvent, setIdleLogoutReason, type IdleState } from '../lib/session-security'
+import { announceIdleCheck, IDLE_LIMIT_MS, idleState, isIdleExpired, markActivity, readLastActivity, recordAuthEvent, setIdleLogoutReason, type IdleState } from '../lib/session-security'
 import '../styles/app/IdleSessionGuard.css'
 
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
@@ -26,12 +26,15 @@ export function IdleSessionGuard() {
     const touch = () => {
       const now = Date.now()
       if (now - lastWrite.current < WRITE_THROTTLE_MS) return
+      // Sentuhan setelah batas waktu mengakhiri sesi, bukan menghidupkannya lagi.
+      if (isIdleExpired(now)) { check(); return }
       lastWrite.current = now
       markActivity(now)
     }
     const check = () => {
       const next = idleState(readLastActivity() ?? Date.now(), Date.now())
       setState(next)
+      announceIdleCheck()
       if (next === 'expired' && !signingOut.current) {
         signingOut.current = true
         void (async () => {

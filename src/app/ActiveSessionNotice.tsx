@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../components/auth/auth-context'
 import { supabase } from '../lib/supabase'
+import { ClosingSession, useIdleExpired } from './idle-expired'
 import { recordAuthEvent } from '../lib/session-security'
 
 export function ActiveSessionNotice({ destination }: { destination: 'login' | 'daftar' }) {
   const { session } = useAuth()
+  const expired = useIdleExpired()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -23,6 +25,7 @@ export function ActiveSessionNotice({ destination }: { destination: 'login' | 'd
     finally { setBusy(false) }
   }
 
+  if (expired) return <ClosingSession />
   return <section className="login active-session-notice" aria-labelledby="active-session-title">
     <h1 id="active-session-title">Sesi akun masih aktif</h1>
     <p><strong>{session?.user.email}</strong> masih masuk di perangkat ini.</p>

@@ -62,3 +62,41 @@ test('gagal masuk karena server tidak terjangkau tidak dihitung sebagai salah ka
   }
   await expect(masuk).toBeEnabled()
 })
+
+test('akun bisa dikeluarkan dari perangkat walau sesinya belum bisa diperiksa', async ({ page }) => {
+  await masukLaluTokenKedaluwarsa(page)
+  await page.goto('/absensi')
+  await page.clock.runFor(8_500)
+  await page.getByRole('button', { name: 'Keluar' }).click()
+  await expect.poll(async () => { await page.clock.runFor(1_000); return new URL(page.url()).pathname }, { intervals: [50] }).toBe('/login')
+  await expect(page.getByLabel('Email')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('sb-school-abc-auth-token'))).toBeNull()
+})
+
+test('masuk saat sesi lama masih diperiksa langsung membuka dashboard', async ({ page }) => {
+  let lepaskan = () => {}
+  const lama = new Promise<void>(selesai => { lepaskan = selesai })
+  await masukSebagai(page, 'teacher', async (_, url) => {
+    if (url.searchParams.get('grant_type') === 'refresh_token') await lama
+    return false
+  })
+  await page.addInitScript(() => {
+    const kunci = 'sb-school-abc-auth-token'
+    const sesi = JSON.parse(localStorage.getItem(kunci)!)
+    localStorage.setItem(kunci, JSON.stringify({ ...sesi, expires_at: Math.floor(Date.now() / 1000) - 60 }))
+  })
+  await page.clock.install()
+  await page.goto('/login')
+  await page.clock.runFor(8_500)
+  await page.getByLabel('Email').fill('akun-uji@example.test')
+  await page.getByLabel('Kata sandi', { exact: true }).fill('sandi-uji-benar')
+  const jawaban = page.waitForResponse(respons => respons.url().includes('grant_type=password'))
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click()
+  await jawaban
+  await page.waitForTimeout(500)
+  expect(new URL(page.url()).pathname).toBe('/login')
+  await expect(page.getByRole('button', { name: 'Coba lagi' })).toHaveCount(0)
+  lepaskan()
+  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})

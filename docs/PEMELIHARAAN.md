@@ -105,7 +105,7 @@ tetap. Jangan mengubah peran akun untuk menonaktifkan akses.
 | Gejala | Periksa |
 |---|---|
 | Build produksi gagal saat tanpa env | Disengaja (D3): isi URL dan publishable key valid, atau gunakan env uji untuk gate. |
-| Playwright macet/font aneh | Tes memblokir `fonts.googleapis.com`/`fonts.gstatic.com`; itu normal. |
+| Huruf tidak tampil | Huruf Poppins ada di `src/assets/fonts/` dan dipasang `src/styles/fonts.css`. Tes browser lama masih memblokir host Google; aturan itu tidak berpengaruh lagi. |
 | Port bentrok | Set `PLAYWRIGHT_PORT` unik; jangan menjalankan build bersamaan. |
 | `tsc -b` gagal menulis cache di sandbox | Arahkan cache TypeScript ke `%TEMP%`; jangan mengubah sumber hanya untuk ini. |
 | Menu "hilang" di ponsel | Menu tambahan ada di drawer tombol **Lainnya**; periksa `aria-expanded`. |

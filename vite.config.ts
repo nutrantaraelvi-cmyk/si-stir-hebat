@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { getPublicSupabaseConfig } from './src/lib/config'
 import { APP_VERSION_META, resolveBuildVersion } from './scripts/lib/build-version'
 import { parseHeadersFile, withoutHttpsRules } from './scripts/lib/headers-file.ts'
+import { isOfflineAsset } from './scripts/lib/offline-assets.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -49,14 +50,14 @@ function appVersionMeta(env: Record<string, string | undefined>) {
 }
 
 // Daftar potongan semua halaman untuk public/sw.js, agar halaman yang belum pernah dibuka
-// tersedia saat offline. Pembuat PDF dan pembaca Excel (sekitar 540 KB) tetap diunduh saat dipakai.
+// tersedia saat offline. Pilihan berkasnya ada di scripts/lib/offline-assets.ts.
 function offlinePageList() {
   return {
     name: 'offline-page-list',
     apply: 'build' as const,
     enforce: 'post' as const,
     generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => string }, _options: unknown, bundle: Record<string, unknown>) {
-      const pages = Object.keys(bundle).filter(name => /^assets\/.+\.(?:js|css)$/.test(name) && !/pdf|xlsx/i.test(name))
+      const pages = Object.keys(bundle).filter(isOfflineAsset)
       this.emitFile({ type: 'asset', fileName: 'aset.json', source: JSON.stringify(pages.map(name => `/${name}`)) })
     },
   }

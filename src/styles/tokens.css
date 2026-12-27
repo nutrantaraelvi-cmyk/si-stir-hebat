@@ -2,7 +2,7 @@
  * Token desain SI STIR HEBAT: satu-satunya tempat variabel :root.
  * Palet "pop" (22 Des 2026) mengikuti beranda untuk seluruh aplikasi:
  * latar ungu bertitik, panel krem bergaris tinta tebal dengan bayangan keras,
- * aksen kuning dan pink. Huruf: Poppins (cadangan Figtree).
+ * aksen kuning dan pink. Huruf: Poppins, dilayani sendiri (fonts.css).
  */
 :root {
   /* Warna dasar */
@@ -47,10 +47,10 @@
   --warning-bg: #FEF3C7;
 
   /* Tipografi */
-  --font-body: 'Poppins', 'Figtree', Arial, sans-serif;
-  --font-heading: 'Poppins', 'Figtree', Arial, sans-serif;
-  --font-ui: 'Poppins', 'Figtree', Arial, sans-serif;
-  --font-student: 'Poppins', 'Figtree', Arial, sans-serif;
+  --font-body: 'Poppins', Arial, sans-serif;
+  --font-heading: 'Poppins', Arial, sans-serif;
+  --font-ui: 'Poppins', Arial, sans-serif;
+  --font-student: 'Poppins', Arial, sans-serif;
 
   /* Spasi, radius, sentuhan */
   --space-1: 4px;

@@ -70,7 +70,7 @@ Konsekuensinya, banyak topik slide (orkestrasi, subnet privat, probe Kubernetes,
 **Ada:**
 
 - Semua lalu lintas HTTPS. HSTS dua tahun dan `upgrade-insecure-requests` di `vercel.json`, dijaga `tests/security-headers.test.mjs`. Di branch `ai/claude-cloudflare`, `public/_headers` memuat header yang sama dan tes yang sama memastikan keduanya tidak berbeda.
-- CSP membatasi koneksi keluar ke `self`, `*.supabase.co`, Google Fonts, dan Turnstile.
+- CSP membatasi koneksi keluar ke `self`, `*.supabase.co`, dan Turnstile. Huruf dilayani dari domain sendiri.
 - Peramban hanya memegang kunci publishable: `guard-env.mjs` menghentikan build bila `VITE_SUPABASE_PUBLISHABLE_KEY` bukan kunci publishable yang valid.
 
 **Kenapa tidak ada subnet privat:** Data API Supabase memang dirancang publik dan diamankan RLS per baris. Memindahkannya ke jaringan privat berarti butuh server perantara, dan itu menambah komponen yang bisa down tanpa menambah keamanan berarti untuk beban ini.

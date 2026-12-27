@@ -24,6 +24,9 @@ const belumTersimpan = (page: Page) => page.evaluate(async () => {
   return daftar.length ? ada.filter(aset => !aset).length : -1
 })
 
+/** Ketebalan Poppins yang benar-benar termuat; document.fonts.check() juga bernilai true untuk huruf yang tidak ada. */
+const poppinsTermuat = (page: Page) => page.evaluate(() => [...document.fonts].filter(huruf => /Poppins/.test(huruf.family) && huruf.status === 'loaded').length)
+
 test('aplikasi dan semua halamannya tetap terbuka saat koneksi dan server mati', async ({ page, context }) => {
   const server = await startServer({ folder: FOLDER_BUILD, port: 0, replicas: 2 })
   try {
@@ -32,6 +35,7 @@ test('aplikasi dan semua halamannya tetap terbuka saat koneksi dan server mati',
     await page.clock.install()
     await page.goto(`${server.url}/dashboard`)
     await expect(page.getByRole('navigation', { name: 'Navigasi cepat' }).getByRole('link', { name: 'Absensi', exact: true })).toBeVisible()
+    await expect.poll(() => poppinsTermuat(page), { message: 'huruf dari domain sendiri harus termuat' }).toBeGreaterThan(0)
     await siapLuring(page)
     // Halaman lain disimpan 15 detik setelah aplikasi terbuka.
     await page.clock.fastForward(16_000)

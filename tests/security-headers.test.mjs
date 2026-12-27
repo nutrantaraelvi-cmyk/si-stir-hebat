@@ -17,7 +17,7 @@ test('_headers memasang header keamanan pada semua rute', () => {
   assert.match(header('Strict-Transport-Security') ?? '', /max-age=\d{8,}/)
 })
 
-test('CSP mengizinkan Supabase dan font, tetapi tidak inline script atau eval', () => {
+test('CSP mengizinkan Supabase dan huruf sendiri, tetapi tidak inline script atau eval', () => {
   const csp = header('Content-Security-Policy') ?? ''
   const directive = name => csp.split(';').map(part => part.trim()).find(part => part.startsWith(`${name} `)) ?? ''
   // Satu-satunya skrip luar: Cloudflare Turnstile (CAPTCHA login/daftar/lupa kata sandi).
@@ -27,8 +27,8 @@ test('CSP mengizinkan Supabase dan font, tetapi tidak inline script atau eval', 
   assert.doesNotMatch(csp, /unsafe-eval/)
   assert.match(directive('connect-src'), /https:\/\/\*\.supabase\.co/)
   assert.match(directive('connect-src'), /wss:\/\/\*\.supabase\.co/)
-  assert.match(directive('font-src'), /fonts\.gstatic\.com/)
-  assert.match(directive('style-src'), /fonts\.googleapis\.com/)
+  assert.equal(directive('font-src'), "font-src 'self' data:")
+  assert.equal(directive('style-src'), "style-src 'self' 'unsafe-inline'")
   assert.match(directive('worker-src'), /'self'/)
   assert.equal(directive('frame-ancestors'), "frame-ancestors 'none'")
   assert.equal(directive('object-src'), "object-src 'none'")

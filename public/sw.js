@@ -1,17 +1,14 @@
-// Service worker SI STIR HEBAT: hanya menyimpan cangkang aplikasi (index.html, aset
-// build ber-hash, dan font publik Google) agar halaman terbuka seketika dan tetap
-// tampil saat koneksi sekolah putus. Tidak pernah menyimpan respons Supabase atau
-// data pribadi lain.
+// Service worker SI STIR HEBAT: hanya menyimpan cangkang aplikasi (index.html dan aset
+// build ber-hash, termasuk huruf) agar halaman terbuka seketika dan tetap tampil saat
+// koneksi sekolah putus. Tidak pernah menyimpan respons Supabase atau data pribadi lain.
 const SHELL_CACHE = 'si-stir-shell-v3'
 const ASSET_CACHE = 'si-stir-assets-v2'
-const FONT_CACHE = 'si-stir-fonts-v1'
-const CACHES = [SHELL_CACHE, ASSET_CACHE, FONT_CACHE]
+const CACHES = [SHELL_CACHE, ASSET_CACHE]
 const MAX_ASSETS = 150
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 // Bukan '/index.html': Cloudflare mengalihkannya ke '/' (307), dan browser menolak
 // respons hasil pengalihan sebagai jawaban navigasi, sehingga halaman gagal dibuka.
 const SHELL_URL = '/'
-// Daftar potongan JS/CSS semua halaman, dibuat vite.config.ts saat build.
+// Daftar potongan JS/CSS semua halaman beserta huruf, dibuat vite.config.ts saat build.
 const PAGES_URL = '/aset.json'
 
 const assetsIn = text => [...new Set(text.match(/\/assets\/[^"'\s>]+/g) ?? [])]
@@ -91,7 +88,7 @@ async function trimAssets() {
 function cacheFirst(event, cacheName, after) {
   const { request } = event
   event.respondWith(caches.match(request).then(cached => cached ?? fetch(request).then(response => {
-    if (response.ok || response.type === 'opaque') {
+    if (response.ok) {
       const copy = response.clone()
       event.waitUntil(caches.open(cacheName).then(cache => cache.put(request, copy)).then(after))
     }
@@ -104,10 +101,6 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
 
-  if (FONT_HOSTS.includes(url.hostname)) {
-    cacheFirst(event, FONT_CACHE)
-    return
-  }
   if (url.origin !== self.location.origin) return
 
   if (request.mode === 'navigate') {

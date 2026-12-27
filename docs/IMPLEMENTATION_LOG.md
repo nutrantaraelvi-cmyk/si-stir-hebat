@@ -1,3 +1,11 @@
+## Huruf dilayani sendiri (Claude) - 27 Desember 2026
+
+- Poppins 400-800 (subset latin, 37 KB, lisensi OFL) disimpan di `src/assets/fonts/` dan dipasang `src/styles/fonts.css`. Berkasnya masuk `/assets/` dengan nama ber-hash, sehingga mendapat cache tetap dan ikut tersimpan untuk offline.
+- Google Fonts dihapus dari `index.html`, CSP (`style-src`, `font-src`, `connect-src`) di `_headers` dan `vercel.json`, serta `public/sw.js`. Cache `si-stir-fonts-v1` lama terbuang saat service worker baru aktif.
+- Figtree dilepas: semua variabel huruf sudah mendahulukan Poppins, jadi Figtree hanya cadangan.
+- Tes: `tests/fonts.test.mjs`, tes host luar di `service-worker.test.mjs`, CSP di `security-headers.test.mjs`, dan pemeriksaan huruf termuat di `tests/pwa/luring.spec.ts`.
+- Kalimat Google Fonts di Kebijakan Privasi (PR 2) dihapus setelah versi ini tayang, bukan sebelumnya.
+
 ## Semua perangkat, cache, dan load balancing (Claude) - 26 Desember 2026
 
 Permintaan pemilik 26 Desember (D36). Branch `ai/claude-semua-perangkat`, di atas PR 1 (`c00a456`). Perbaikan bug di bawah punya tes yang gagal pada kode lama.

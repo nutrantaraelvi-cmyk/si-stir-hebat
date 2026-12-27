@@ -6,7 +6,6 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import { parseHeadersFile } from '../scripts/lib/headers-file.ts'
 
 const source = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
 const cangkang = kode => `<!doctype html><title>Data Contoh</title><script type="module" src="/assets/index-${kode}.js"></script>`
@@ -144,17 +143,15 @@ test('respons hasil pengalihan tidak pernah disimpan sebagai cangkang', async ()
   assert.equal(await worker.caches.match('/index.html'), undefined)
 })
 
-test('CSP connect-src mengizinkan setiap host luar yang diambil service worker', async () => {
-  const headers = parseHeadersFile(readFileSync(new URL('../public/_headers', import.meta.url), 'utf8'))
-  const csp = headers.find(rule => rule.path === '/*').headers['Content-Security-Policy']
-  const sources = name => csp.split(';').map(part => part.trim().split(/\s+/)).find(([directive]) => directive === name)?.slice(1) ?? []
-  const pageHosts = [...sources('style-src'), ...sources('font-src')].filter(value => /^https:\/\/[^*]+$/.test(value))
+test('service worker tidak mengambil atau menyimpan apa pun dari host luar', async () => {
+  // Host huruf Google pernah ditangani di sini; sekarang huruf berasal dari /assets/.
   const fetched = []
-  const worker = startWorker({ network: async input => { fetched.push(new URL(absolute(input)).origin); return new Response('ok') } })
-  for (const host of pageHosts) await worker.fetch({ method: 'GET', mode: 'cors', url: `${host}/contoh` })
-  assert.notEqual(fetched.length, 0, 'tes ini harus benar-benar memicu fetch')
-  // fetch() di service worker diperiksa dengan connect-src, bukan style-src/font-src.
-  for (const host of fetched) assert.ok(sources('connect-src').includes(host), `${host} belum ada di connect-src`)
+  const worker = startWorker({ network: async input => { fetched.push(absolute(input)); return new Response('ok') } })
+  for (const url of ['https://fonts.gstatic.com/s/contoh.woff2', 'https://contoh.supabase.co/rest/v1/profiles']) {
+    await worker.fetch({ method: 'GET', mode: 'cors', url })
+  }
+  assert.deepEqual(fetched, [])
+  assert.deepEqual(await worker.caches.keys(), [])
 })
 
 test('permintaan segarkan memasang rilis baru sebelum halaman dimuat ulang', async t => {

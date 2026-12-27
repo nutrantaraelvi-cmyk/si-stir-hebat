@@ -44,7 +44,8 @@ export function IdleSessionGuard() {
           // bisa lebih dulu mengalihkan ke /login. Alasan logout disimpan di atas agar
           // pesan tetap tampil di rute mana pun.
           navigate('/login?sesi=berakhir', { replace: true })
-          try { await client.auth.signOut({ scope: 'local' }) } catch { /* sesi lokal tetap dibersihkan oleh SDK */ }
+          try { await client.auth.signOut({ scope: 'local' }) } catch { /* dicoba lagi pada pemeriksaan berikutnya */ }
+          finally { signingOut.current = false }
         })()
       }
     }

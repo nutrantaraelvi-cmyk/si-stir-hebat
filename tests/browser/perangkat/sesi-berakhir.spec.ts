@@ -51,3 +51,21 @@ test('sesi yang sudah berakhir tidak sempat memuat data saat aplikasi dibuka lag
   await expect(page).toHaveURL(/\/login/)
   expect(dibaca.filter(jalur => /attendance|students|school_classes/.test(jalur))).toEqual([])
 })
+
+test('keluar otomatis yang gagal dicoba lagi, tidak macet di layar menutup akun', async ({ page }) => {
+  await masukSebagai(page, 'teacher')
+  await page.clock.install()
+  await page.goto('/absensi')
+  await expect(judul(page)).toBeVisible()
+  await page.evaluate(() => {
+    const asli = Storage.prototype.removeItem
+    let gagal = 0
+    Storage.prototype.removeItem = function (kunci: string) {
+      if (kunci === 'sb-school-abc-auth-token' && ++gagal <= 3) throw new DOMException('Terkunci', 'InvalidStateError')
+      return asli.call(this, kunci)
+    }
+  })
+  await tinggalkan(page)
+  await expect(menutup(page)).toBeVisible()
+  await expect.poll(async () => { await page.clock.runFor(1_000); return page.getByLabel('Email').count() }, { intervals: [50] }).toBe(1)
+})

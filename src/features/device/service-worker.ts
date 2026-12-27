@@ -1,7 +1,5 @@
 // Percakapan halaman dengan public/sw.js. Tanpa service worker (server dev, HTTP biasa,
 // mode samaran) semua fungsi di sini tetap aman dipanggil.
-const ANSWER_LIMIT_MS = 15_000
-
 type SlowConnection = { saveData?: boolean; effectiveType?: string }
 
 const controller = () => navigator.serviceWorker?.controller ?? null
@@ -11,12 +9,12 @@ const controller = () => navigator.serviceWorker?.controller ?? null
  * service worker menjawabnya dengan cangkang tersimpan, yang bisa masih rilis lama.
  * Menghasilkan false tanpa memuat ulang bila rilis barunya belum selesai diunduh.
  */
-export async function reloadToLatest(): Promise<boolean> {
+export async function reloadToLatest(limitMs = 15_000): Promise<boolean> {
   const worker = controller()
   const ready = !worker || await new Promise<boolean>(resolve => {
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = event => resolve(event.data === 'selesai')
-    setTimeout(() => resolve(false), ANSWER_LIMIT_MS)
+    setTimeout(() => resolve(false), limitMs)
     worker.postMessage('segarkan-cangkang', [port2])
   })
   if (ready) window.location.reload()

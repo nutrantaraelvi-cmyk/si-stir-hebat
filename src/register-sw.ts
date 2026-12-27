@@ -14,7 +14,8 @@ export function registerServiceWorker() {
     if (Date.now() - last < 10_000) return
     event.preventDefault()
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
-    void reloadToLatest()
+    // Batasnya pendek: muat ulang yang datang terlambat bisa menghapus isian di halaman lain.
+    void reloadToLatest(5_000)
   })
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js').catch(() => { /* aplikasi tetap berjalan tanpa mode offline */ })

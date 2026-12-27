@@ -19,7 +19,7 @@ export function PrivacyPolicy() {
       <li><strong>Berkas:</strong> lampiran yang diunggah pengguna, misalnya materi, tugas, dokumen sekolah, dan bukti supervisi.</li>
       <li><strong>Catatan keamanan:</strong> waktu masuk dan keluar, perubahan peran, dan jejak perubahan data penting. Layanan autentikasi juga mencatat alamat IP dan jenis browser setiap sesi.</li>
       <li><strong>Laporan galat:</strong> bila aplikasi mengalami galat saat Anda masuk, sekolah menerima pesan galat, jejak teknisnya, halaman tempat galat terjadi, dan akun yang dipakai. Email, token, dan deret angka panjang seperti NISN atau nomor telepon disamarkan sebelum dikirim.</li>
-      <li><strong>Di perangkat Anda:</strong> sesi masuk, pilihan tampilan, dan absensi yang belum terkirim disimpan di browser. Keluarlah dari akun setelah memakai perangkat bersama. Absensi yang belum terkirim tetap ada di perangkat setelah Anda keluar, sampai dikirim atau dihapus.</li>
+      <li><strong>Di perangkat Anda:</strong> sesi masuk, pilihan tampilan, peran yang terakhir dipakai, berkas aplikasi agar halaman terbuka saat offline, dan absensi yang belum terkirim disimpan di browser. Keluarlah dari akun setelah memakai perangkat bersama. Pilihan tampilan dan peran terakhir tetap ada setelah Anda keluar. Absensi yang belum terkirim juga tetap ada sampai dikirim atau dihapus.</li>
     </ul>
 
     <h2>3. Tujuan penggunaan</h2>

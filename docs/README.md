@@ -34,6 +34,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 - **Launch 5 Januari 2027:** [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) (urutan langkah pemilik), [EMAIL_AUTH.md](EMAIL_AUTH.md) (template email Auth dan SMTP), [BUAT_AKUN_MASSAL.md](BUAT_AKUN_MASSAL.md) (akun guru dari CSV), [TEMPLAT_PERSETUJUAN_ORANG_TUA.md](TEMPLAT_PERSETUJUAN_ORANG_TUA.md) (surat persetujuan data murid).
 - **Sesudah launch:** [BACKLOG_SETELAH_LAUNCH.md](BACKLOG_SETELAH_LAUNCH.md) (urutan dan lingkup pekerjaan).
 - Retensi: [PROSEDUR_RETENSI_OPERATOR.md](PROSEDUR_RETENSI_OPERATOR.md), [DRAFT_RETENSI_DATA_ANAK.md](DRAFT_RETENSI_DATA_ANAK.md).
+- Pelindungan data pribadi (draf untuk ditinjau sekolah): [PENILAIAN_DAMPAK_PDP.md](PENILAIAN_DAMPAK_PDP.md), [CATATAN_PEMROSESAN_DATA.md](CATATAN_PEMROSESAN_DATA.md).
 - Data awal: [PONDASI_DAN_PENGISIAN_SEKOLAH.md](PONDASI_DAN_PENGISIAN_SEKOLAH.md).
 
 ## Uji dan kualitas

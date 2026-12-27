@@ -1,3 +1,10 @@
+## Draf dokumen pelindungan data pribadi (Claude) - 27 Desember 2026
+
+- [PENILAIAN_DAMPAK_PDP.md](PENILAIAN_DAMPAK_PDP.md) mengikuti isi minimal PP 33/2026 Pasal 121 ayat (2), dan [CATATAN_PEMROSESAN_DATA.md](CATATAN_PEMROSESAN_DATA.md) mengikuti 13 unsur Pasal 74 ayat (2). Keduanya draf untuk ditinjau sekolah. Tidak ada perubahan kode.
+- Pasal 121 ayat (1) meminta penilaian dibuat sebelum data diproses, jadi pengesahannya dipindah ke langkah 12 GO_LIVE, sebelum data sekolah diisi.
+- Temuan: Kebijakan Privasi dan surat persetujuan belum menyebut lampiran laporan ketidakhadiran dan informasi transfer ke luar negeri; prosedur kebocoran data belum ada; masa simpan 7 Kebiasaan, tugas, absensi guru, dokumen sekolah, dan akun tidak aktif belum ditetapkan.
+- Pasal dibaca dari salinan pindaian, belum dicocokkan dengan JDIH.
+
 ## Kebijakan Privasi, persetujuan saat daftar, dan catatan galat (Claude) - 25 Desember 2026
 
 - Halaman publik `/privasi` dan `/syarat` (`src/app/legal/`), ditautkan dari footer dan form Daftar. Isinya dicocokkan dengan RBAC, retensi D5, kode, dan UU 27/2022. Identitas sekolah diambil dari `src/config/school.ts`.

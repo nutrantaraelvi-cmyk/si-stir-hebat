@@ -10,19 +10,20 @@ import {
   catatAbsensiGuru,
   daftarAbsensiGuru,
   daftarKoreksiAbsensiGuru,
+  namaGuruAbsensi,
   tinjauKoreksiAbsensiGuru,
   type TeacherAttendance,
   type TeacherAttendanceCorrection,
 } from './api/teacher-attendance'
 import { TeacherCorrectionForm } from './TeacherCorrectionForm'
 import { TeacherCorrectionList } from './TeacherCorrectionList'
-import { emptyDraft, formatDate, formatTime, schoolDate, schoolIso, type CorrectionDraft, type CorrectionStatus } from './teacher-attendance-format'
+import { emptyDraft, formatDate, formatTime, rejectionMessage, sameProposal, schoolDate, schoolMoment, unknownTeacher, type CorrectionDraft, type CorrectionStatus } from './teacher-attendance-format'
 
 type PageState =
   | { state: 'loading' }
   | { state: 'denied' }
   | { state: 'error'; message: string }
-  | { state: 'ready'; role: string; items: TeacherAttendance[]; hasMore: boolean; corrections: TeacherAttendanceCorrection[]; correctionsHasMore: boolean }
+  | { state: 'ready'; role: string; today: TeacherAttendance | null; items: TeacherAttendance[]; hasMore: boolean; corrections: TeacherAttendanceCorrection[]; correctionsHasMore: boolean; names: Record<string, string> }
 
 export function TeacherAttendance() {
   const { session } = useAuth()
@@ -61,15 +62,23 @@ export function TeacherAttendance() {
           return
         }
 
-        const [attendance, corrections] = await Promise.all([
+        const recorder = canCheckInTeacherAttendance(role)
+        const today = schoolToday()
+        // Hari ini dibaca terpisah: saringan atau halaman riwayat bisa tidak memuatnya.
+        const [attendance, corrections, own] = await Promise.all([
           daftarAbsensiGuru(client, appliedFrom, appliedThrough, page),
           daftarKoreksiAbsensiGuru(client, correctionStatus, correctionPage),
+          recorder ? daftarAbsensiGuru(client, today, today) : null,
+        ])
+        const names = recorder ? {} : await namaGuruAbsensi(client, [
+          ...attendance.items.map(row => row.teacher_profile_id),
+          ...corrections.items.map(row => row.requester_profile_id),
         ])
         if (!active) return
         setPageState({
-          state: 'ready', role: role as string,
+          state: 'ready', role: role as string, today: own?.items[0] ?? null,
           items: attendance.items, hasMore: attendance.hasMore,
-          corrections: corrections.items, correctionsHasMore: corrections.hasMore,
+          corrections: corrections.items, correctionsHasMore: corrections.hasMore, names,
         })
       } catch {
         if (active) setPageState({ state: 'error', message: 'Absensi guru belum dapat dimuat. Silakan coba lagi.' })
@@ -102,6 +111,8 @@ export function TeacherAttendance() {
     setPage(0)
     setAppliedFrom(from)
     setAppliedThrough(through)
+    // Rentang yang sama pun harus dimuat ulang; tanpa ini halaman berhenti di "Memuat data".
+    setAttempt(value => value + 1)
   }
 
   function changePage(next: number) {
@@ -132,11 +143,16 @@ export function TeacherAttendance() {
       setPageState(current => {
         if (current.state !== 'ready') return current
         const exists = current.items.some(row => row.id === updated.id)
-        return { ...current, items: exists ? current.items.map(row => row.id === updated.id ? updated : row) : [updated, ...current.items] }
+        return { ...current, today: updated, items: exists ? current.items.map(row => row.id === updated.id ? updated : row) : [updated, ...current.items] }
       })
       setSuccess(action === 'check_in' ? 'Absen masuk tercatat.' : 'Absen keluar tercatat.')
-    } catch {
-      setError(`Absen ${action === 'check_in' ? 'masuk' : 'keluar'} belum terkonfirmasi. ID permintaan dipertahankan; coba lagi dengan tombol yang sama.`)
+    } catch (failure) {
+      const rejected = rejectionMessage(action, failure)
+      if (rejected) {
+        setRequests(current => ({ ...current, [action]: undefined }))
+        setAttempt(value => value + 1)
+      }
+      setError(rejected ?? `Absen ${action === 'check_in' ? 'masuk' : 'keluar'} belum terkonfirmasi. ID permintaan dipertahankan; coba lagi dengan tombol yang sama.`)
     } finally {
       setBusy('')
     }
@@ -147,8 +163,9 @@ export function TeacherAttendance() {
     const client = supabase
     if (!client || pageState.state !== 'ready' || !canCheckInTeacherAttendance(pageState.role) || busy) return
     const request = correctionRequest ?? emptyDraft()
-    if (!request.attendance_on) { setError('Pilih tanggal absensi yang akan dikoreksi.'); return }
-    if (!request.proposed_check_in_at && !request.proposed_check_out_at) { setError('Isi minimal satu usulan jam masuk atau jam keluar.'); return }
+    const day = pageState.items.find(row => row.attendance_on === request.attendance_on)
+    if (!day) { setError('Pilih tanggal absensi yang akan dikoreksi.'); return }
+    if (!request.check_in && !request.check_out) { setError('Isi minimal satu usulan jam masuk atau jam keluar.'); return }
     if (request.reason.trim().length < 5) { setError('Alasan koreksi wajib diisi minimal 5 karakter.'); return }
 
     setBusy('correction')
@@ -156,18 +173,21 @@ export function TeacherAttendance() {
     setSuccess('')
     setCorrectionRequest(request)
     try {
-      await ajukanKoreksiAbsensiGuru(client, {
-        request_id: request.request_id,
-        attendance_on: request.attendance_on,
-        proposed_check_in_at: schoolIso(request.proposed_check_in_at),
-        proposed_check_out_at: schoolIso(request.proposed_check_out_at),
+      const proposal = {
+        proposed_check_in_at: schoolMoment(request.attendance_on, request.check_in),
+        proposed_check_out_at: schoolMoment(request.attendance_on, request.check_out),
         reason: request.reason,
-      })
+      }
+      const saved = await ajukanKoreksiAbsensiGuru(client, { request_id: request.request_id, attendance_on: request.attendance_on, ...proposal })
       setCorrectionRequest(null)
-      setSuccess('Koreksi absensi diajukan dan menunggu persetujuan kepala sekolah.')
+      if (sameProposal({ attendance_id: day.id, ...proposal }, saved)) setSuccess('Koreksi absensi diajukan dan menunggu persetujuan kepala sekolah.')
+      else setError('Kiriman pertama ternyata sudah tersimpan, jadi perubahan isian terakhir tidak ikut tercatat. Periksa usulan di Koreksi saya; ajukan koreksi baru bila jamnya masih salah.')
       setAttempt(value => value + 1)
-    } catch {
-      setError('Koreksi belum terkonfirmasi. Isian dan ID permintaan dipertahankan; coba lagi dengan tombol yang sama.')
+    } catch (failure) {
+      const rejected = rejectionMessage('correction', failure)
+      // Jam tercatat yang dibandingkan guru harus yang terbaru.
+      if (rejected) setAttempt(value => value + 1)
+      setError(rejected ?? 'Koreksi belum terkonfirmasi. Isian dan ID permintaan dipertahankan; coba lagi dengan tombol yang sama.')
     } finally {
       setBusy('')
     }
@@ -184,12 +204,14 @@ export function TeacherAttendance() {
     try {
       const updated = await tinjauKoreksiAbsensiGuru(client, item.id, item.revision, decision, note)
       setPageState(current => current.state === 'ready'
-        ? { ...current, corrections: current.corrections.map(row => row.id === updated.id ? updated : row) }
+        ? { ...current, corrections: current.corrections.map(row => row.id === updated.id ? { ...row, ...updated } : row) }
         : current)
       setNotes(current => ({ ...current, [item.id]: '' }))
       setSuccess(decision === 'approved' ? 'Koreksi absensi disetujui.' : 'Koreksi absensi ditolak; absensi tidak berubah.')
-    } catch {
-      setError('Keputusan belum tersimpan. Muat ulang daftar bila koreksi sudah berubah di tab lain, lalu coba lagi.')
+      // Jam tercatat pada riwayat dan pada koreksi lain untuk hari yang sama ikut berubah.
+      setAttempt(value => value + 1)
+    } catch (failure) {
+      setError(rejectionMessage('review', failure) ?? 'Keputusan belum tersimpan. Muat ulang daftar bila koreksi sudah berubah di tab lain, lalu coba lagi.')
     } finally {
       setBusy('')
     }
@@ -201,11 +223,12 @@ export function TeacherAttendance() {
   if (pageState.state === 'denied') return <section className="board teacher-attendance">{heading}<EmptyState>Halaman ini tersedia untuk guru, kepala sekolah, dan administrator.</EmptyState></section>
   if (pageState.state === 'error') return <section className="board teacher-attendance">{heading}<ErrorNotice onRetry={refresh}>{pageState.message}</ErrorNotice></section>
 
-  const { role, items, hasMore, corrections, correctionsHasMore } = pageState
+  const { role, items, hasMore, corrections, correctionsHasMore, names } = pageState
   const recorder = canCheckInTeacherAttendance(role)
   const reviewer = canReviewTeacherAttendance(role)
   const today = schoolToday()
-  const todayRow = items.find(row => row.attendance_on === today)
+  // Halaman yang dibiarkan terbuka melewati tengah malam masih menyimpan baris kemarin.
+  const todayRow = pageState.today?.attendance_on === today ? pageState.today : null
 
   return <section className="board teacher-attendance">
     {heading}
@@ -245,6 +268,7 @@ export function TeacherAttendance() {
             <span className="badge">Masuk {formatTime(row.check_in_at)}</span>
             <span className="badge">Keluar {formatTime(row.check_out_at)}</span>
           </div>
+          {!recorder && <h3>{names[row.teacher_profile_id] ?? unknownTeacher}</h3>}
           <p className="help">Revisi {row.revision}. Waktu ditampilkan dalam {SCHOOL_TIME_LABEL}.</p>
         </article>)}</div>}
       <TruncationNotice hasMore={hasMore}/>
@@ -254,7 +278,7 @@ export function TeacherAttendance() {
         <button className="text-button" type="button" disabled={!hasMore || Boolean(busy)} onClick={() => changePage(page + 1)}>Berikutnya</button>
       </nav>
     </section>
-    <TeacherCorrectionList role={role} corrections={corrections} hasMore={correctionsHasMore} status={correctionStatus} page={correctionPage} busy={busy} notes={notes}
+    <TeacherCorrectionList role={role} corrections={corrections} names={names} hasMore={correctionsHasMore} status={correctionStatus} page={correctionPage} busy={busy} notes={notes}
       onStatus={changeCorrectionView} onPage={setCorrectionPage}
       onNote={(id, value) => setNotes(current => ({ ...current, [id]: value }))}
       onReview={(item, decision) => void review(item, decision)} />

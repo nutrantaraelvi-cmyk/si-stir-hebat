@@ -132,7 +132,9 @@ async function mockSupabase(page: Page, role: string, initial: DocumentRow[]) {
         patches += 1
         const payload = request.postDataJSON()
         const current = documents[0]
-        const updated = { ...current, ...payload, status: (payload.status ?? current.status) as DocumentStatus, revision: payload.revision, review_note: payload.review_note ?? current.review_note }
+        // Seperti database: kolom revision tidak boleh dikirim klien dan dinaikkan trigger.
+        if ('revision' in payload) return json({ code: '42501', message: 'permission denied for table school_documents' }, 403)
+        const updated = { ...current, ...payload, status: (payload.status ?? current.status) as DocumentStatus, revision: current.revision + 1, review_note: payload.review_note ?? current.review_note }
         documents[0] = updated
         if (typeof payload.file_path === 'string') {
           const currentVersions = versions.get(current.id) ?? []

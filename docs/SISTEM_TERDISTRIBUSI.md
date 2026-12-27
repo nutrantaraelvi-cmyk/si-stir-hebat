@@ -48,8 +48,9 @@ Cara SI STIR HEBAT menanganinya:
 
 1. **Tulis selalu membawa bukti versi atau kunci idempoten.** Setiap perubahan absensi membawa `revision` yang terakhir dilihat; impor, laporan izin wali, dan absensi guru membawa `request_id` dari klien.
 2. **Retry hanya untuk galat `retryable`** (jaringan, timeout, server, batas laju), dengan jeda 300 ms sampai 5 detik ditambah jitter 20%. Mutasi tanpa kunci idempoten tidak boleh di-retry ([retry.ts](../src/lib/api/retry.ts)).
-3. **Rekonsiliasi saat versi bentrok.** Bila kiriman ulang ditolak `40001`, aplikasi membaca ulang status tersimpan. Bila sama dengan yang dikirim, hasilnya `duplicate` (tulisan pertama sebenarnya sudah masuk). Bila beda, hasilnya `conflict` dan guru memutuskan ([offline-queue.ts](../src/features/attendance/offline-queue.ts) `classifySync`).
-4. **Kegagalan sebagian tidak disembunyikan.** Ekspor ditolak bila salah satu pembacaan gagal; daftar yang terpotong diberi tanda lewat sentinel `hasMore` ([TruncationNotice.tsx](../src/components/ui/TruncationNotice.tsx)).
+3. **Rekonsiliasi saat versi bentrok.** Bila kiriman ulang ditolak `40001`, aplikasi membaca ulang status dan revisi tersimpan per siswa. Siswa yang statusnya sudah sama dianggap tercatat (tulisan pertama sebenarnya sudah masuk), siswa yang revisinya belum berubah dikirim ulang sekali, dan hanya siswa yang memang diubah orang lain yang menjadi `conflict` untuk diputuskan guru ([offline-queue.ts](../src/features/attendance/offline-queue.ts) `syncEntry`). Satu sesi hanya punya satu entri menunggu berisi tanda terbaru.
+4. **Tanda yang belum disimpan terikat revisi.** Saat data dimuat ulang, tanda untuk catatan yang baru diubah pengguna lain dilepas dan nama siswanya disebut; tanda lain tetap ada ([attendance-model.ts](../src/features/attendance/attendance-model.ts) `keepMarks`).
+5. **Kegagalan sebagian tidak disembunyikan.** Ekspor ditolak bila salah satu pembacaan gagal; daftar yang terpotong diberi tanda lewat sentinel `hasMore` ([TruncationNotice.tsx](../src/components/ui/TruncationNotice.tsx)).
 
 ### Pilihan CAP
 

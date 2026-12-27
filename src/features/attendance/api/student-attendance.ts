@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasMoreReferences, referenceLimit } from '../../../utils/references.ts'
-import type { AttendanceChange, AttendanceRecord, AttendanceStatus } from '../attendance-model.ts'
+import type { AttendanceChange, AttendanceRecord, SavedMark } from '../attendance-model.ts'
 import type { AttendanceHistoryItem } from '../AttendanceHistory.tsx'
 import type { ReportRecord } from '../report-model.ts'
 
@@ -63,7 +63,7 @@ export async function kelasPenugasanGuru(client: SupabaseClient, userId: string)
 
 export async function daftarCatatanSesi(client: SupabaseClient, sessionId: string): Promise<AttendanceRecord[]> {
   requireId(sessionId, 'Sesi absensi')
-  const { data, error } = await client.from('attendance_records').select('id,session_id,student_code,student_name,status,revision')
+  const { data, error } = await client.from('attendance_records').select('id,session_id,student_code,student_name,status,revision,updated_by')
     .eq('session_id', sessionId).order('student_name').limit(MAX_ROSTER + 1)
   if (error) throw error
   const rows = (data ?? []) as AttendanceRecord[]
@@ -80,13 +80,20 @@ export async function riwayatPerubahanAbsensi(client: SupabaseClient, recordIds:
   return { items: rows.slice(0, MAX_HISTORY), truncated: rows.length > MAX_HISTORY }
 }
 
+// 404 kosong dari gateway diteruskan supabase-js sebagai sukses tanpa data. Tanpa cek ini
+// absensi yang tidak pernah tercatat dilaporkan tersimpan dan dihapus dari antrean luring.
+function savedCount(data: unknown): number {
+  if (typeof data !== 'number') throw new Error('Jawaban server tidak dikenali.')
+  return data
+}
+
 /** Satu transaksi di server; gagal dengan kode 40001 bila revisi sudah diubah orang lain. */
 export async function simpanAbsensi(client: SupabaseClient, sessionId: string, changes: readonly AttendanceChange[]): Promise<number> {
   requireId(sessionId, 'Sesi absensi')
   if (!changes.length) throw new Error('Belum ada perubahan absensi untuk disimpan.')
   const { data, error } = await client.rpc('record_attendance', { target_session: sessionId, changes })
   if (error) throw error
-  return Number(data)
+  return savedCount(data)
 }
 
 export async function buatSesiAbsensi(client: SupabaseClient, classId: string, heldOn: string): Promise<string> {
@@ -97,11 +104,11 @@ export async function buatSesiAbsensi(client: SupabaseClient, classId: string, h
   return (data as { id: string }).id
 }
 
-export async function statusCatatanSaatIni(client: SupabaseClient, recordIds: readonly string[]): Promise<Record<string, AttendanceStatus | null>> {
+export async function catatanSaatIni(client: SupabaseClient, recordIds: readonly string[]): Promise<Record<string, SavedMark>> {
   if (!recordIds.length) return {}
-  const { data, error } = await client.from('attendance_records').select('id,status').in('id', [...recordIds])
+  const { data, error } = await client.from('attendance_records').select('id,status,revision').in('id', [...recordIds])
   if (error) throw error
-  return Object.fromEntries(((data ?? []) as { id: string; status: AttendanceStatus | null }[]).map(row => [row.id, row.status]))
+  return Object.fromEntries(((data ?? []) as (SavedMark & { id: string })[]).map(({ id, status, revision }) => [id, { status, revision }]))
 }
 
 export async function riwayatImporAbsensi(client: SupabaseClient, sessionId: string): Promise<AttendanceImportItem[]> {
@@ -136,7 +143,7 @@ export async function imporAbsensi(client: SupabaseClient, input: ImportInput): 
     source_rows: input.sourceRows,
   })
   if (error) throw error
-  return Number(data)
+  return savedCount(data)
 }
 
 export async function sesiRekapAbsensi(client: SupabaseClient, classId: string, start: string, end: string, signal?: AbortSignal): Promise<{ id: string; held_on: string }[]> {

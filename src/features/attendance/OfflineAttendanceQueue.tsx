@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import type { AttendanceStatus } from './attendance-model'
-import { simpanAbsensi, statusCatatanSaatIni } from './api/student-attendance'
-import { classifySync, readQueue, writeQueue, type QueuedAttendance } from './offline-queue'
+import { catatanSaatIni, simpanAbsensi } from './api/student-attendance'
+import { readQueue, syncEntry, writeQueue, type QueuedAttendance } from './offline-queue'
 import { formatSchoolDateTime } from '../../utils/date'
 
 const stateLabels: Record<QueuedAttendance['state'], string> = {
@@ -10,6 +9,7 @@ const stateLabels: Record<QueuedAttendance['state'], string> = {
   conflict: 'Konflik: data sudah diubah di perangkat lain',
   rejected: 'Ditolak server',
 }
+const pausedMessage = 'Antrean belum terkirim dan tetap tersimpan di perangkat ini. Pastikan koneksi stabil dan Anda masih masuk, lalu tekan Kirim sekarang.'
 
 export function OfflineAttendanceQueue({ userId, version, onSynced }: { userId: string; version: number; onSynced: () => void }) {
   const [queue, setQueue] = useState<QueuedAttendance[]>(() => readQueue(userId))
@@ -31,20 +31,25 @@ export function OfflineAttendanceQueue({ userId, version, onSynced }: { userId: 
     let synced = 0
     let duplicates = 0
     let problems = 0
+    let paused = false
+    // Daftar di layar tertinggal: sebagian kiriman tercatat, atau pengguna lain mengubah datanya.
+    let stale = false
     try {
       for (const entry of entries) {
-        const error = await simpanAbsensi(client, entry.sessionId, entry.changes).then(() => null, (failure: unknown) => failure as { code?: string; message?: string })
-        let current: Record<string, AttendanceStatus | null> | undefined
-        if (error?.code === '40001') current = await statusCatatanSaatIni(client, entry.changes.map(change => change.id)).catch(() => ({}))
-        const outcome = classifySync(error, entry.changes, current)
-        if (outcome === 'retry') break
+        const { outcome, changes } = await syncEntry(
+          entry.changes,
+          batch => simpanAbsensi(client, entry.sessionId, batch).then(() => null, (failure: unknown) => failure as { code?: string; message?: string }),
+          ids => catatanSaatIni(client, ids),
+        )
+        if (outcome === 'retry') { paused = true; break }
+        if (outcome === 'conflict' || changes.length < entry.changes.length) stale = true
         const rest = readQueue(userId)
         if (outcome === 'synced' || outcome === 'duplicate') {
           writeQueue(userId, rest.filter(item => item.id !== entry.id))
           if (outcome === 'synced') synced++
           else duplicates++
         } else {
-          writeQueue(userId, rest.map(item => item.id === entry.id ? { ...item, state: outcome } : item))
+          writeQueue(userId, rest.map(item => item.id === entry.id ? { ...item, state: outcome, changes } : item))
           problems++
         }
       }
@@ -58,8 +63,8 @@ export function OfflineAttendanceQueue({ userId, version, onSynced }: { userId: 
       duplicates && `${duplicates} antrean ternyata sudah tersimpan sebelumnya`,
       problems && `${problems} antrean perlu ditinjau`,
     ].filter(Boolean)
-    if (parts.length) setMessage(`${parts.join('; ')}.`)
-    if (synced || duplicates) onSynced()
+    setMessage([parts.length > 0 && `${parts.join('; ')}.`, paused && pausedMessage].filter(Boolean).join(' '))
+    if (stale) onSynced()
   }, [userId, onSynced])
 
   useEffect(() => {

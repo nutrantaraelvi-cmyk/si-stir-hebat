@@ -192,7 +192,7 @@ Tanpa proses jangka panjang, tidak ada liveness/readiness probe. Padanannya:
 
 Yang "dimatikan" saat rilis bukan server, tetapi versi aplikasi yang sedang terbuka di peramban. Penanganannya:
 
-- **Service worker** (`public/sw.js`) memakai stale-while-revalidate untuk navigasi: cangkang lama tampil seketika, cangkang baru diambil di latar belakang, dan dipakai pada kunjungan berikutnya. Cache lama dibersihkan saat versi SW berganti.
+- **Service worker** (`public/sw.js`) memakai stale-while-revalidate untuk navigasi: cangkang lama tampil seketika, cangkang baru diambil di latar belakang, dan dipakai pada kunjungan berikutnya. Cache lama dibersihkan saat versi SW berganti. Cangkang disimpan dari `/`, bukan `/index.html`: Cloudflare mengalihkan `/index.html` (307), dan peramban menolak respons hasil pengalihan untuk navigasi. Respons semacam itu tidak pernah disimpan.
 - **Chunk hilang:** `register-sw.ts` menangkap `vite:preloadError` dan memuat ulang sekali (dibatasi 10 detik agar tidak berulang).
 - **Mutasi yang sedang berjalan:** semua mutasi membawa `request_id`, jadi aman diulang bila jaringan putus di tengah rilis. Presensi yang diisi saat offline tersimpan di antrean (`offline-queue.ts`) dan dikirim saat tersambung.
 

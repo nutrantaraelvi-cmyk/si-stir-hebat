@@ -27,10 +27,12 @@ export type TeacherAttendanceCorrection = {
   review_note: string
   revision: number
   created_at: string
+  /** Absensi yang dikoreksi. Hanya ikut pada hasil daftar, tidak pada hasil RPC. */
+  teacher_attendance?: Pick<TeacherAttendance, 'attendance_on' | 'check_in_at' | 'check_out_at'> | null
 }
 
 const attendanceColumns = 'id,teacher_profile_id,attendance_on,check_in_at,check_out_at,check_in_request_id,check_out_request_id,revision,created_at,updated_at'
-const correctionColumns = 'id,request_id,attendance_id,requester_profile_id,proposed_check_in_at,proposed_check_out_at,reason,status,reviewed_by,reviewed_at,review_note,revision,created_at'
+const correctionColumns = 'id,request_id,attendance_id,requester_profile_id,proposed_check_in_at,proposed_check_out_at,reason,status,reviewed_by,reviewed_at,review_note,revision,created_at,teacher_attendance(attendance_on,check_in_at,check_out_at)'
 
 export async function daftarAbsensiGuru(client: SupabaseClient, from: string, through: string, page = 0): Promise<{ items: TeacherAttendance[]; hasMore: boolean }> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(through) || from > through || !Number.isSafeInteger(page) || page < 0 || page > 10000) {
@@ -89,6 +91,15 @@ export async function daftarKoreksiAbsensiGuru(client: SupabaseClient, status: T
   const { data, error } = await client.from('teacher_attendance_corrections').select(correctionColumns).eq('status', status)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).range(page * 25, page * 25 + 25)
   if (error) throw error
-  const rows = (data ?? []) as TeacherAttendanceCorrection[]
+  const rows = (data ?? []) as unknown as TeacherAttendanceCorrection[]
   return { items: rows.slice(0, 25), hasMore: rows.length > 25 }
+}
+
+/** Nama guru per id profil, untuk kepala sekolah dan administrator (RLS `people_read`). */
+export async function namaGuruAbsensi(client: SupabaseClient, profileIds: readonly string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(profileIds)]
+  if (!unique.length) return {}
+  const { data, error } = await client.from('teachers').select('profile_id,name').in('profile_id', unique)
+  if (error) throw error
+  return Object.fromEntries(((data ?? []) as { profile_id: string; name: string }[]).map(row => [row.profile_id, row.name]))
 }

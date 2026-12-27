@@ -76,6 +76,7 @@ Baris berikut harus `L` sebelum guru mulai memakai aplikasi (D19). Satu `G` di s
 | U-04 | Muat ulang setelah masuk, lalu keluar. | Sesi bertahan setelah muat ulang; setelah keluar rute terlindungi dialihkan ke `/login`. | D+M | | |
 | U-05 | `/akun` ubah nama lalu simpan. | Nama tersimpan dan tampil; peran tidak dapat diubah dari UI. | D+M | | |
 | U-06 | `/lupa-kata-sandi` lalu buka tautan email ke `/kata-sandi`. | Pesan tidak mengungkap status email; kata sandi min. 8 karakter dan konfirmasi harus sama. | D | | |
+| U-06b | Ulangi U-06 dengan akun uji yang memakai 2FA. | Setelah tautan dibuka, kode 2FA diminta lebih dulu; formulir kata sandi baru tampil sesudah kode benar, dan kata sandi baru dapat dipakai masuk. | D+M | | |
 | U-07 | Tanpa login buka `/dashboard`, `/sekolah`, `/absensi`. | Dialihkan ke `/login`; tidak ada data. | D+M | | |
 | U-08 | Periksa panel login produksi. | Tidak ada panel "Mode demo aktif" dan tidak ada akun sintetis. | D+M | | |
 | U-09 | Jalankan satu alur utama dengan keyboard saja. | Fokus terlihat, urutan tab logis, Escape menutup dialog konfirmasi. | D+M | | |
@@ -224,8 +225,10 @@ Semua baris di bawah **belum dijalankan dengan akun sekolah nyata**. Catat revis
 | TA-05 | A membuka `/absensi-guru`. | Riwayat absensi guru dan koreksi terbaca tanpa tombol aksi; teks menjelaskan administrator tanpa tindakan perubahan. | D+M | | |
 | TA-06 | S atau W membuka `/absensi-guru` lewat URL. | Ditolak dengan "Halaman ini tersedia untuk guru, kepala sekolah, dan administrator."; tidak ada baris absensi tampil. | D+M | | Penolakan S, W, dan akun menunggu diuji browser dengan API tiruan tanpa pembacaan `teacher_attendance` (6/6, desktop + ponsel). |
 | TA-07 | Guru dengan 26 baris riwayat membuka `/absensi-guru`, tekan "Berikutnya", lalu "Sebelumnya" pada riwayat absensi. | Halaman 1 menampilkan 25 baris dan indikator "Daftar terpotong; muat halaman berikutnya."; halaman 2 menampilkan baris ke-26 tanpa indikator; penanda "Halaman N" berubah. | D+M | | Diuji browser dengan API tiruan (2/2, desktop + ponsel, 11,4 dtk bersama dokumen, port 5191). |
+| TA-08 | G memilih tanggal yang belum punya jam keluar, mengisi "Usulan jam keluar" saja, lalu mengirim. K menyetujuinya. | Koreksi diterima; kartu di sisi K menampilkan nama guru, tanggal absensi, jam tercatat, dan jam usulan; setelah disetujui jam masuk tidak berubah dan jam keluar terisi. | D+M | | |
 | KM-02 | K, A, S, atau akun menunggu membuka `/komunikasi` lewat URL. | Ditolak "Fitur komunikasi hanya tersedia untuk guru dengan penugasan aktif dan wali terverifikasi."; daftar penerima/pesan tidak dimuat; tautan Komunikasi tidak tampil. | D+M | | Penolakan keempat peran diuji browser dengan API tiruan (8/8, desktop + ponsel). |
 | KM-03 | Guru dengan 26 pesan membuka `/komunikasi`, tekan "Berikutnya", lalu "Sebelumnya". | Halaman 1 menampilkan 25 pesan dan indikator "Daftar terpotong; muat halaman berikutnya."; halaman 2 menampilkan pesan ke-26 tanpa indikator; tidak ada baris terlewat di batas halaman. | D+M | | Diuji browser dengan API tiruan (2/2, desktop + ponsel, 11,7 dtk, port 5191). |
+| KM-04 | Guru kelas yang mengampu beberapa mapel dan lebih dari 25 murid membuka `/komunikasi`, lalu mengirim pesan ke wali murid terakhir di daftar. | Setiap pasangan murid dan wali tampil tepat satu kali di pilihan, termasuk yang di luar 25 pertama; pesan sampai ke wali itu. | D+M | | |
 | R-01 | A membuka `/sekolah` dengan lebih dari 1.000 referensi master. | Muncul pemberitahuan "Sebagian daftar referensi dipotong…" alih-alih galat. | D | | Butuh data seed besar; jangan memakai data siswa nyata. |
 
 ## 10. Setelah UAT

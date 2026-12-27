@@ -2,7 +2,7 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 26 Desember 2026 (WITA).
+Diperbarui: 27 Desember 2026 (WITA).
 
 **Launch bertahap: guru 5 Januari 2027, wali menyusul (D19).** Urutan langkahnya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md), keputusannya D16-D36 di [DECISIONS.md](DECISIONS.md).
 
@@ -16,7 +16,7 @@ Diperbarui: 26 Desember 2026 (WITA).
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| Semua perangkat, cache, dan load balancing (26 Desember, Claude) | Commit `32edce5`, GitHub Actions, Node 24: CI **hijau semua**, yaitu `static`, `unit` (termasuk PGlite), `db`, `build`, e2e desktop, ponsel, perangkat Chromium, dan perangkat WebKit, serta `verify`. `npm run test:pwa` ikut berjalan di job desktop. Lokal, Node 24.23.0: server penyeimbang tetap menjawab 12.266 permintaan tanpa gagal saat dua dari tiga salinan dimatikan. **Belum diuji:** iPhone, iPad, dan Android sungguhan, serta Supabase sungguhan (alamat produksi tidak ditemukan DNS pada 26 Desember). |
+| Semua perangkat, cache, dan load balancing (27 Desember, Claude) | Commit `fe63951`, sesudah perbaikan hasil tinjauan kode dan keamanan, GitHub Actions, Node 24: CI **hijau semua**, yaitu `static`, `unit` (termasuk PGlite), `db`, `build`, e2e desktop, ponsel, perangkat Chromium, dan perangkat WebKit, serta `verify`. `npm run test:pwa` ikut berjalan di job desktop. Lokal, Node 24.23.0: server penyeimbang tetap menjawab 12.266 permintaan tanpa gagal saat dua dari tiga salinan dimatikan. **Belum diuji:** iPhone, iPad, dan Android sungguhan, serta Supabase sungguhan (alamat produksi masih tidak ditemukan DNS pada 27 Desember). |
 | Perbaikan celah digabung dengan branch launch `503afd6` (25 Desember, Claude) | Node 24.23.0, langkah dijalankan satu per satu: 65 migration dan 5 workflow OK, lint, tipe, build dan bundel OK, **369/369** tes unit/database di 56 berkas. Playwright API tiruan penuh, 606 tes di desktop dan ponsel: 605 lulus pada putaran pertama. Satu tes ponsel `deletion-requests` melewati batas 30 detik saat memori tersisa 250 MB; diulang 10/10 lulus, dan seluruh bagiannya 67/67 lulus. Belum diuji terhadap Supabase sungguhan. |
 | Perbaikan celah hasil audit (25 Desember, Claude) | Branch `ai/claude-celah-keamanan`, Node 24.23.0, langkah `npm run check` dijalankan satu per satu karena memori mesin: 65 migration dan 5 workflow OK, lint, tipe, **360/360** tes unit/database di 54 berkas (tes PGlite dengan `--liftoff-only --wasm-num-compilation-tasks=1`), build dan pemeriksaan bundel OK. Playwright API tiruan penuh **602/602** di desktop dan ponsel. Tes browser baru gagal 22 dari 36 pada kode lama. Belum diuji terhadap Supabase sungguhan. |
 | Branch launch pada `25ff093` (24 Desember, GitHub Actions, Node 24) | CI **hijau semua**: `static`, `unit`, `build`, `db` (Supabase lokal), e2e desktop dan ponsel, gerbang `verify`. Security hijau (gitleaks, CodeQL, npm audit). Pemeriksaan `Workers Builds` merah karena build variables Cloudflare belum diisi. Hasil commit sesudahnya tercatat di PR. |

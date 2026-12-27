@@ -1,6 +1,6 @@
 # Arsitektur autentikasi dan siklus hidup akun
 
-Status: desain, 26 Desember 2026. Disusun dari kode dan migration di branch `ai/claude-unslop-dashboard` (`c00a456`). Belum ada migration, kode aplikasi, atau pengaturan hosted yang diubah oleh dokumen ini.
+Status: desain, 26 Desember 2026. Disusun dari kode dan migration di branch `ai/claude-unslop-dashboard` (`c00a456`). Yang sudah dikerjakan hanya migration dan tes di bagian 2; sisanya masih usulan, dan belum ada yang terpasang di hosted.
 
 Dokumen ini menjelaskan bagaimana sebuah akun lahir, masuk, dibatasi, dipulihkan, dan dihentikan, serta komponen mana yang menegakkan setiap aturannya.
 
@@ -23,7 +23,7 @@ Fondasinya sudah benar dan dipertahankan: Supabase Auth menjawab "siapa", Postgr
 
 Temuan 2 sampai 5 ditutup oleh satu mekanisme: **gerbang sesi tunggal** di database (bagian 5).
 
-## 2. Penghalang launch: `service_role` ditolak gerbang 2FA (**Celah**)
+## 2. Penghalang launch: `service_role` ditolak gerbang 2FA (**Celah**, perbaikan siap dipasang)
 
 Migration `20261224090000` mendaftarkan `school_gate.check_request()` sebagai pre-request PostgREST. PostgREST menjalankannya setelah berganti ke peran pemanggil, sedangkan izinnya hanya diberikan kepada `anon` dan `authenticated`. Skrip `scripts/buat-akun.mjs` memakai `service_role`, sehingga permintaan pertamanya sudah ditolak:
 
@@ -31,30 +31,11 @@ Migration `20261224090000` mendaftarkan `school_gate.check_request()` sebagai pr
 42501 permission denied for schema school_gate
 ```
 
-Ini diperagakan di PGlite dengan semua migration branch launch. Langkah 9, 10, dan 12 di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) bergantung pada skrip itu. Tes yang ada tidak menangkapnya karena stub di `scripts/lib/replay-migrations.mjs` tidak memiliki peran `service_role`.
+Ini diperagakan di PGlite dengan semua migration branch launch. Langkah 9, 10, dan 12 di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) bergantung pada skrip itu. Tes lama tidak menangkapnya karena stub di `scripts/lib/replay-migrations.mjs` waktu itu tidak memiliki peran `service_role`.
 
-**Usulan:** migration baru, misalnya `20261226090000_service_role_gate_access`, dipasang bersama migration launch lain.
+**Perbaikan (27 Desember 2026):** migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan gerbang, ditambah hak tabel yang dipakai skrip. Hak tabel ditulis eksplisit supaya tidak bergantung pada hak bawaan project. Migration ini harus dipasang bersama migration launch lain.
 
-```sql
-begin;
-grant usage on schema school_gate to service_role;
-grant execute on function school_gate.check_request() to service_role;
-
--- Hak tabel ditulis eksplisit: tidak ada migration yang memberikannya, dan
--- Supabase sedang mengubah hak bawaan project baru menjadi opt-in.
-grant select, update (full_name, role) on public.profiles to service_role;
-grant insert on public.profile_role_changes to service_role;
-commit;
-```
-
-Tanpa hak bawaan apa pun, kelima operasi skrip gagal sebelum potongan ini dan berhasil sesudahnya. Tes regresinya menambahkan `service_role` ke stub, lalu menjalankan kelima operasi itu. Setelah project produksi aktif, periksa juga keadaan nyatanya:
-
-```sql
-select has_schema_privilege('service_role', 'school_gate', 'usage'),
-       has_table_privilege('service_role', 'public.profiles', 'select'),
-       has_column_privilege('service_role', 'public.profiles', 'role', 'update'),
-       has_table_privilege('service_role', 'public.profile_role_changes', 'insert');
-```
+`tests/service-role-accounts.test.mjs` menjalankan pre-request lalu kueri skrip sebagai `service_role` tanpa hak bawaan. Kelima tesnya gagal sebelum migration ini dan lulus sesudahnya. Di produksi migration ini belum terpasang; kueri pemeriksaannya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) langkah 6.
 
 ## 3. Komponen dan batas kepercayaan
 
@@ -319,14 +300,14 @@ Migration dipasang sebelum frontend-nya. Setelah data nyata masuk, tahap 1 sampa
 
 | Klaim | Bukti |
 | --- | --- |
-| `service_role` ditolak pre-request, dan potongan di bagian 2 memperbaikinya | Dijalankan di PGlite dengan semua migration, tanpa hak bawaan. Belum di hosted |
+| `service_role` ditolak pre-request, dan migration di bagian 2 memperbaikinya | `tests/service-role-accounts.test.mjs` di PGlite, tanpa hak bawaan. Belum di hosted |
 | Urutan alasan gerbang dan penolakan di tiga jalur | Purwarupa di PGlite: 9 kombinasi peran, faktor, status, dan sesi |
 | Trigger melepas tanda ganti sandi, dan urutan skrip di 5.3 | Purwarupa di PGlite |
 | Pemilik fungsi boleh membaca `auth.sessions` dan menghapus `auth.mfa_factors` di hosted | **Belum.** PGlite memakai tabel tiruan |
 | Pemulihan kata sandi tetap berjalan bila kata sandi lama diwajibkan | **Belum** |
 | Nilai Auth produksi | **Belum**; project dijeda |
 
-Purwarupa itu tidak di-commit. Tes tetapnya ditulis bersama migration tiap tahap.
+Purwarupa gerbang sesi tidak di-commit. Tes tetapnya ditulis bersama migration tiap tahap.
 
 ## 13. Pilihan yang dapat direvisi pemilik
 

@@ -1,3 +1,11 @@
+## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
+
+- **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.
+- Tes baru `tests/service-role-accounts.test.mjs`: kelima tesnya gagal `42501` tanpa migration ini. Dengan izin gerbang saja, empat masih gagal karena hak tabel; dengan migration lengkap semuanya lulus. Stub di `scripts/lib/replay-migrations.mjs` dan `tests/database.test.mjs` kini memiliki peran `service_role` tanpa hak bawaan di tabel.
+- [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) langkah 6 memuat migration ini dan kueri pemeriksaan izinnya.
+- Verifikasi di Node 26.13.0, langkah dijalankan terpisah: 66 migration dan workflow OK, lint, tipe, **374/374** tes unit/database, build dan pemeriksaan bundel OK. Tes browser tidak dijalankan karena kode aplikasi tidak berubah.
+- **Belum diterapkan di hosted** dan belum diuji terhadap Supabase sungguhan. Branch `ai/claude-arsitektur-auth` harus masuk PR 1 sebelum `db push`.
+
 ## Arsitektur autentikasi (Claude) - 26 Desember 2026
 
 - Dokumen baru [ARSITEKTUR_AUTH.md](ARSITEKTUR_AUTH.md): komponen, siklus hidup akun, alur masuk, usulan gerbang sesi tunggal di database, pengaturan Auth, tahapan, dan cara membatalkan.

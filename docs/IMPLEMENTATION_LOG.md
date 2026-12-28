@@ -5,7 +5,7 @@
 - Migration `20261228090000_school_settings_editing`: hak UPDATE administrator untuk kalender, status absensi, dan jenis dokumen, serta RPC `delete_school_calendar_event`. Hak peran lain tidak berubah.
 - Status absensi dan jenis dokumen belum dipakai formulir lain, dan masa simpan tidak menghapus data. Layarnya menyebutkan hal itu.
 - **Belum diterapkan di hosted.** Migration harus terpasang sebelum atau bersama frontend, sesudah branch ini masuk jalur launch.
-- Pemeriksaan di laptop (Node 26): 22 tes unit terkait lulus, `check-migrations` dan `check-ci` OK. Build, tipe, lint, tes PGlite, dan Playwright tidak dapat dijalankan karena memori habis; hasilnya mengikuti CI branch ini.
+- Pemeriksaan di laptop (Node 26): **392/392** tes unit/database, tipe, lint `src`, `check-migrations`, dan `check-ci` lulus. CI pertama (`4e788f4`, Node 24): `static`, `build`, `db`, dan e2e desktop/ponsel hijau; `unit` gagal karena nama sekolah ditulis langsung di halaman Kalender, lalu diperbaiki memakai `SCHOOL.name`.
 
 ## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
 

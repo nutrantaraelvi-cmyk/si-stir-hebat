@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusBadge } from '../../components/ui/StatusBadge'
+import { SCHOOL } from '../../config/school'
 import { supabase } from '../../lib/supabase'
 import { schoolToday } from '../../utils/date'
 import { canManageSchoolSettings, canReadSchoolCalendar } from '../../utils/permissions'
@@ -61,7 +62,7 @@ function CalendarMonth({ canManage }: { canManage: boolean }) {
   }
 
   return <section className="workspace settings-page">
-    <PageHeader title="Kalender sekolah" description="Hari besar, libur, dan kegiatan SDN 03 Wonosari."
+    <PageHeader title="Kalender sekolah" description={`Hari besar, libur, dan kegiatan ${SCHOOL.name}.`}
       actions={canManage && !formOpen ? <button className="button" type="button" onClick={() => edit('new')}>Tambah agenda</button> : undefined} />
     {message && <p className="settings-success" role="status">{message}</p>}
     {error && <ErrorNotice>{error}</ErrorNotice>}

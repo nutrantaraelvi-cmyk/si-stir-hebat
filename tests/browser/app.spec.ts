@@ -129,6 +129,7 @@ async function mockSchool(page: Page, { role = 'administrator', signedIn = true,
     if (url.pathname.endsWith('/rpc/guardian_attendance')) return json([])
     if (url.pathname.endsWith('/rpc/list_pending_school_accounts')) return json([])
     // Jumlah belum dibaca di navigasi; tidak diuji di spec ini.
+    if (url.pathname.endsWith('/grading_settings')) return json([{ kkm: 75 }])
     if (url.pathname.endsWith('/rpc/count_unread_notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: '0' })
     throw new Error(`Unexpected mocked request: ${method} ${url.pathname}`)
   })
@@ -2012,7 +2013,8 @@ for (const role of ['administrator', 'principal', 'teacher', 'student', 'parent'
     const staff = ['administrator', 'principal', 'teacher'].includes(role)
     const learns = ['teacher', 'student', 'parent'].includes(role)
     const expectedLinks: [string, boolean][] = [
-      ['/jadwal', role !== 'pending'], ['/sekolah', role === 'administrator' || role === 'principal'],
+      ['/jadwal', role !== 'pending'], ['/kalender', role !== 'pending'],
+      ['/pengaturan-sekolah', role === 'administrator' || role === 'principal'], ['/sekolah', role === 'administrator' || role === 'principal'],
       ['/akun-sekolah', role === 'administrator'], ['/ruang-orang-tua', role === 'parent'],
       ['/materi', learns], ['/tugas', learns], ['/asesmen', learns],
       ['/dokumen', staff], ['/absensi-guru', staff], ['/akun', true], ['/kata-sandi', true],
@@ -2306,6 +2308,35 @@ test('assessment result shows the KKM label next to the score', async ({ page })
   await page.goto('/asesmen')
   await page.getByRole('button', { name: 'Buka asesmen' }).click()
   await expect(page.getByText('CONTOH01 · Nilai 10 / 20 · Belum tuntas')).toBeVisible()
+})
+
+test('assessment result and academic report follow the KKM stored by the school', async ({ page }) => {
+  await mockAssessments(page, { role: 'student' })
+  await page.route('**/rest/v1/grading_settings?*', route => route.fulfill({ json: [{ kkm: 50 }] }))
+  await page.goto('/asesmen')
+  await page.getByRole('button', { name: 'Buka asesmen' }).click()
+  await expect(page.getByText('CONTOH01 · Nilai 10 / 20 · Tuntas')).toBeVisible()
+  await mockAcademicReport(page)
+  await page.route('**/rest/v1/grading_settings?*', route => route.fulfill({ json: [{ kkm: 50 }] }))
+  await page.goto('/asesmen')
+  await page.getByText('Rekap dan perkembangan akademik', { exact: true }).click()
+  const report = page.getByRole('region', { name: 'Rekap akademik', exact: true })
+  await report.getByRole('button', { name: 'Tampilkan rekap akademik' }).click()
+  await expect(report.getByText('Status KKM memakai batas 50.')).toBeVisible()
+  // Nilai 5 dari 10 dan 10 dari 20 tepat 50 persen; nilai 0 tetap di bawah batas.
+  await expect(report.getByRole('cell', { name: 'Tuntas', exact: true })).toHaveCount(3)
+  await expect(report.getByRole('cell', { name: 'Belum tuntas', exact: true })).toHaveCount(1)
+})
+
+test('academic report refuses to show results when the KKM cannot be read', async ({ page }) => {
+  await mockAcademicReport(page)
+  await page.route('**/rest/v1/grading_settings?*', route => route.fulfill({ status: 403, json: { code: '42501', message: 'denied' } }))
+  await page.goto('/asesmen')
+  await page.getByText('Rekap dan perkembangan akademik', { exact: true }).click()
+  const report = page.getByRole('region', { name: 'Rekap akademik', exact: true })
+  await report.getByRole('button', { name: 'Tampilkan rekap akademik' }).click()
+  await expect(report.getByRole('alert').filter({ hasText: 'gagal dimuat lengkap' })).toBeVisible()
+  await expect(report.getByRole('table')).toHaveCount(0)
 })
 
 for (const [role, defaults] of [

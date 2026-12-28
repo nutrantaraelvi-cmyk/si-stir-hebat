@@ -96,3 +96,9 @@ export const canReadDeletionRequests = (role: RoleInput) => has(role, 'administr
 export const canCreateDeletionRequests = isAdministrator
 export const canDecideDeletionRequests = isPrincipal
 export const canExecuteDeletionRequests = isAdministrator
+
+// Kalender sekolah dibaca lima peran. Pengaturan sekolah (KKM, status absensi guru, jenis
+// dokumen guru, masa simpan) dibuka administrator dan kepala sekolah; hanya administrator mengubah.
+export const canReadSchoolCalendar = canReadNotifications
+export const canReadSchoolSettings = (role: RoleInput) => has(role, 'administrator', 'principal')
+export const canManageSchoolSettings = isAdministrator

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, BookOpen, CalendarDays, CalendarHeart, ClipboardCheck, ClipboardList, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
-import { canReadAssessments, canReadAttendance, canReadHabits, canReadLearning, canReadNotifications, canReadSchedules } from '../../utils/permissions'
+import { canReadAssessments, canReadAttendance, canReadHabits, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolCalendar } from '../../utils/permissions'
 import { habitLabels } from '../../features/student-habits/api'
 import { ServiceCard, type ServiceLink } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
@@ -24,6 +24,7 @@ export function StudentWorkspace() {
   ]
   const updates: ServiceLink[] = [
     ...(canReadNotifications('student') ? [{ to: '/notifikasi', icon: Bell, title: 'Notifikasi', detail: 'Periksa pembaruan untuk akunmu.' }] : []),
+    ...(canReadSchoolCalendar('student') ? [{ to: '/kalender', icon: CalendarHeart, title: 'Kalender sekolah', detail: 'Lihat hari libur dan kegiatan sekolahmu.' }] : []),
     ...(canReadAnnouncements('student') ? [{ to: '/pengumuman', icon: Megaphone, title: 'Kabar sekolah', detail: 'Baca informasi terbaru dari sekolah.' }] : []),
   ]
   const account: ServiceLink[] = [

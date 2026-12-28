@@ -1,8 +1,8 @@
 import { SchoolWhatsAppLink } from '../../components/school/SchoolWhatsAppLink'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, MessageSquare, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, BookOpen, CalendarDays, CalendarHeart, ClipboardCheck, ClipboardList, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, MessageSquare, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
-import { canAccessCommunication, canReadAbsenceReports, canReadGuardianPortal, canReadHabits, canReadLearning, canReadNotifications, canReadSchedules } from '../../utils/permissions'
+import { canAccessCommunication, canReadAbsenceReports, canReadGuardianPortal, canReadHabits, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolCalendar } from '../../utils/permissions'
 import { type ServiceLink, PortalServiceGroups, type PortalServiceGroup } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import '../../styles/app/dashboard/ParentWorkspace.css'
@@ -23,6 +23,7 @@ export function ParentWorkspace() {
   ]
   const connection: ServiceLink[] = [
     ...(canAccessCommunication('parent') ? [{ to: '/komunikasi', icon: MessageSquare, title: 'Komunikasi dengan guru', detail: 'Hubungi guru kelas sesuai tautan keluarga.' }] : []),
+    ...(canReadSchoolCalendar('parent') ? [{ to: '/kalender', icon: CalendarHeart, title: 'Kalender sekolah', detail: 'Lihat hari libur dan kegiatan sekolah ananda.' }] : []),
     ...(canReadAnnouncements('parent') ? [{ to: '/pengumuman', icon: Megaphone, title: 'Kabar sekolah', detail: 'Baca informasi terbaru dari sekolah.' }] : []),
     ...(canReadNotifications('parent') ? [{ to: '/notifikasi', icon: Bell, title: 'Notifikasi', detail: 'Periksa pembaruan untuk akun keluarga.' }] : []),
   ]

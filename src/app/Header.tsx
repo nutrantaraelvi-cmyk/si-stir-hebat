@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UserPen, UsersRound, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, CalendarDays, CalendarHeart, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Settings, Sparkles, Trash2, UserCheck, UserPen, UsersRound, type LucideIcon } from 'lucide-react'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
 import { supabase } from '../lib/supabase'
-import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadDeletionRequests, canReviewDataChanges } from '../utils/permissions'
+import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadDeletionRequests, canReviewDataChanges, canReadSchoolCalendar, canReadSchoolSettings } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
 import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
 import '../styles/app/Header.css'
@@ -18,6 +18,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/': House, '/dashboard': LayoutDashboard, '/sekolah': School, '/akun-sekolah': UsersRound, '/perubahan-data': UserPen,
   '/absensi': ClipboardCheck, '/absensi-guru': UserCheck, '/jurnal': NotebookPen, '/modul-ajar': BookOpen,
   '/materi': Library, '/tugas': ListTodo, '/asesmen': GraduationCap, '/jadwal': CalendarDays,
+  '/kalender': CalendarHeart, '/pengaturan-sekolah': Settings,
   '/komunikasi': MessagesSquare, '/supervisi': Eye, '/pengumuman': Megaphone, '/dokumen': FileText,
   '/tautan-akun': Link2, '/ruang-orang-tua': HeartHandshake, '/laporan-ketidakhadiran': CalendarX,
   '/notifikasi': Bell, '/kebiasaan': Sparkles, '/audit': ScrollText, '/penghapusan-data': Trash2, '/akun': CircleUser,
@@ -47,6 +48,7 @@ function navItems(role: string | null): NavItem[] {
   if (canReadLearning(role)) items.push({ to: '/tugas', label: 'Tugas Kelas' })
   if (canReadAssessments(role)) items.push({ to: '/asesmen', label: 'Asesmen' })
   if (canReadSchedules(role)) items.push({ to: '/jadwal', label: 'Jadwal' })
+  if (canReadSchoolCalendar(role)) items.push({ to: '/kalender', label: 'Kalender' })
   if (canAccessCommunication(role)) items.push({ to: '/komunikasi', label: 'Komunikasi' })
   if (canReadSupervision(role)) items.push({ to: '/supervisi', label: 'Supervisi' })
   if (canReadAnnouncements(role)) items.push({ to: '/pengumuman', label: 'Pengumuman' })
@@ -56,6 +58,7 @@ function navItems(role: string | null): NavItem[] {
   if (canReadAbsenceReports(role)) items.push({ to: '/laporan-ketidakhadiran', label: 'Laporan ketidakhadiran' })
   if (canReadNotifications(role)) items.push({ to: '/notifikasi', label: 'Notifikasi' })
   if (canReadHabits(role)) items.push({ to: '/kebiasaan', label: '7 Kebiasaan' })
+  if (canReadSchoolSettings(role)) items.push({ to: '/pengaturan-sekolah', label: 'Pengaturan' })
   if (canReadAuditLog(role)) items.push({ to: '/audit', label: 'Audit log' })
   if (canReadDeletionRequests(role)) items.push({ to: '/penghapusan-data', label: 'Penghapusan data' })
   items.push({ to: '/akun', label: 'Akun' })

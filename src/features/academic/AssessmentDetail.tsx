@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { labelKetuntasan } from '../../lib/kkm.ts'
+import { KKM_DEFAULT, ambilKkm, labelKetuntasan } from '../../lib/kkm.ts'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
 import { isStaff, isTeacher } from '../../utils/permissions'
 import { assessmentFields, assessmentTypes, parseScore, resultFields, type Assessment, type AssessmentResult } from './assessment-model'
@@ -10,6 +10,7 @@ import '../../styles/features/academic/AssessmentDetail.css'
 export function AssessmentDetail({ id, role, onBack }: { id: string; role: string; onBack: () => void }) {
   const [assessment, setAssessment] = useState<Assessment | null>(null)
   const [rows, setRows] = useState<AssessmentResult[]>([])
+  const [kkm, setKkm] = useState<number>(KKM_DEFAULT)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [error, setError] = useState('')
@@ -32,13 +33,14 @@ export function AssessmentDetail({ id, role, onBack }: { id: string; role: strin
     setLoadError(false)
     void (async () => {
       try {
-        const [header, results] = await Promise.all([
+        const [header, results, currentKkm] = await Promise.all([
           client.from('assessments').select(assessmentFields).eq('id', id).abortSignal(controller.signal).maybeSingle(),
           client.from('assessment_results').select(resultFields).eq('assessment_id', id)
             .order('student_name').order('id').range(page * 20, page * 20 + 20).abortSignal(controller.signal),
+          ambilKkm(client, controller.signal),
         ])
         if (header.error || results.error) throw new Error('Assessment unavailable')
-        if (!controller.signal.aborted) { setAssessment(header.data as Assessment | null); setRows(results.data as AssessmentResult[]) }
+        if (!controller.signal.aborted) { setAssessment(header.data as Assessment | null); setRows(results.data as AssessmentResult[]); setKkm(currentKkm) }
       } catch {
         if (!controller.signal.aborted) setLoadError(true)
       } finally {
@@ -123,7 +125,7 @@ export function AssessmentDetail({ id, role, onBack }: { id: string; role: strin
         {!rows.length && <EmptyState>Belum ada hasil yang dapat ditampilkan pada halaman ini.</EmptyState>}
         {rows.slice(0, 20).map(row => <article key={row.id} className="announcement-editor">
           <h2>{row.student_name}</h2>
-          <p>{row.student_code} · {row.score === null ? 'Belum dinilai' : `Nilai ${row.score} / ${assessment.maximum_score} · ${labelKetuntasan(row.score, assessment.maximum_score)}`}</p>
+          <p>{row.student_code} · {row.score === null ? 'Belum dinilai' : `Nilai ${row.score} / ${assessment.maximum_score} · ${labelKetuntasan(row.score, assessment.maximum_score, kkm)}`}</p>
           {row.feedback && <p className="announcement-body">{row.feedback}</p>}
           {teacher && !formOpen && <button className="button secondary" type="button" onClick={() => { setEditing(row); setMessage('') }}>
             {assessment.status === 'published' ? 'Koreksi nilai' : 'Isi nilai'}

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, Eye, FileText, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, MessageSquare, PenLine, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, BookOpen, CalendarDays, CalendarHeart, ClipboardCheck, ClipboardList, Eye, FileText, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, MessageSquare, PenLine, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
-import { canAccessCommunication, canReadAbsenceReports, canReadAttendance, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules } from '../../utils/permissions'
+import { canAccessCommunication, canReadAbsenceReports, canReadAttendance, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadSchoolCalendar } from '../../utils/permissions'
 import { ServiceCard, type ServiceLink } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
 import '../../styles/app/dashboard/TeacherWorkspace.css'
@@ -28,6 +28,7 @@ export function TeacherWorkspace() {
     ...(canReadTeacherAttendance('teacher') ? [{ to: '/absensi-guru', icon: ClipboardCheck, title: 'Absensi guru', detail: 'Catat waktu masuk/keluar dan ajukan koreksi.' }] : []),
     ...(canReadSupervision('teacher') ? [{ to: '/supervisi', icon: Eye, title: 'Supervisi akademik', detail: 'Lihat jadwal dan hasil supervisi yang tersedia.' }] : []),
     ...(canReadNotifications('teacher') ? [{ to: '/notifikasi', icon: Bell, title: 'Notifikasi', detail: 'Periksa pembaruan untuk akun dan kelas Anda.' }] : []),
+    ...(canReadSchoolCalendar('teacher') ? [{ to: '/kalender', icon: CalendarHeart, title: 'Kalender sekolah', detail: 'Lihat hari besar, libur, dan kegiatan.' }] : []),
     ...(canReadAnnouncements('teacher') ? [{ to: '/pengumuman', icon: Megaphone, title: 'Pengumuman sekolah', detail: 'Baca informasi dan kegiatan terbaru.' }] : []),
   ]
   const account: ServiceLink[] = [

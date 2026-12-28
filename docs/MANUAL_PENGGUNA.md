@@ -41,6 +41,8 @@ Lainnya.
 | Absensi (`/absensi`) | Memantau sesi kehadiran, rekap, dan riwayat koreksi. |
 | Jurnal (`/jurnal`) | Memantau jurnal mengajar guru. |
 | Jadwal (`/jadwal`) | Menyusun jadwal dan meninjau usulan perubahan. |
+| Kalender (`/kalender`) | Menambah, mengubah, dan menghapus hari besar, libur, dan kegiatan. Semua peran dapat membacanya. |
+| Pengaturan (`/pengaturan-sekolah`) | KKM, status absensi guru, jenis dokumen guru, dan masa simpan data. Mengubah KKM langsung mengganti label Tuntas pada semua nilai, termasuk nilai lama. |
 | Modul ajar (`/modul-ajar`) | Meninjau modul yang diajukan guru. |
 | Notifikasi | Pesan dalam aplikasi untuk akun Anda. |
 
@@ -58,6 +60,7 @@ Aturan praktis:
 - Dashboard menampilkan ringkasan sekolah dan status layanan.
 - Supervisi (`/supervisi`): menetapkan dan meninjau tahapan supervisi serta bukti.
 - Pengumuman, jadwal, jurnal, absensi, dan modul ajar tersedia untuk pemantauan.
+- Kalender (`/kalender`) dan Pengaturan (`/pengaturan-sekolah`) dapat dibaca; perubahan dilakukan administrator.
 - Kepala sekolah tidak menyusun materi, tugas, atau asesmen.
 
 ## 5. Guru
@@ -70,6 +73,7 @@ Aturan praktis:
   Draf umpan balik hanya terlihat oleh penulisnya sampai diterbitkan.
 - **Asesmen** (`/asesmen`): susun asesmen, publikasikan nilai, ekspor rekap.
 - **Jadwal** (`/jadwal`): lihat jadwal kelas dan ajukan perubahan bila diizinkan.
+- **Kalender** (`/kalender`): lihat hari besar, libur, dan kegiatan sekolah.
 - **Supervisi** (`/supervisi`): lihat jadwal dan unggah bukti supervisi milik sendiri.
 - **Komunikasi** (`/komunikasi`): pesan internal sekolah; kirim ulang memakai ID yang sama jika
   respons jaringan hilang, sehingga tidak terjadi pesan ganda.
@@ -83,6 +87,7 @@ Aturan praktis:
   tenggat, lihat umpan balik yang sudah diterbitkan.
 - **Asesmen** (`/asesmen`): lihat nilai yang sudah dipublikasikan dan label KKM.
 - **Jadwal** (`/jadwal`): lihat jadwal kelas.
+- **Kalender** (`/kalender`): lihat hari besar, libur, dan kegiatan sekolah.
 - **7 Kebiasaan** (`/kebiasaan`): catat kebiasaan hari ini. Sel kosong berarti **belum diisi**,
   berbeda dari **tidak dilakukan**.
 
@@ -94,6 +99,7 @@ Aturan praktis:
 - **7 Kebiasaan** (`/kebiasaan`): isi checklist harian anak tertaut. Aplikasi tidak memberi
   peringkat, hukuman, atau perbandingan antarsiswa.
 - **Pengumuman** dan **Notifikasi** menampilkan kabar sekolah dan pesan untuk akun Anda.
+- **Kalender** (`/kalender`) menampilkan hari besar, libur, dan kegiatan sekolah.
 - Hanya anak yang tertaut resmi yang terlihat. Jika anak tidak tampil, hubungi pengelola.
 
 ## 8. Notifikasi dan komunikasi

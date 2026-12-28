@@ -1,4 +1,4 @@
-import { statusKetuntasan } from '../../lib/kkm.ts'
+import { labelKetuntasan } from '../../lib/kkm.ts'
 import { assessmentTypes } from './assessment-model.ts'
 
 export type ReportAssessment = {
@@ -43,9 +43,8 @@ export function academicCells(row: AcademicReportRow): (string | number)[] {
     row.student_code, row.student_name, row.score ?? '', a.maximum_score, scorePercent(row.score, a.maximum_score) ?? '']
 }
 
-export function academicExportCells(row: AcademicReportRow): (string | number)[] {
-  const status = statusKetuntasan(row.score, row.assessments.maximum_score)
-  return [...academicCells(row), status === 'tuntas' ? 'Tuntas' : status === 'belum_tuntas' ? 'Belum tuntas' : 'Belum dinilai']
+export function academicExportCells(row: AcademicReportRow, kkm: number): (string | number)[] {
+  return [...academicCells(row), labelKetuntasan(row.score, row.assessments.maximum_score, kkm)]
 }
 
 export function developmentPoints(rows: AcademicReportRow[], student: string, subject: string) {

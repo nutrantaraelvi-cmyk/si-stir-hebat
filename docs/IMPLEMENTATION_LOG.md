@@ -1,3 +1,12 @@
+## Kalender sekolah dan Pengaturan sekolah (Claude) - 28 Desember 2026
+
+- Lima tabel konfigurasi yang belum punya layar kini punya: `/kalender` (dibaca lima peran, dikelola administrator) dan `/pengaturan-sekolah` (KKM, status absensi guru, jenis dokumen guru, masa simpan; diubah administrator, dibaca kepala sekolah). Rancangan: [2026-12-28-pengaturan-sekolah-design.md](superpowers/specs/2026-12-28-pengaturan-sekolah-design.md).
+- **KKM kini dibaca dari database.** Sebelumnya angka 75 tertulis di kode, sehingga mengubah `grading_settings` tidak berpengaruh. Nilai yang persis sama dengan KKM juga selalu tuntas; pembagian pecahan membuat 57 dari 100 dengan KKM 57 terbaca belum tuntas.
+- Migration `20261228090000_school_settings_editing`: hak UPDATE administrator untuk kalender, status absensi, dan jenis dokumen, serta RPC `delete_school_calendar_event`. Hak peran lain tidak berubah.
+- Status absensi dan jenis dokumen belum dipakai formulir lain, dan masa simpan tidak menghapus data. Layarnya menyebutkan hal itu.
+- **Belum diterapkan di hosted.** Migration harus terpasang sebelum atau bersama frontend, sesudah branch ini masuk jalur launch.
+- Pemeriksaan di laptop (Node 26): 22 tes unit terkait lulus, `check-migrations` dan `check-ci` OK. Build, tipe, lint, tes PGlite, dan Playwright tidak dapat dijalankan karena memori habis; hasilnya mengikuti CI branch ini.
+
 ## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
 
 - **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.

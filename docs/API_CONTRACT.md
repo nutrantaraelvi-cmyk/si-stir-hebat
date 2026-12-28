@@ -116,6 +116,15 @@ function tautanNotifikasi(item): { to: string; label: string } | null // assessm
 
 Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, pesan baru, materi/tugas, umpan balik tugas, koreksi absensi guru, usulan jadwal, akun, dan asesmen terbit.
 
+## Kalender dan pengaturan sekolah
+
+Sumber: [`calendar-api.ts`](../src/features/school-settings/calendar-api.ts), [`settings-api.ts`](../src/features/school-settings/settings-api.ts), dan `ambilKkm` di [`kkm.ts`](../src/lib/kkm.ts). Galat dilempar sebagai `ApiError`, kecuali `ambilKkm` yang meneruskan galat asli.
+
+- `daftarAgenda(client, 'YYYY-MM', signal)` mengembalikan agenda yang menyentuh bulan itu, termasuk yang dimulai sebelumnya. `truncated` bernilai benar bila melebihi 200.
+- `simpanAgenda(client, id | null, input)` menambah atau mengubah. `hapusAgenda(client, id)` memanggil RPC `delete_school_calendar_event`; klien tidak punya hak `DELETE`.
+- `simpanKkm`, `simpanStatusAbsensi`, `simpanJenisDokumen`, dan `simpanMasaSimpan` hanya berhasil untuk administrator. Perubahan yang disaring RLS menjadi galat `not_found`.
+- `ambilKkm` mengembalikan 75 hanya bila barisnya belum ada. Label ketuntasan (`statusKetuntasan`, `labelKetuntasan`) selalu menerima KKM sebagai argumen.
+
 ## Pengajuan perubahan data murid
 
 Migration `20261129120000_student_data_change_requests.sql` (diterapkan ke produksi 29 November 2026). Halaman `/perubahan-data`.

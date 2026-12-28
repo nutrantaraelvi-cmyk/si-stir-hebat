@@ -56,6 +56,7 @@ Gunakan ringkasan singkat tanpa kredensial atau data pribadi. Riwayat disimpan l
 | Claude | `ai/claude-celah-keamanan` | Perbaikan celah hasil audit 25 Des: dokumen sekolah (API + RLS), konfirmasi laporan ketidakhadiran, service worker/CSP, `/kata-sandi` untuk akun 2FA, antrean absensi luring, koreksi absensi guru, daftar penerima `/komunikasi` | 25 Des 2026 |
 | Claude | `ai/claude-arsitektur-auth` | Arsitektur auth dan migration `20261226090000` (izin `service_role` untuk `scripts/buat-akun.mjs`), di atas `c00a456`. Harus masuk PR 1 sebelum `db push` | 27 Des 2026 |
 | Claude | `ai/claude-privasi-galat` | **PR 2**, di atas PR 1: Kebijakan Privasi, Syarat Penggunaan, persetujuan saat daftar, dan catatan galat (`src/app/legal/`, `src/app/Register.tsx`, `src/lib/error-reporting.ts`, `src/features/audit/`) | 24 Des 2026 |
+| Claude | `ai/claude-pengaturan-sekolah` | `/kalender`, `/pengaturan-sekolah`, KKM dari database, migration `20261228090000`. Di atas branch launch `459c3d1`; digabung sesudah PR 1 (`src/features/school-settings/`, `src/lib/kkm.ts`, `src/features/academic/`) | 28 Des 2026 |
 | Claude | `ai/claude-pengingat-terjadwal` | Pengingat terjadwal. Selesai dan sudah di-push; digabung sesudah launch (D29) | 23 Des 2026 |
 | Claude | `ai/claude-ganti-peran` | Ganti peran akun. Belum di-commit; dilanjutkan sesudah launch (D29) | 23 Des 2026 |
 | Claude | `ai/claude-murid-kesiapan` | Kesiapan data murid. Belum di-commit, belum dijadwalkan | Des 2026 |

@@ -12,9 +12,10 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 | Pengajuan perubahan data murid | B semua, A via RPC (nama diterapkan ke registri) | B audit | — | T/B/batal sendiri | — |
 | Aktivasi akun sekolah | B antrean akun terverifikasi, tetapkan peran, B audit | — | — | — | — |
 | Profil sekolah, tahun, semester, mata pelajaran, kelas | B/T/U | B | B | B | B |
-| KKM / kalender | B/U KKM, B/T kalender | B | B | B | B |
-| Jenis status absensi guru | B/T | B | B | — | B |
-| Jenis dokumen guru | B/T | B | B | — | — |
+| KKM | B/U | B | B | B | B |
+| Kalender sekolah | B/T/U, hapus via RPC | B | B | B | B |
+| Jenis status absensi guru | B/T/U (kode tetap) | B | B | — | B |
+| Jenis dokumen guru | B/T/U | B | B | — | — |
 | Registri guru dan siswa | B/T/U | B | B diri dan siswa aktif kelas tugas | B diri | — |
 | Keanggotaan / penugasan | B/T/U | B | B penugasan sendiri dan anggota aktif kelas | B keanggotaan sendiri | — |
 | Tautan akun guru/siswa dan verifikasi wali | B, taut/cabut via RPC, B audit | — | — | — | — |

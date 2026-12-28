@@ -104,6 +104,7 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 | `cancel_student_data_change` | murid (pemilik pengajuan) | Peran `student` (42501); hanya pengajuan milik `auth.uid()` berstatus `submitted`; revisi dicek |
 | `dashboard_overview` | administrator, kepala sekolah | Cek peran pemanggil; peran lain 42501 |
 | `decide_deletion_request` | kepala sekolah | Peran `principal` |
+| `delete_school_calendar_event` | administrator | `require_administrator()` (42501); satu agenda; agenda yang sudah hilang 40001. Ditambahkan 28 Des 2026, belum di produksi |
 | `discard_unuploaded_school_document_draft` | administrator, guru | `can_write_school_document()` (guru wajib terhubung ke data guru aktif); hanya status `draft`; revisi dicek |
 | `execute_deletion_request` | administrator | Peran `administrator` (42501); hanya permintaan berstatus `approved` |
 | `find_school_account` | administrator | `require_administrator()`; validasi format email; satu hasil |

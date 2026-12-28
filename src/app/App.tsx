@@ -34,6 +34,8 @@ const StudentHabits = lazy(() => import('../features/student-habits/StudentHabit
 const NotificationCenter = lazy(() => import('../features/notifications/NotificationCenter').then(module => ({ default: module.NotificationCenter })))
 const AbsenceReports = lazy(() => import('../features/parents/AbsenceReports').then(module => ({ default: module.AbsenceReports })))
 const SchoolDocuments = lazy(() => import('../features/school-documents/SchoolDocuments').then(module => ({ default: module.SchoolDocuments })))
+const SchoolCalendar = lazy(() => import('../features/school-settings/SchoolCalendar').then(module => ({ default: module.SchoolCalendar })))
+const SchoolSettings = lazy(() => import('../features/school-settings/SchoolSettings').then(module => ({ default: module.SchoolSettings })))
 const AuditLog = lazy(() => import('../features/audit/AuditLog').then(module => ({ default: module.AuditLog })))
 const TeacherAttendance = lazy(() => import('../features/attendance/TeacherAttendance').then(module => ({ default: module.TeacherAttendance })))
 const roles = [
@@ -107,6 +109,8 @@ export default function App() {
     <Route path="/tugas" element={<ProtectedRoute><ClassMaterials kind="task"/></ProtectedRoute>}/>
     <Route path="/asesmen" element={<ProtectedRoute><Assessments/></ProtectedRoute>}/>
     <Route path="/jadwal" element={<ProtectedRoute><Schedules/></ProtectedRoute>}/>
+    <Route path="/kalender" element={<ProtectedRoute><SchoolCalendar/></ProtectedRoute>}/>
+    <Route path="/pengaturan-sekolah/:tab?" element={<ProtectedRoute><SchoolSettings/></ProtectedRoute>}/>
     <Route path="/supervisi" element={<ProtectedRoute><AcademicSupervision/></ProtectedRoute>}/>
     <Route path="/sekolah/:kind?" element={<ProtectedRoute><MasterData/></ProtectedRoute>}/>
     <Route path="/absensi" element={<ProtectedRoute><Attendance/></ProtectedRoute>}/>

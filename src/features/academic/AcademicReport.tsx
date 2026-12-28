@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
+import { ambilKkm } from '../../lib/kkm'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { isStaff } from '../../utils/permissions'
 import { SCHOOL_TIME_LABEL, formatSchoolDateTime, schoolToday } from '../../utils/date'
@@ -26,7 +27,7 @@ export function AcademicReport({ role }: { role: string }) {
   const [student, setStudent] = useState('')
   const [options, setOptions] = useState<ReportAssessment[]>([])
   const [request, setRequest] = useState<Request | null>(null)
-  const [result, setResult] = useState<{ rows: AcademicReportRow[]; loaded: string } | null>(null)
+  const [result, setResult] = useState<{ rows: AcademicReportRow[]; loaded: string; kkm: number } | null>(null)
   const [error, setError] = useState('')
   const [exportError, setExportError] = useState('')
   const [exporting, setExporting] = useState(false)
@@ -45,10 +46,11 @@ export function AcademicReport({ role }: { role: string }) {
         if (request.classId) records = records.eq('assessments.class_id', request.classId)
         if (request.subject) records = records.eq('assessments.subject_id', request.subject)
         if (request.status) records = records.eq('assessments.status', request.status)
-        const [headers, values] = await Promise.all([
+        const [headers, values, kkm] = await Promise.all([
           client.from('assessments').select(headerFields, { count: 'exact' }).gte('held_on', request.start).lte('held_on', request.end)
             .order('held_on').order('id').limit(reportLimit + 1).abortSignal(controller.signal),
           records.order('id').limit(reportLimit + 1).abortSignal(controller.signal).overrideTypes<AcademicReportRow[], { merge: false }>(),
+          ambilKkm(client, controller.signal),
         ])
         if (controller.signal.aborted) return
         if (headers.error || values.error) throw new Error('Report unavailable')
@@ -59,7 +61,7 @@ export function AcademicReport({ role }: { role: string }) {
         if (values.count === null || values.count > reportLimit || values.data.length !== values.count) {
           setError('Rekap melebihi 500 hasil atau belum lengkap. Persempit tanggal, kelas, atau mata pelajaran, lalu tampilkan kembali.'); return
         }
-        setResult({ rows: orderAcademicRows(values.data), loaded: formatSchoolDateTime(new Date()) })
+        setResult({ rows: orderAcademicRows(values.data), loaded: formatSchoolDateTime(new Date()), kkm })
       } catch {
         if (!controller.signal.aborted) setError('Rekap gagal dimuat lengkap. Tampilkan kembali untuk mencoba lagi.')
       }
@@ -83,7 +85,7 @@ export function AcademicReport({ role }: { role: string }) {
     setExporting(true); setExportFormat('excel'); setExportError('')
     try {
       const { default: writeExcelFile } = await import('write-excel-file/browser')
-      const cells = [academicExportHeaders, ...rows.map(academicExportCells)].map(row => row.map(value =>
+      const cells = [academicExportHeaders, ...rows.map(row => academicExportCells(row, result.kkm))].map(row => row.map(value =>
         typeof value === 'number' ? { type: Number, value } : { type: String, value }))
       await writeExcelFile(cells).toFile(`rekap-akademik-${request.start}-${request.end}.xlsx`)
     } catch { setExportError('File Excel gagal dibuat. Silakan ekspor kembali.') }
@@ -101,6 +103,7 @@ export function AcademicReport({ role }: { role: string }) {
         subjectLabel: choices(options, 'subject').find(item => item.id === request.subject)?.label ?? 'Semua mata pelajaran',
         studentLabel: studentChoices(result.rows).find(item => item.id === student)?.label ?? 'Semua siswa yang diizinkan',
         statusLabel: request.status === 'draft' ? 'Draf' : request.status === 'published' || !staff ? 'Terbit' : 'Semua status yang diizinkan',
+        kkm: result.kkm,
       })
     } catch { setExportError('File PDF gagal dibuat. Silakan ekspor kembali.') }
     finally { setExporting(false); setExportFormat(null) }
@@ -138,10 +141,10 @@ export function AcademicReport({ role }: { role: string }) {
           <option value="">Semua siswa yang diizinkan</option>{studentChoices(result.rows).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         <p>{rows.length} hasil sesuai pilihan siswa. Ekspor mencakup seluruh halaman pada pilihan ini.</p>
-        <p>Persentase = nilai ÷ nilai maksimum × 100. Angka ini bukan nilai rapor atau rata-rata berbobot. Muat ulang rekap untuk melihat perubahan terbaru.</p>
+        <p>Persentase = nilai ÷ nilai maksimum × 100. Angka ini bukan nilai rapor atau rata-rata berbobot. Status KKM memakai batas {String(result.kkm).replace('.', ',')}. Muat ulang rekap untuk melihat perubahan terbaru.</p>
         <div className="actions">
           <button className="button secondary" type="button" disabled={exporting || !rows.length} onClick={() => downloadCsv(
-            `rekap-akademik-${request.start}-${request.end}.csv`, createCsv(academicExportHeaders, rows.map(academicExportCells)),
+            `rekap-akademik-${request.start}-${request.end}.csv`, createCsv(academicExportHeaders, rows.map(row => academicExportCells(row, result.kkm))),
           )}>Ekspor akademik (CSV)</button>
           <button className="button secondary" type="button" disabled={exporting || !rows.length} onClick={() => void exportExcel()}>
             {exportFormat === 'excel' ? 'Membuat Excel akademik…' : 'Ekspor akademik (Excel)'}
@@ -169,7 +172,7 @@ export function AcademicReport({ role }: { role: string }) {
           <caption>Rincian rekap akademik · halaman {page + 1}</caption>
           <thead><tr>{academicExportHeaders.map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
           <tbody>{rows.slice(page * 25, page * 25 + 25).map(row => <tr key={row.id}>
-            {academicExportCells(row).map((value, index) => <td key={academicExportHeaders[index]}>{value === '' ? 'Belum dinilai' : value}</td>)}
+            {academicExportCells(row, result.kkm).map((value, index) => <td key={academicExportHeaders[index]}>{value === '' ? 'Belum dinilai' : value}</td>)}
           </tr>)}</tbody>
         </table></div>
         {page > 0 && <button type="button" onClick={() => setPage(page - 1)}>Hasil sebelumnya</button>}

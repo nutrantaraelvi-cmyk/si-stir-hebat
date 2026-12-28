@@ -5,7 +5,7 @@ import { SCHOOL_TIME_LABEL } from '../../utils/date.ts'
 import { SCHOOL } from '../../config/school.ts'
 
 export type AcademicPdfContext = {
-  start: string; end: string; loaded: string; classLabel: string; subjectLabel: string; studentLabel: string; statusLabel: string
+  start: string; end: string; loaded: string; classLabel: string; subjectLabel: string; studentLabel: string; statusLabel: string; kkm: number
 }
 
 export function academicPdfDefinition(rows: AcademicReportRow[], context: AcademicPdfContext): TDocumentDefinitions {
@@ -14,7 +14,7 @@ export function academicPdfDefinition(rows: AcademicReportRow[], context: Academ
   const body: TableCell[][] = [headers.map(text => ({ text, bold: true, color: '#FFFFFF', fillColor: '#12383A' }))]
   for (const row of rows) {
     const cells = academicCells(row)
-    const status = labelKetuntasan(row.score, row.assessments.maximum_score)
+    const status = labelKetuntasan(row.score, row.assessments.maximum_score, context.kkm)
     body.push([
       String(cells[0]),
       { stack: [{ text: row.student_name, bold: true }, { text: `Kode: ${row.student_code}`, fontSize: 8 }] },
@@ -35,7 +35,7 @@ export function academicPdfDefinition(rows: AcademicReportRow[], context: Academ
       { text: 'Rekap Akademik', fontSize: 20, bold: true, margin: [0, 3, 0, 7] },
       { text: `Periode ${context.start} sampai ${context.end} · ${rows.length} hasil`, bold: true },
       { text: `Kelas: ${context.classLabel} · Mata pelajaran: ${context.subjectLabel}`, margin: [0, 3, 0, 0] },
-      { text: `Siswa: ${context.studentLabel} · Publikasi: ${context.statusLabel}`, margin: [0, 3, 0, 0] },
+      { text: `Siswa: ${context.studentLabel} · Publikasi: ${context.statusLabel} · KKM: ${String(context.kkm).replace('.', ',')}`, margin: [0, 3, 0, 0] },
       { text: `Data dimuat ${context.loaded} ${SCHOOL_TIME_LABEL}.`, fontSize: 8, margin: [0, 3, 0, 8] },
       { text: 'Skema sementara: nilai maksimum per asesmen dan publikasi manual guru. Persentase adalah nilai dibagi maksimum, bukan nilai rapor. Nilai kosong berarti belum dinilai.',
         fontSize: 8, margin: [0, 0, 0, 12] },

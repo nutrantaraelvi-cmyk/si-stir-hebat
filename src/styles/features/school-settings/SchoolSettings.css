@@ -1,0 +1,41 @@
+/* Gaya features/school-settings/*.tsx: Kalender sekolah dan Pengaturan sekolah. */
+.settings-page{max-width:860px}
+.settings-page > p{max-width:68ch;line-height:1.6}
+.settings-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.settings-tabs a{display:inline-flex;min-height:var(--touch);align-items:center;padding:8px 16px;border:2px solid var(--outline);border-radius:999px;background:var(--paper);color:var(--ink-soft);font-family:var(--font-ui);font-size:14px;font-weight:700;text-decoration:none}
+.settings-tabs a:hover{background:var(--lilac);color:var(--brand)}
+.settings-tabs a.active{background:var(--brand);color:var(--paper)}
+.settings-success{margin:12px 0;padding:10px 12px;border-radius:10px;background:#dcfce7;color:#14532d;font-size:14px;font-weight:600}
+.settings-form{display:grid;gap:8px;margin:16px 0 24px;padding:clamp(16px,3vw,22px);border:2px solid var(--outline);border-radius:18px;background:var(--paper)}
+.settings-form h2,.settings-form h3{margin:0 0 4px;font-size:18px}
+.settings-form fieldset{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.settings-form label{font-size:14px;font-weight:700}
+.settings-form input:not([type=checkbox]),.settings-form select,.settings-form textarea{width:100%;min-width:0;min-height:var(--touch);padding:10px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit}
+.settings-form small{color:var(--ink-soft);font-size:13px;line-height:1.5}
+.settings-form .actions{margin-top:8px}
+.settings-form-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.settings-form-pair > div{display:grid;align-content:start;gap:8px;min-width:0}
+.settings-form .settings-check{display:flex;min-height:var(--touch);align-items:center;gap:10px}
+.settings-check input{width:22px;height:22px;accent-color:var(--brand)}
+.settings-form--inline{grid-column:1 / -1;margin:8px 0 0}
+.settings-list{display:grid;gap:0;margin:16px 0;padding:0;border-top:1px solid var(--line);list-style:none}
+.settings-list > li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.settings-item-copy{min-width:0}
+.settings-item-copy h3{margin:0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.settings-item-copy p{margin:2px 0 0;color:var(--ink-soft);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.settings-item-actions{display:flex;gap:4px}
+.settings-item-actions .text-button{min-width:var(--touch);min-height:var(--touch)}
+.settings-item-copy .calendar-description{white-space:pre-line}
+.calendar-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 4px}
+.calendar-nav h2{min-width:9.5em;margin:0;font-size:20px;text-align:center}
+.calendar-nav button{min-height:var(--touch);padding:8px 14px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.calendar-nav button:hover:not(:disabled){background:var(--lilac)}
+.calendar-nav button:disabled{opacity:.55;cursor:not-allowed}
+.kkm-value{font-size:16px}
+.kkm-value strong{margin-left:6px;font-size:28px}
+@media (max-width:640px){
+  .settings-list > li{grid-template-columns:minmax(0,1fr) auto}
+  .settings-item-actions{grid-column:1 / -1;margin-left:-8px}
+  .calendar-nav{display:grid;grid-template-columns:1fr 1fr}
+  .calendar-nav h2{grid-row:1;grid-column:1 / -1;text-align:left}
+}

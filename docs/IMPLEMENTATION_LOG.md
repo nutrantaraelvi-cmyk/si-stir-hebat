@@ -1,3 +1,9 @@
+## Pembersihan data UAT dan pemindai secret (Claude) - 30 Desember 2026
+
+- Skrip baru `supabase/operasional/bersihkan-data-uji.sql` menghapus data UAT sebelum data sekolah diisi. Paket Free tidak punya tombol restore (D17), jadi data uji tidak bersih sendiri. Tanpa mode `hapus`, skrip hanya melaporkan. Skrip menolak bila jumlah akun yang disetujui tidak cocok, administrator tidak disebut, ada nama tanpa label "Data Contoh", atau ada tabel yang belum dikenal. Berkas Storage tetap dihapus manual.
+- Tes `tests/bersihkan-data-uji.test.mjs` (8 kasus, PGlite). Daftar tabel, izin, dan rujukannya dicocokkan dengan produksi lewat kueri baca saja. Skripnya belum pernah dijalankan di produksi.
+- Pemindaian secret gagal pada branch ini karena dua nilai tes sintetis. Pengecualian di `.gitleaks.toml` memakai `[[allowlists]]`, yang diabaikan gitleaks 8.24.3; diganti `[allowlist]`. Seluruh riwayat (262 commit) sekarang bersih, dan kunci acak tetap terdeteksi. Tidak ada secret yang bocor.
+
 ## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
 
 - **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.

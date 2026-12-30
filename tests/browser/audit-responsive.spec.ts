@@ -59,7 +59,7 @@ test('hidden labels in a wide table do not widen the page', async ({ page, isMob
   await expect(table.getByRole('button', { name: /^Ubah/ })).toBeAttached()
   // Selama animasi masuk, <main> dan tabelnya sementara menjadi acuan posisi. Ukur setelah keduanya selesai.
   await table.scrollIntoViewIfNeeded()
-  await expect(table).toHaveClass(/\bis-in\b/)
+  await expect(table).toHaveAttribute('data-am', 'in')
   for (const area of [page.locator('#main-content'), table]) await area.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished)) })
   // Tanpa tabel yang lebih lebar dari layar, tes ini tidak menguji apa pun.
   if (isMobile) expect(await table.evaluate(element => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0)

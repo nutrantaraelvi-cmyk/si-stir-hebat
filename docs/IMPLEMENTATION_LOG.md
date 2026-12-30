@@ -13,7 +13,7 @@ Pemilik memilih cakupan ini serta aturan susulan dan "tidak ikut"; lihat [DECISI
 Urutan rilis:
 
 - Keempat migration **belum diterapkan di hosted** dan baru diuji di PGlite. Terapkan setelah cadangan produksi dibuat, sebelum atau bersama frontend. Frontend baru membaca `late_reason`, `not_participating`, dan `attendance_on`; tanpa kolom itu halaman absensi, jurnal, asesmen, dan absensi guru gagal dimuat.
-- PR 2 memakai `20261227090000` dan `ai/claude-pengaturan-sekolah` memakai `20261228090000`. Terapkan keduanya lebih dulu, atau beri nomor baru selama belum diterapkan.
+- Migration PR 2 (`20261227090000`) diterapkan lebih dulu, atau diberi nomor baru. Migration `ai/claude-pengaturan-sekolah` (`20261228090000`) menyusul sesudah launch (D38), jadi harus diberi nomor baru di atas `20261230090300`.
 - Kemungkinan konflik merge: `ai/claude-semua-perangkat` dan `ai/claude-huruf-sendiri` (`IdleSessionGuard.tsx`, `Login.tsx`, `session-security.ts`); `ai/claude-pengaturan-sekolah` (`AcademicReport.tsx`, `kkm.ts`).
 - `murid:impor --jalankan` belum pernah dicoba ke Supabase sungguhan.
 
@@ -22,7 +22,16 @@ Verifikasi di Node 24.24.0, langkah dijalankan terpisah karena memori terbatas:
 - 70 migration dan workflow OK, lint dan tipe bersih, **398/398** tes unit/database, build terisolasi dengan nilai sintetis CI dan pemeriksaan bundel OK.
 - Playwright (API tiruan): desktop **310/310**, ponsel **310/310**. Run ponsel pertama gagal karena dua server Vite menulis cache bersamaan, lalu diulang penuh.
 - Sesudah kedua suite itu, alasan susulan disembunyikan dari halaman murid dan dua tes ditambahkan. Yang diulang di desktop dan ponsel hanya tes `attendance` di `app.spec.ts`: 33 dari 34 lulus, satu gagal karena tab browser mati (`Target crashed`). Kedua tes baru lalu diulang tiga kali per ukuran layar, 12/12 lulus.
+- CI GitHub pada `e886e36`: `verify`, tes browser desktop dan ponsel, serta pemeriksaan keamanan hijau. `Workers Builds` (Cloudflare) gagal, sama seperti di `main`.
+- Setelah `8f7ea75` dari `ai/claude-unslop-dashboard` digabungkan: lint, tipe, **398/398** tes unit/database, dan build OK. Tes browser kode gabungan dijalankan di CI, bukan di mesin pemilik, karena memori habis.
 - Belum diuji dengan akun sungguhan.
+
+## Halaman masuk tetap terlihat saat peran diganti, dan panduan rilis (Claude) - 30 Desember 2026
+
+- Panel masuk dan daftar menjadi transparan setelah peran diganti, karena React menulis ulang `className` dan menghapus penanda animasi `is-in`. Penandanya sekarang atribut `data-am="in"`. Kode baru jangan memakai `is-in`.
+- Di layar sampai 860 px, hiasan halaman masuk disembunyikan dan pilihan peran dipadatkan supaya formulir cepat terlihat dan tidak bergeser. Tes baru: `tests/browser/login-role.spec.ts`.
+- [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) dan [DECISIONS.md](DECISIONS.md) mengikuti keputusan 28-30 Desember: Supabase tetap Free (D17) serta D37-D41. Ejaan tiga nama guru di PRD bagian 4.2 dibetulkan.
+- Data dasar sekolah sudah diisi di produksi pada 30 Desember. Pembersihan data UAT tidak boleh menghapusnya.
 
 ## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
 

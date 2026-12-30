@@ -1,3 +1,17 @@
+## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
+
+- **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.
+- Tes baru `tests/service-role-accounts.test.mjs`: kelima tesnya gagal `42501` tanpa migration ini. Dengan izin gerbang saja, empat masih gagal karena hak tabel; dengan migration lengkap semuanya lulus. Stub di `scripts/lib/replay-migrations.mjs` dan `tests/database.test.mjs` kini memiliki peran `service_role` tanpa hak bawaan di tabel.
+- [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) langkah 6 memuat migration ini dan kueri pemeriksaan izinnya.
+- Verifikasi di Node 26.13.0, langkah dijalankan terpisah: 66 migration dan workflow OK, lint, tipe, **374/374** tes unit/database, build dan pemeriksaan bundel OK. Tes browser tidak dijalankan karena kode aplikasi tidak berubah.
+- **Belum diterapkan di hosted** dan belum diuji terhadap Supabase sungguhan. Branch `ai/claude-arsitektur-auth` harus masuk PR 1 sebelum `db push`.
+
+## Arsitektur autentikasi (Claude) - 26 Desember 2026
+
+- Dokumen baru [ARSITEKTUR_AUTH.md](ARSITEKTUR_AUTH.md): komponen, siklus hidup akun, alur masuk, usulan gerbang sesi tunggal di database, pengaturan Auth, tahapan, dan cara membatalkan.
+- **Penghalang launch ditemukan, belum diperbaiki.** Pre-request dari migration `20261224090000` tidak memberi izin kepada `service_role`, sehingga `npm run akun:buat` (juga `--sandi-baru`) akan ditolak `42501`. Diperagakan di PGlite dengan semua migration; belum diperiksa di hosted karena project dijeda. Usulan migration ada di bagian 2 dokumen itu dan perlu terpasang sebelum GO_LIVE langkah 9.
+- Tidak ada migration, perubahan kode, perubahan hosted, atau deploy. `npm run check` tidak dijalankan.
+
 ## Kebijakan Privasi, persetujuan saat daftar, dan catatan galat (Claude) - 25 Desember 2026
 
 - Halaman publik `/privasi` dan `/syarat` (`src/app/legal/`), ditautkan dari footer dan form Daftar. Isinya dicocokkan dengan RBAC, retensi D5, kode, dan UU 27/2022. Identitas sekolah diambil dari `src/config/school.ts`.

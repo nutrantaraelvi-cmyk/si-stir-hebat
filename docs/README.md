@@ -23,6 +23,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 - [PETA_SYSTEM_DESIGN.md](PETA_SYSTEM_DESIGN.md): mulai dari sini. 40 topik system design, status masing-masing di proyek ini, dan urutan kekurangan yang harus ditutup.
 - [desain-sistem/](desain-sistem/README.md): desain sistem, alur per peran, kasus tepi, dan skenario lintas peran beserta daftar keputusan terbuka.
 - [ARSITEKTUR_APLIKASI.md](ARSITEKTUR_APLIKASI.md), [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md), [AUDIT_ARSITEKTUR.md](AUDIT_ARSITEKTUR.md).
+- [ARSITEKTUR_AUTH.md](ARSITEKTUR_AUTH.md): login, sesi, 2FA, dan siklus hidup akun, beserta usulan gerbang sesi. Pemetaan kontrolnya ada di [KEAMANAN_IDENTITAS.md](KEAMANAN_IDENTITAS.md).
 - [SECURITY_REVIEW.md](SECURITY_REVIEW.md), [AUDIT_KEAMANAN.md](AUDIT_KEAMANAN.md), [AUDIT_DATA_ANAK.md](AUDIT_DATA_ANAK.md), [AUDIT_PERFORMA.md](AUDIT_PERFORMA.md).
 - [INFRA_SCALING_CACHE_DB.md](INFRA_SCALING_CACHE_DB.md).
 

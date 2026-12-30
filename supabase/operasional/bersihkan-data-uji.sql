@@ -1,10 +1,13 @@
--- Membersihkan data UAT dari produksi sebelum data sekolah diisi.
+-- Membersihkan data UAT dari produksi sebelum data guru dan murid diisi.
 -- Dipakai pada docs/GO_LIVE_2027-01.md langkah 11. Bukan migration: jangan
 -- dipindahkan ke supabase/migrations.
 --
--- Yang dihapus : semua akun selain yang disebut, dan semua isian sekolah.
--- Yang bertahan: akun yang disebut beserta riwayat peran dan auditnya, serta
---                data bawaan migration (kategori dokumen, kebiasaan, retensi, KKM).
+-- Yang dihapus : semua akun selain yang disebut; semua guru, murid, dan kegiatan;
+--                serta tahun ajaran, mata pelajaran, dan kelas berlabel "Data
+--                Contoh" (termasuk semester dan kelas di tahun ajaran berlabel).
+-- Yang bertahan: akun yang disebut beserta riwayat peran dan auditnya; identitas
+--                sekolah dan data dasar tanpa label, yang asli sejak 30 Desember
+--                2026; serta data bawaan migration.
 -- Tidak disentuh: berkas di Storage. Hapus lewat dashboard Supabase.
 --
 -- Cara pakai, dalam satu sesi database yang sama:
@@ -20,31 +23,35 @@
 --        <isi berkas ini>
 --
 -- Skrip menolak bila ada administrator yang tidak disebut, bila ada akun, guru,
--- atau murid tanpa label "Data Contoh", atau bila ada tabel yang belum dikenal.
+-- atau murid tanpa label "Data Contoh", bila ada tabel yang belum dikenal, atau
+-- bila UAT masih menyisakan perubahan pada identitas, tahun ajaran, atau semester asli.
+-- Mata pelajaran dan kelas uji yang lupa diberi label tidak ikut terhapus; cocokkan
+-- jumlah yang bertahan di laporan.
 -- Semua terjadi dalam satu perintah: berhasil seluruhnya atau tidak sama sekali.
 
 do $bersihkan$
 declare
   v_kosongkan text[] := array[
-    'academic_supervision_events', 'academic_supervisions', 'academic_years',
-    'account_relationship_events', 'announcements', 'assessment_result_events',
-    'assessment_results', 'assessments', 'attendance_changes', 'attendance_imports',
-    'attendance_records', 'attendance_sessions', 'class_enrollments', 'class_materials',
-    'client_errors', 'communication_messages', 'deletion_requests', 'document_reviews',
+    'academic_supervision_events', 'academic_supervisions', 'account_relationship_events',
+    'announcements', 'assessment_result_events', 'assessment_results', 'assessments',
+    'attendance_changes', 'attendance_imports', 'attendance_records', 'attendance_sessions',
+    'class_enrollments', 'class_materials', 'client_errors', 'communication_messages', 'deletion_requests', 'document_reviews',
     'document_versions', 'guardian_absence_reports', 'habit_events', 'habit_records',
     'lesson_schedule_events', 'lesson_schedules', 'notifications',
     'parent_student_relationships', 'schedule_proposals', 'school_calendar_events',
-    'school_classes', 'school_document_events', 'school_documents', 'school_settings',
-    'semesters', 'student_data_change_events', 'student_data_change_requests', 'students',
-    'subjects', 'task_feedback', 'task_feedback_events', 'task_submissions',
-    'teacher_assignments', 'teacher_attendance', 'teacher_attendance_corrections',
+    'school_document_events', 'school_documents', 'student_data_change_events',
+    'student_data_change_requests', 'students', 'task_feedback',
+    'task_feedback_events', 'task_submissions', 'teacher_assignments', 'teacher_attendance', 'teacher_attendance_corrections',
     'teacher_attendance_events', 'teacher_document_types', 'teachers', 'teaching_journals',
     'teaching_module_events', 'teaching_modules'];
-  -- Data bawaan migration, dan tabel akun yang barisnya dipilah di bawah.
+  -- Data bawaan migration, lalu tabel akun dan data dasar yang barisnya dipilah di bawah.
   v_pertahankan text[] := array[
     'document_categories', 'grading_settings', 'habit_catalog', 'retention_policies',
     'teacher_attendance_status_types', 'profiles', 'profile_role_changes',
-    'account_identity_verifications', 'security_audit_events'];
+    'account_identity_verifications', 'security_audit_events', 'school_settings',
+    'academic_years', 'semesters', 'subjects', 'school_classes'];
+  v_tahun_uji uuid[];
+  v_dasar text;
   v_email text[];
   v_tetap uuid[];
   v_hapus uuid[];
@@ -103,7 +110,30 @@ begin
     raise exception 'Ada data tanpa label "Data Contoh", mungkin data nyata: %.', v_teks;
   end if;
 
+  select coalesce(array_agg(id), '{}') into v_tahun_uji
+  from public.academic_years where name ilike '%data contoh%';
+
+  -- UAT boleh mengubah data dasar lewat aplikasi. Kembalikan dulu, baru bersihkan.
+  if exists (select 1 from public.school_settings where name ilike '%data contoh%') then
+    raise exception 'Identitas sekolah masih berlabel "Data Contoh". Kembalikan nama aslinya di halaman Data sekolah.';
+  end if;
+  if not exists (select 1 from public.academic_years where is_active and id <> all(v_tahun_uji)) then
+    raise exception 'Tidak ada tahun ajaran asli yang aktif. Aktifkan lagi di halaman Data sekolah.';
+  end if;
+  if not exists (select 1 from public.semesters s join public.academic_years y on y.id = s.academic_year_id
+      where s.is_active and y.is_active and y.id <> all(v_tahun_uji)) then
+    raise exception 'Tidak ada semester aktif di tahun ajaran asli. Aktifkan lagi di halaman Data sekolah.';
+  end if;
+
   if v_mode <> 'hapus' then
+    select string_agg(format('%s: %s tahun ajaran, %s semester, %s mata pelajaran, %s kelas',
+        case when uji then 'dihapus' else 'bertahan' end,
+        (select count(*) from public.academic_years where (id = any(v_tahun_uji)) = uji),
+        (select count(*) from public.semesters where (academic_year_id = any(v_tahun_uji)) = uji),
+        (select count(*) from public.subjects where (name ilike '%data contoh%') = uji),
+        (select count(*) from public.school_classes
+          where (name ilike '%data contoh%' or academic_year_id = any(v_tahun_uji)) = uji)), '; ' order by uji)
+      into v_dasar from unnest(array[false, true]) uji;
     foreach v_tabel in array v_kosongkan loop
       continue when v_tabel <> all(v_ada);
       execute format('select count(*) from public.%I', v_tabel) into v_jumlah;
@@ -112,8 +142,8 @@ begin
     select count(*) into v_berkas from storage.objects;
     select string_agg(format('%s (%s)', coalesce(u.email, u.id::text), coalesce(p.role, 'tanpa profil')), ', ' order by u.email)
       into v_teks from auth.users u left join public.profiles p on p.id = u.id where u.id = any(v_hapus);
-    raise exception 'PERIKSA SAJA, tidak ada yang dihapus. Akan dihapus % akun: %. Isi tabel: %. Berkas Storage yang dihapus manual: %.',
-      cardinality(v_hapus), coalesce(v_teks, '-'), coalesce(nullif(rtrim(v_isi, ', '), ''), 'kosong'), v_berkas;
+    raise exception 'PERIKSA SAJA, tidak ada yang dihapus. Akan dihapus % akun: %. Isi tabel: %. Data dasar %. Berkas Storage yang dihapus manual: %.',
+      cardinality(v_hapus), coalesce(v_teks, '-'), coalesce(nullif(rtrim(v_isi, ', '), ''), 'kosong'), v_dasar, v_berkas;
   end if;
 
   if v_setuju <> cardinality(v_hapus)::text then
@@ -126,6 +156,11 @@ begin
   from unnest(v_kosongkan) t where t = any(v_ada);
   execute 'truncate table ' || v_teks;
 
+  delete from public.school_classes where name ilike '%data contoh%' or academic_year_id = any(v_tahun_uji);
+  delete from public.subjects where name ilike '%data contoh%';
+  delete from public.semesters where academic_year_id = any(v_tahun_uji);
+  delete from public.academic_years where id = any(v_tahun_uji);
+
   -- Harus sebelum akunnya: kejadian sessions_revoked wajib punya sasaran, jadi
   -- ON DELETE SET NULL pada kolom itu ditolak CHECK.
   delete from public.security_audit_events
@@ -137,4 +172,6 @@ $bersihkan$;
 select (select count(*) from auth.users) as akun_tersisa,
        (select count(*) from public.students) as murid,
        (select count(*) from public.teachers) as guru,
+       (select count(*) from public.subjects) as mata_pelajaran,
+       (select count(*) from public.school_classes) as kelas,
        (select count(*) from storage.objects) as berkas_storage_perlu_dihapus_manual;

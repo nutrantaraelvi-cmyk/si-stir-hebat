@@ -35,13 +35,18 @@ for (const path of ['/login', '/daftar']) {
 
   test(`page appears after a slow session check: ${path}`, async ({ page }) => {
     await page.addInitScript(session => localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(session)), expiredSession)
+    // Jawaban server ditahan sampai layar tunggu diperiksa. Jeda waktu tetap bisa habis
+    // sebelum halaman selesai dimuat di mesin yang lambat.
+    let answer = () => {}
+    const checked = new Promise<void>(resolve => { answer = resolve })
     await page.route('https://school-abc.supabase.co/**', async route => {
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      await checked
       await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }) })
     })
     await page.goto(path)
     await expect(page.locator('section.login')).toHaveText('Memuat sesi…')
     await expect(page.locator('section.login')).toHaveCSS('opacity', '1')
+    answer()
     await expect(panel(page)).toBeAttached()
     await settle(page)
     await expect(panel(page)).toHaveCSS('opacity', '1', { timeout: 1000 })

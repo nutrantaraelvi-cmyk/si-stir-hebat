@@ -10,6 +10,7 @@ test('migrations and database permissions', async t => {
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
+    create role service_role nologin bypassrls;
     create schema auth;
     create schema storage;
     create table storage.buckets (

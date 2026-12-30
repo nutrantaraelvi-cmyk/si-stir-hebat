@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BASE_LOCK_MS, FREE_ATTEMPTS, MAX_LOCK_MS, SERVER_LOCK_MS, formatWait, isRateLimitError, registerFailure, registerServerLimit, remainingLockMs } from '../src/lib/login-throttle.ts'
+import { BASE_LOCK_MS, FREE_ATTEMPTS, MAX_LOCK_MS, SERVER_LOCK_MS, formatWait, isRateLimitError, isWrongPassword, loginProblemMessage, registerFailure, registerServerLimit, remainingLockMs } from '../src/lib/login-throttle.ts'
 
 const fresh = { failures: 0, lockedUntil: 0 }
 
@@ -43,4 +43,21 @@ test('formats waits in Indonesian', () => {
   assert.equal(formatWait(29_100), '30 detik')
   assert.equal(formatWait(60_000), '1 menit')
   assert.equal(formatWait(90_000), '1 menit 30 detik')
+})
+
+test('hanya email atau kata sandi salah yang dihitung menuju kunci', () => {
+  assert.equal(isWrongPassword({ status: 400, code: 'invalid_credentials' }), true)
+  assert.equal(isWrongPassword({ status: 400, message: 'Invalid login credentials' }), true)
+  const network = { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' }
+  const others = [
+    [network, /Koneksi/], [{ status: 503, message: 'unavailable' }, /Koneksi/],
+    [{ status: 400, code: 'email_not_confirmed' }, /belum dikonfirmasi/],
+    [{ status: 400, code: 'captcha_failed' }, /Pemeriksaan keamanan/],
+    [{ status: 400, code: 'user_banned' }, /dinonaktifkan/],
+    [{ status: 422, code: 'kode_baru' }, /gangguan pada layanan/],
+  ]
+  for (const [error, message] of others) {
+    assert.equal(isWrongPassword(error), false, JSON.stringify(error))
+    assert.match(loginProblemMessage(error), message)
+  }
 })

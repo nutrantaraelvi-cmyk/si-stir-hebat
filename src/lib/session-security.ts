@@ -28,6 +28,30 @@ export function markActivity(now = Date.now()) {
   try { storage()?.setItem(ACTIVITY_KEY, String(now)) } catch { /* mode privat: penghitung tetap per tab */ }
 }
 
+const ACTIVITY_SESSION_KEY = 'si-stir:activity-session'
+
+/** `session_id` dari access token: tetap saat token diperbarui, baru pada setiap login atau tautan email. */
+export function sessionIdOf(accessToken: string | undefined): string | null {
+  try {
+    const payload = (accessToken ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const id = (JSON.parse(atob(payload)) as { session_id?: unknown }).session_id
+    return typeof id === 'string' && id ? id : null
+  } catch { return null }
+}
+
+// Catatan aktivitas milik sesi lama tidak berlaku untuk sesi baru. Tanpa ini tautan
+// pemulihan kata sandi langsung dikeluarkan di perangkat yang terakhir dipakai kemarin.
+// Sesi yang sama tetap memakai catatan lamanya, jadi batas idle tidak bisa diakali
+// dengan membuka ulang halaman.
+export function startActivityFor(sessionId: string | null, now = Date.now()) {
+  const store = storage()
+  try {
+    const isNew = sessionId !== null && store?.getItem(ACTIVITY_SESSION_KEY) !== sessionId
+    if (isNew) store?.setItem(ACTIVITY_SESSION_KEY, sessionId)
+    if (isNew || readLastActivity() === null) markActivity(now)
+  } catch { /* mode privat: penghitung tetap per tab */ }
+}
+
 // Alasan logout otomatis disimpan sementara agar halaman login tetap dapat
 // menjelaskannya, apa pun rute yang dipakai saat sesi hilang (ProtectedRoute juga
 // mengalihkan ke /login tanpa parameter).

@@ -7,7 +7,7 @@ import { Captcha, captchaEnabled, type CaptchaHandle } from '../components/auth/
 import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
-import { clearThrottle, formatWait, isRateLimitError, readThrottle, registerFailure, registerServerLimit, remainingLockMs, writeThrottle, type ThrottleState } from '../lib/login-throttle'
+import { clearThrottle, formatWait, isRateLimitError, isWrongPassword, loginProblemMessage, readThrottle, registerFailure, registerServerLimit, remainingLockMs, writeThrottle, type ThrottleState } from '../lib/login-throttle'
 import { SCHOOL } from '../config/school'
 
 export function Login() {
@@ -55,6 +55,8 @@ export function Login() {
       if (failure && isRateLimitError(failure)) {
         saveThrottle(registerServerLimit(current, Date.now()))
         setError('')
+      } else if (failure && !isWrongPassword(failure)) {
+        setError(loginProblemMessage(failure))
       } else if (failure) {
         const next = registerFailure(current, Date.now())
         saveThrottle(next)

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../components/auth/auth-context'
 import { supabase } from '../lib/supabase'
-import { IDLE_LIMIT_MS, idleState, markActivity, readLastActivity, recordAuthEvent, setIdleLogoutReason, type IdleState } from '../lib/session-security'
+import { IDLE_LIMIT_MS, idleState, markActivity, readLastActivity, recordAuthEvent, sessionIdOf, setIdleLogoutReason, startActivityFor, type IdleState } from '../lib/session-security'
 import '../styles/app/IdleSessionGuard.css'
 
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
@@ -16,12 +16,13 @@ export function IdleSessionGuard() {
   const lastWrite = useRef(0)
   const signingOut = useRef(false)
   const userId = session?.user.id
+  const sessionId = sessionIdOf(session?.access_token)
 
   useEffect(() => {
     const client = supabase
     if (!userId || !client) { setState('active'); return }
     signingOut.current = false
-    if (readLastActivity() === null) markActivity()
+    startActivityFor(sessionId)
 
     const touch = () => {
       const now = Date.now()
@@ -56,7 +57,7 @@ export function IdleSessionGuard() {
       for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, touch)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [userId, navigate])
+  }, [userId, sessionId, navigate])
 
   if (!userId || state !== 'warning') return null
   return <div className="idle-warning" role="alertdialog" aria-labelledby="idle-warning-title" aria-describedby="idle-warning-detail">

@@ -16,7 +16,9 @@ export type TeacherAttendance = {
 export type TeacherAttendanceCorrection = {
   id: string
   request_id: string
-  attendance_id: string
+  /** null selama hari itu belum punya catatan absensi. */
+  attendance_id: string | null
+  attendance_on: string
   requester_profile_id: string
   proposed_check_in_at: string | null
   proposed_check_out_at: string | null
@@ -28,11 +30,11 @@ export type TeacherAttendanceCorrection = {
   revision: number
   created_at: string
   /** Absensi yang dikoreksi. Hanya ikut pada hasil daftar, tidak pada hasil RPC. */
-  teacher_attendance?: Pick<TeacherAttendance, 'attendance_on' | 'check_in_at' | 'check_out_at'> | null
+  teacher_attendance?: Pick<TeacherAttendance, 'check_in_at' | 'check_out_at'> | null
 }
 
 const attendanceColumns = 'id,teacher_profile_id,attendance_on,check_in_at,check_out_at,check_in_request_id,check_out_request_id,revision,created_at,updated_at'
-const correctionColumns = 'id,request_id,attendance_id,requester_profile_id,proposed_check_in_at,proposed_check_out_at,reason,status,reviewed_by,reviewed_at,review_note,revision,created_at,teacher_attendance(attendance_on,check_in_at,check_out_at)'
+const correctionColumns = 'id,request_id,attendance_id,attendance_on,requester_profile_id,proposed_check_in_at,proposed_check_out_at,reason,status,reviewed_by,reviewed_at,review_note,revision,created_at,teacher_attendance(check_in_at,check_out_at)'
 
 export async function daftarAbsensiGuru(client: SupabaseClient, from: string, through: string, page = 0): Promise<{ items: TeacherAttendance[]; hasMore: boolean }> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(through) || from > through || !Number.isSafeInteger(page) || page < 0 || page > 10000) {

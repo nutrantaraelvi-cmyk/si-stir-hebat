@@ -30,6 +30,24 @@ export function isRateLimitError(error: { status?: number, code?: string, messag
   return error.status === 429 || error.code === 'over_request_rate_limit' || /rate limit|too many requests/i.test(error.message ?? '')
 }
 
+type LoginError = { name?: string, status?: number, code?: string, message?: string }
+
+/** Hanya email/kata sandi yang salah yang dihitung menuju kunci; gangguan lain bukan kesalahan pengguna. */
+export function isWrongPassword(error: LoginError): boolean {
+  return error.code === 'invalid_credentials' || (!error.code && /invalid login credentials/i.test(error.message ?? ''))
+}
+
+// supabase-js mengembalikan (bukan melempar) galat jaringan, jadi blok catch di form tidak pernah menerimanya.
+export function loginProblemMessage(error: LoginError): string {
+  if (error.name === 'AuthRetryableFetchError' || !error.status || error.status >= 500) {
+    return 'Koneksi ke server bermasalah. Kata sandi Anda belum diperiksa; coba lagi sebentar lagi.'
+  }
+  if (error.code === 'email_not_confirmed') return 'Email akun ini belum dikonfirmasi. Buka tautan konfirmasi di email Anda, atau hubungi administrator sekolah.'
+  if (error.code === 'captcha_failed') return 'Pemeriksaan keamanan gagal. Ulangi pemeriksaannya, lalu masuk lagi.'
+  if (error.code === 'user_banned') return 'Akun ini sedang dinonaktifkan. Hubungi administrator sekolah.'
+  return 'Belum dapat masuk karena gangguan pada layanan. Coba lagi, atau hubungi administrator sekolah.'
+}
+
 export function formatWait(ms: number): string {
   const seconds = Math.ceil(ms / 1000)
   if (seconds < 60) return `${seconds} detik`

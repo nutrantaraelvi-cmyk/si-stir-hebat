@@ -114,6 +114,51 @@ test('koreksi ditolak untuk hari yang salah, absensi guru lain, dan peran lain',
   }
 }))
 
+test('guru yang lupa absen masuk mengajukan koreksi; catatan baru dibuat saat disetujui', isolated(async () => {
+  await as('teacher')
+  const correction = await propose('07:10', '15:00')
+  assert.equal(correction.attendance_id, null)
+  assert.deepEqual(await rows('select 1 from public.teacher_attendance'), [])
+  await approve(correction)
+  assert.deepEqual(await stored(), [wita('07:10'), wita('15:00')])
+  const events = await rows('select event_type,actor_profile_id from public.teacher_attendance_events order by event_type')
+  assert.deepEqual(events, [
+    { event_type: 'corrected', actor_profile_id: ids.principal },
+    { event_type: 'correction_approved', actor_profile_id: ids.principal },
+    { event_type: 'correction_submitted', actor_profile_id: ids.teacher },
+  ])
+}))
+
+test('koreksi untuk hari tanpa catatan yang ditolak tidak meninggalkan catatan', isolated(async () => {
+  await as('teacher')
+  const correction = await propose('07:10', null)
+  await as('principal')
+  await tinjauKoreksiAbsensiGuru(client, correction.id, correction.revision, 'rejected')
+  assert.deepEqual(await rows('select 1 from public.teacher_attendance'), [])
+}))
+
+test('dua koreksi untuk hari tanpa catatan dan absen yang menyusul menghasilkan satu catatan', isolated(async () => {
+  await as('teacher')
+  const first = await propose('07:10', null)
+  const second = await propose('07:00', '15:00')
+  await approve(first)
+  await approve(second)
+  assert.deepEqual(await stored(), [wita('07:00'), wita('15:00')])
+}))
+
+test('absen masuk tetap bisa dicatat sesudah mengajukan koreksi untuk hari ini', isolated(async () => {
+  await as('teacher')
+  const [{ today }] = await rows("select (now() at time zone 'Asia/Makassar')::date::text as today")
+  const early = `${today}T00:00:00+08:00`
+  const correction = await ajukanKoreksiAbsensiGuru(client, {
+    request_id: crypto.randomUUID(), attendance_on: today, reason: 'Data Contoh sinyal hilang',
+    proposed_check_in_at: early, proposed_check_out_at: null,
+  })
+  await rows("select * from public.record_teacher_attendance('check_in',gen_random_uuid())")
+  await approve(correction)
+  assert.deepEqual(await stored(), [new Date(early).toISOString(), null])
+}))
+
 // daftarKoreksiAbsensiGuru menyematkan teacher_attendance(...); PostgREST menolak (PGRST201)
 // bila ada lebih dari satu relasi. Nama guru dibaca terpisah dari tabel teachers.
 test('peninjau dapat membaca tanggal, jam tercatat, dan nama guru; guru lain tidak', isolated(async () => {

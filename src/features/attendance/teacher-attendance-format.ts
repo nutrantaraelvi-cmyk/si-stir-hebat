@@ -18,8 +18,8 @@ export const unknownTeacher = 'Nama guru tidak ditemukan'
 const rejections: Readonly<Record<'check_in' | 'check_out' | 'correction' | 'review', Readonly<Record<string, string>>>> = {
   check_in: { '23505': 'Absen masuk hari ini sudah tercatat.' },
   check_out: { P0002: 'Absen keluar tidak dicatat: Anda belum absen masuk hari ini atau sudah absen keluar.' },
-  correction: { '22023': 'Koreksi ditolak: jam keluar tidak boleh lebih awal dari jam masuk. Bandingkan usulan dengan jam yang tercatat.' },
-  review: { '23514': 'Koreksi ini tidak dapat disetujui: jam keluar menjadi lebih awal dari jam masuk. Tolak koreksi, lalu minta guru mengajukan ulang.' },
+  correction: { P0002: 'Hari itu belum punya catatan absensi, jadi usulan jam masuk wajib diisi.', '22023': 'Koreksi ditolak: jam keluar tidak boleh lebih awal dari jam masuk. Bandingkan usulan dengan jam yang tercatat.' },
+  review: { '23505': 'Guru baru saja absen masuk pada hari itu. Muat ulang daftar, lalu putuskan lagi.', '23514': 'Koreksi ini tidak dapat disetujui: jam keluar menjadi lebih awal dari jam masuk. Tolak koreksi, lalu minta guru mengajukan ulang.' },
 }
 
 const unlinkedTeacher = 'Akun Anda belum terhubung dengan data guru yang aktif. Hubungi administrator sekolah; mencoba lagi tidak akan berhasil sebelum akun dihubungkan.'
@@ -32,12 +32,12 @@ export function rejectionMessage(action: keyof typeof rejections, error: unknown
   return typeof code === 'string' ? rejections[action][code] : undefined
 }
 
-type Proposal = Pick<TeacherAttendanceCorrection, 'attendance_id' | 'proposed_check_in_at' | 'proposed_check_out_at' | 'reason'>
+type Proposal = Pick<TeacherAttendanceCorrection, 'attendance_on' | 'proposed_check_in_at' | 'proposed_check_out_at' | 'reason'>
 
 /** false bila server mengembalikan kiriman pertama (ID permintaan sama), bukan isian yang sudah diubah guru. */
 export function sameProposal(sent: Proposal, saved: Proposal) {
   const moment = (value: string | null) => value ? Date.parse(value) : null
-  return sent.attendance_id === saved.attendance_id && sent.reason.trim() === saved.reason
+  return sent.attendance_on === saved.attendance_on && sent.reason.trim() === saved.reason
     && moment(sent.proposed_check_in_at) === moment(saved.proposed_check_in_at)
     && moment(sent.proposed_check_out_at) === moment(saved.proposed_check_out_at)
 }

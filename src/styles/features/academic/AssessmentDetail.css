@@ -6,3 +6,5 @@
 .assessment-detail > article.announcement-editor > p:first-of-type { color: var(--muted); font-size: .85rem; font-weight: 700; }
 .assessment-detail [aria-label="Riwayat perubahan nilai"] { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .assessment-detail [aria-label="Riwayat perubahan nilai"] article { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.assessment-detail .assessment-absent { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.assessment-detail .assessment-absent input { flex: none; margin: 0; }

@@ -4,7 +4,7 @@ import type { AttendanceChange, AttendanceRecord, SavedMark } from '../attendanc
 import type { AttendanceHistoryItem } from '../AttendanceHistory.tsx'
 import type { ReportRecord } from '../report-model.ts'
 
-export type AttendanceSession = { id: string; class_id: string; held_on: string }
+export type AttendanceSession = { id: string; class_id: string; held_on: string; late_reason?: string }
 export type ClassChoice = { id: string; name: string; academic_year_id: string; is_active: boolean }
 export type AttendanceImportItem = { id: string; source_name: string; row_count: number; changed_count: number; created_at: string }
 
@@ -22,7 +22,7 @@ function requireId(value: string, label: string) {
 export async function daftarSesiAbsensi(client: SupabaseClient, page = 0): Promise<{ items: AttendanceSession[]; hasMore: boolean }> {
   if (!Number.isSafeInteger(page) || page < 0 || page > 10000) throw new Error('Halaman sesi absensi tidak valid.')
   const from = page * SESSION_PAGE_SIZE
-  const { data, error } = await client.from('attendance_sessions').select('id,class_id,held_on')
+  const { data, error } = await client.from('attendance_sessions').select('id,class_id,held_on,late_reason')
     .order('held_on', { ascending: false }).order('created_at', { ascending: false }).order('id')
     .range(from, from + SESSION_PAGE_SIZE)
   if (error) throw error
@@ -96,10 +96,10 @@ export async function simpanAbsensi(client: SupabaseClient, sessionId: string, c
   return savedCount(data)
 }
 
-export async function buatSesiAbsensi(client: SupabaseClient, classId: string, heldOn: string): Promise<string> {
+export async function buatSesiAbsensi(client: SupabaseClient, classId: string, heldOn: string, lateReason = ''): Promise<string> {
   requireId(classId, 'Kelas')
   if (!datePattern.test(heldOn)) throw new Error('Tanggal sesi tidak valid.')
-  const { data, error } = await client.from('attendance_sessions').insert({ class_id: classId, held_on: heldOn }).select('id').single()
+  const { data, error } = await client.from('attendance_sessions').insert({ class_id: classId, held_on: heldOn, ...(lateReason ? { late_reason: lateReason } : {}) }).select('id').single()
   if (error) throw error
   return (data as { id: string }).id
 }

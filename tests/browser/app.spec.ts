@@ -600,6 +600,21 @@ test('repeated login failures lock the form, survive reload, and unlock after th
   expect(await page.evaluate(() => localStorage.getItem('si-stir:login-throttle'))).toBeNull()
 })
 
+test('gangguan jaringan saat masuk tidak dihitung sebagai salah kata sandi', async ({ page }) => {
+  await mockSchool(page, { signedIn: false })
+  await page.route('**/auth/v1/token**', route => route.abort())
+  await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
+  const submit = page.getByRole('button', { name: 'Masuk', exact: true })
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await submit.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Koneksi ke server bermasalah' })).toBeVisible()
+    await expect(submit).toBeEnabled()
+  }
+  expect(await page.evaluate(() => localStorage.getItem('si-stir:login-throttle'))).toBeNull()
+})
+
 test('server rate limit on login locks the form without exposing the raw error', async ({ page }) => {
   await mockSchool(page, { signedIn: false })
   await page.route('**/auth/v1/token**', route => route.fulfill({ status: 429, json: { error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' } }))
@@ -1071,9 +1086,9 @@ test('empty dependencies disable relation creation and parent cannot open relati
   await expect(page.getByText('Lengkapi data siswa/guru', { exact: false })).toBeVisible()
 })
 
-async function mockAttendance(page: Page, role='teacher', { hasSession=true, conflict=false, failImportResponse=false }={}) {
+async function mockAttendance(page: Page, role='teacher', { hasSession=true, conflict=false, failImportResponse=false, lateReason=null as string|null }={}) {
   await mockSchool(page,{role,relationsReady:true})
-  const sessions=hasSession ? [{id:'attendance-session',class_id:'class-test',held_on:schoolToday()}] : []
+  const sessions=hasSession ? [{id:'attendance-session',class_id:'class-test',held_on:schoolToday(),late_reason:lateReason}] : []
   const records=[
     {id:'attendance-first',student_id:'student-first',session_id:'attendance-session',student_code:'TEST_1',student_name:'Data Contoh Satu',status:null as string|null,revision:0},
     {id:'attendance-second',student_id:'student-second',session_id:'attendance-session',student_code:'TEST_2',student_name:'Data Contoh Dua',status:hasSession?'present':null,revision:hasSession?1:0},
@@ -1085,7 +1100,7 @@ async function mockAttendance(page: Page, role='teacher', { hasSession=true, con
   await page.route('https://school-abc.supabase.co/rest/v1/teacher_assignments**',route=>route.fulfill({json:[{id:'assignment-test',teacher_id:'teacher-test',class_id:'class-test',subject_id:'subject-test',is_active:true}]}))
   await page.route('https://school-abc.supabase.co/rest/v1/attendance_sessions**',route=>{
     if(route.request().method()==='POST') {
-      sessions.push({id:'attendance-session',class_id:'class-test',held_on:schoolToday()})
+      sessions.push({id:'attendance-session',class_id:'class-test',held_on:schoolToday(),late_reason:null})
       return route.fulfill({json:{id:'attendance-session'}})
     }
     return route.fulfill({json:sessions})
@@ -1213,7 +1228,7 @@ async function mockJournals(page:Page,role='teacher',{failResponse=false,unavail
 }
 
 async function fillJournal(page:Page,topic='Data Contoh Topik') {
-  await page.getByRole('button',{name:'Catat jurnal hari ini'}).click()
+  await page.getByRole('button',{name:'Catat jurnal'}).click()
   await page.getByLabel('Penugasan jurnal').selectOption('assignment-test')
   await page.getByLabel('Topik',{exact:true}).fill(topic)
   await page.getByLabel('Kegiatan pembelajaran').fill('Data Contoh Membaca bersama')
@@ -1233,6 +1248,22 @@ test('teacher journal confirms before saving and renders plain text snapshots',a
   expect(mock.requests).toHaveLength(1)
   expect(Object.keys(mock.requests[0]).sort()).toEqual(['activities','assignment_id','held_on','id','reflection','topic'])
   await expect(page.getByRole('heading',{name:'<b>Data Contoh Topik</b>',exact:true}).locator('b')).toHaveCount(0)
+})
+
+test('jurnal susulan wajib beralasan dan mengirim tanggal mengajar',async({page})=>{
+  const mock=await mockJournals(page)
+  const yesterday=new Date(Date.parse(schoolToday())-86400000).toISOString().slice(0,10)
+  await page.goto('/jurnal')
+  await fillJournal(page)
+  await page.getByRole('button',{name:'Kembali ke form'}).click()
+  await page.getByLabel('Tanggal mengajar').fill(yesterday)
+  await page.getByRole('button',{name:'Periksa jurnal'}).click()
+  await expect(page.getByRole('alert').filter({hasText:'Isi alasan susulan'})).toBeVisible()
+  await page.getByLabel('Alasan susulan').fill('Data Contoh internet mati')
+  await page.getByRole('button',{name:'Periksa jurnal'}).click()
+  await page.getByRole('button',{name:'Ya, simpan jurnal'}).click()
+  await expect(page.getByText('Susulan, alasan: Data Contoh internet mati')).toBeVisible()
+  expect(mock.requests[0]).toMatchObject({held_on:yesterday,late_reason:'Data Contoh internet mati'})
 })
 
 test('teacher journal retries uncertain responses with the same id without duplicate entries',async({page})=>{
@@ -1257,7 +1288,7 @@ for(const role of ['administrator','principal']) test(`${role} reads journals wi
   await mockJournals(page,role,{many:true})
   await page.goto('/jurnal')
   await expect(page.getByRole('heading',{name:'Data Contoh Jurnal 0',exact:true})).toBeVisible()
-  await expect(page.getByRole('button',{name:'Catat jurnal hari ini'})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Catat jurnal'})).toHaveCount(0)
   await expect(page.getByRole('button',{name:'Ekspor halaman jurnal (CSV)'})).toBeVisible()
 })
 
@@ -1278,7 +1309,7 @@ test('journals show a preparation state when backend is unavailable and explain 
   await mockJournals(page,'teacher',{noAssignment:true})
   await page.getByRole('button',{name:'Coba lagi'}).click()
   // Since 22 November the form opens without an assignment; saving still needs one.
-  await expect(page.getByRole('button',{name:'Catat jurnal hari ini'})).toBeEnabled()
+  await expect(page.getByRole('button',{name:'Catat jurnal'})).toBeEnabled()
   await expect(page.getByText(/Belum ada penugasan aktif\. Minta administrator/)).toBeVisible()
 })
 
@@ -1358,6 +1389,13 @@ test('attendance student sees own record without editors or staff history',async
   await expect(page.getByRole('heading',{name:'Riwayat pencatatan dan koreksi'})).toHaveCount(0)
 })
 
+for(const role of ['teacher','student']) test(`attendance late reason is ${role==='student' ? 'hidden from' : 'shown to'} ${role}`,async({page})=>{
+  await mockAttendance(page,role,{lateReason:'Data Contoh: internet mati'})
+  await page.goto('/absensi')
+  await expect(page.getByRole('cell',{name:'Data Contoh Satu',exact:true})).toBeVisible()
+  await expect(page.getByText('Data Contoh: internet mati')).toHaveCount(role==='student' ? 0 : 1)
+})
+
 for(const role of ['administrator','principal']) test(`attendance ${role} reports without attendance-write controls`,async({page})=>{
   await mockAttendance(page,role)
   await page.goto('/absensi')
@@ -1398,6 +1436,22 @@ test('attendance session creation confirms today’s roster and starts unmarked'
   await page.getByRole('button',{name:'Ya, buat sesi'}).click()
   await expect(page.getByLabel('Status Data Contoh Satu',{exact:true})).toHaveValue('')
   await expect(page.getByLabel('Status Data Contoh Dua',{exact:true})).toHaveValue('')
+})
+
+test('sesi susulan meminta alasan dan mengirim tanggal yang dipilih',async({page})=>{
+  await mockAttendance(page,'teacher',{hasSession:false})
+  const yesterday=new Date(Date.parse(schoolToday())-86400000).toISOString().slice(0,10)
+  await page.goto('/absensi')
+  await page.getByLabel('Kelas penugasan').selectOption('class-test')
+  await page.getByLabel('Tanggal sesi').fill(yesterday)
+  await page.getByRole('button',{name:'Mulai sesi susulan'}).click()
+  await expect(page.getByRole('alert').filter({hasText:'Isi alasan susulan'})).toBeVisible()
+  await page.getByLabel('Alasan susulan').fill('Data Contoh internet mati')
+  await page.getByRole('button',{name:'Mulai sesi susulan'}).click()
+  await expect(page.getByRole('alertdialog')).toContainText(`Buat sesi susulan ${yesterday}`)
+  const sent=page.waitForRequest(request=>request.method()==='POST' && request.url().includes('/attendance_sessions'))
+  await page.getByRole('button',{name:'Ya, buat sesi'}).click()
+  expect((await sent).postDataJSON()).toEqual({class_id:'class-test',held_on:yesterday,late_reason:'Data Contoh internet mati'})
 })
 
 async function importFixture(rows:string[][]) {
@@ -1543,7 +1597,7 @@ async function mockAssessments(page: Page, { role = 'teacher', empty = false, co
     maximum_score: 20, class_name: 'Kelas 1A', subject_name: 'Matematika', status: role === 'teacher' ? 'draft' : 'published',
     revision: 1, student_count: 1, graded_count: role === 'teacher' ? 0 : 1,
   }
-  const result = { id: 'result-example', student_name: 'Data Contoh Siswa', student_code: 'CONTOH01', score: role === 'teacher' ? null as number | null : 10, feedback: '', revision: 0 }
+  const result = { id: 'result-example', student_name: 'Data Contoh Siswa', student_code: 'CONTOH01', score: role === 'teacher' ? null as number | null : 10, not_participating: false, feedback: '', revision: 0 }
   const history: Record<string, unknown>[] = []
   let created = !empty
   await page.route('**/rest/v1/teacher_assignments?*', route => route.fulfill({ headers: { 'content-range': overflow ? '0-999/1001' : '0-0/1', 'access-control-expose-headers': 'content-range' }, json: overflow
@@ -1573,11 +1627,11 @@ async function mockAssessments(page: Page, { role = 'teacher', empty = false, co
         return route.fulfill({ json: null })
       }
       const payload = request.postDataJSON()
-      const old = result.score
+      const old = { old_score: result.score, old_not_participating: result.not_participating }
       Object.assign(result, payload, { revision: result.revision + 1 })
       assessment.revision += 1
-      assessment.graded_count = result.score === null ? 0 : 1
-      history.unshift({ id: `event-${result.revision}`, old_score: old, score: result.score, feedback: result.feedback,
+      assessment.graded_count = result.score === null && !result.not_participating ? 0 : 1
+      history.unshift({ id: `event-${result.revision}`, ...old, score: result.score, not_participating: result.not_participating, feedback: result.feedback,
         change_reason: payload.change_reason, revision: result.revision, created_at: '2026-11-12T01:00:00Z' })
       return route.fulfill({ json: { id: result.id } })
     }
@@ -1723,7 +1777,7 @@ test('teacher creates an assessment, grades zero, publishes and corrects with hi
   await page.getByLabel('Nilai', { exact: true }).fill('0')
   await page.getByRole('button', { name: 'Simpan nilai', exact: true }).click()
   await expect(page.getByText('CONTOH01 · Nilai 0 / 20')).toBeVisible()
-  await expect(page.getByText('1 dari 1 peserta sudah dinilai.')).toBeVisible()
+  await expect(page.getByText('1 dari 1 peserta sudah dinilai atau ditandai tidak ikut.')).toBeVisible()
   await page.getByRole('button', { name: 'Tinjau publikasi nilai' }).click()
   await expect(page.getByRole('alertdialog', { name: 'Publikasi nilai' })).toBeVisible()
   await page.getByRole('button', { name: 'Ya, terbitkan nilai' }).click()
@@ -1737,6 +1791,28 @@ test('teacher creates an assessment, grades zero, publishes and corrects with hi
   await page.getByRole('button', { name: 'Riwayat nilai', exact: true }).click()
   await expect(page.getByText('0 → 1.5', { exact: true })).toBeVisible()
   await expect(page.getByText('Alasan: Data Contoh hasil pemeriksaan ulang', { exact: true })).toBeVisible()
+})
+
+test('murid yang tidak ikut tidak menahan publikasi dan bisa dikoreksi menjadi nilai', async ({ page }) => {
+  await mockAssessments(page)
+  await page.goto('/asesmen')
+  await page.getByRole('button', { name: 'Buka asesmen' }).click()
+  await page.getByRole('button', { name: 'Isi nilai', exact: true }).click()
+  await page.getByLabel('Nilai', { exact: true }).fill('8')
+  await page.getByLabel('Murid tidak ikut asesmen ini').check()
+  await expect(page.getByLabel('Nilai', { exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Simpan nilai', exact: true }).click()
+  await expect(page.getByText('CONTOH01 · Tidak ikut')).toBeVisible()
+  await page.getByRole('button', { name: 'Tinjau publikasi nilai' }).click()
+  await page.getByRole('button', { name: 'Ya, terbitkan nilai' }).click()
+  await page.getByRole('button', { name: 'Koreksi nilai', exact: true }).click()
+  await page.getByLabel('Murid tidak ikut asesmen ini').uncheck()
+  await page.getByLabel('Nilai', { exact: true }).fill('9')
+  await page.getByLabel('Alasan koreksi').fill('Data Contoh asesmen susulan')
+  await page.getByRole('button', { name: 'Simpan nilai', exact: true }).click()
+  await expect(page.getByText('CONTOH01 · Nilai 9 / 20')).toBeVisible()
+  await page.getByRole('button', { name: 'Riwayat nilai', exact: true }).click()
+  await expect(page.getByText('Tidak ikut → 9', { exact: true })).toBeVisible()
 })
 
 test('truncated assignment options are announced instead of silently dropped', async ({ page }) => {

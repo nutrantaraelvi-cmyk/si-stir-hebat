@@ -8,6 +8,7 @@ import { ReferenceNotice } from '../../components/ui/ReferenceNotice'
 import { createCsv, downloadCsv } from '../../utils/csv'
 import { canReadAttendance, canWriteAttendance, isStudent, isTeacher } from '../../utils/permissions'
 import { schoolToday } from '../../utils/date'
+import { LATE_REASON_MAX, earliestEntryDate, isLateEntry, validateEntryDate } from '../../utils/late-entry'
 import { attendanceLabels, attendanceSummary, keepMarks, prepareAttendanceChanges, unsavedMarks, type AttendanceChange, type AttendanceDraft, type AttendanceRecord } from './attendance-model'
 import { AttendanceImport } from './AttendanceImport'
 import { AttendanceReport } from './AttendanceReport'
@@ -52,9 +53,14 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false)
   const [confirmChanges, setConfirmChanges] = useState<AttendanceChange[] | null>(null)
   const [newClass, setNewClass] = useState('')
+  const [pickedDate, setPickedDate] = useState('')
+  const [lateReason, setLateReason] = useState('')
   const [confirmCreate, setConfirmCreate] = useState(false)
   const [referencesTruncated, setReferencesTruncated] = useState(false)
   const [historyTruncated, setHistoryTruncated] = useState(false)
+  // Kosong berarti hari ini, sehingga halaman yang dibuka melewati tengah malam tidak membuat sesi kemarin.
+  const heldOn = pickedDate || schoolToday()
+  const late = isLateEntry(heldOn)
   const allowed = canReadAttendance(role)
   const current = sessions.find(item => item.id === selected)
   const canWrite = canWriteAttendance(role) && Boolean(current && allowedClasses.includes(current.class_id))
@@ -176,16 +182,22 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
       setSaveError(conflict ? 'Data telah diubah pada sesi lain, jadi belum ada yang tersimpan. Daftar dimuat ulang; periksa tanda Anda, lalu simpan lagi.' : 'Absensi belum tersimpan. Periksa izin penugasan, status, dan alasan koreksi, lalu coba lagi.')
     } finally { setSaving(false) }
   }
+  function askCreate() {
+    const invalid = validateEntryDate(heldOn, lateReason)
+    setSaveError(invalid)
+    if (!invalid) setConfirmCreate(true)
+  }
   async function createSession() {
     if (!supabase || !isTeacher(role) || !allowedClasses.includes(newClass) || saving || !discardChanges()) return
     setSaving(true); setSaveError(''); setMessage('')
     try {
-      const sessionId = await buatSesiAbsensi(supabase, newClass, schoolToday())
+      const sessionId = await buatSesiAbsensi(supabase, newClass, heldOn, late ? lateReason.trim() : '')
       setConfirmCreate(false); setSelected(sessionId); setPage(0); setAttempt(value => value+1)
-      setMessage('Sesi hari ini dibuat. Seluruh peserta masih berstatus belum diisi.')
+      setPickedDate(''); setLateReason('')
+      setMessage('Sesi ' + (late ? `susulan ${heldOn}` : 'hari ini') + ' dibuat. Seluruh peserta masih berstatus belum diisi.')
     } catch (failure) {
       setConfirmCreate(false)
-      setSaveError(typeof failure === 'object' && failure && 'code' in failure && failure.code === '23505' ? 'Sesi kelas hari ini sudah ada. Pilih sesi tersebut pada daftar.' : 'Sesi belum dapat dibuat. Pastikan kelas memiliki siswa aktif, kalender tahun ajaran sesuai hari ini, dan penugasan Anda masih berlaku.')
+      setSaveError(typeof failure === 'object' && failure && 'code' in failure && failure.code === '23505' ? 'Sesi kelas pada tanggal itu sudah ada. Pilih sesi tersebut pada daftar.' : 'Sesi belum dapat dibuat. Pastikan kelas memiliki siswa aktif, tanggalnya masuk kalender tahun ajaran, dan penugasan Anda masih berlaku.')
     } finally { setSaving(false) }
   }
   function classLabel(id: string) {
@@ -207,13 +219,17 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     {overtakenNames.length > 0 && <ErrorNotice>Tanda untuk {overtakenNames.join(', ')} tidak dipakai karena catatannya baru diubah pengguna lain. Periksa status terbarunya, lalu tandai lagi bila masih perlu.</ErrorNotice>}
     {loading ? <LoadingState/> : error ? <ErrorNotice onRetry={() => setAttempt(value => value+1)}>{error}</ErrorNotice> : !allowed ? <EmptyState>Anda belum memiliki akses absensi. Akses orang tua menunggu relasi wali yang terverifikasi.</EmptyState> : <>
       <AttendanceReport classes={classes.map(item=>({id:item.id,label:classLabel(item.id)}))}/>
-      {isTeacher(role) && <div className="announcement-editor"><h2>Mulai absensi hari ini</h2><p>Tanggal {schoolToday()}. Peserta mengikuti anggota kelas aktif saat sesi dibuat; tidak ada status hadir otomatis. Pembuatan sesi lampau belum tersedia.</p><label htmlFor="attendance-class">Kelas penugasan</label><select id="attendance-class" value={newClass} disabled={saving || confirmCreate || dirty} onChange={event=>setNewClass(event.target.value)}><option value="">Pilih kelas</option>{classes.filter(item=>item.is_active && allowedClasses.includes(item.id)).map(item=><option key={item.id} value={item.id}>{classLabel(item.id)}</option>)}</select>
+      {isTeacher(role) && <div className="announcement-editor"><h2>Mulai absensi</h2><p>Peserta mengikuti anggota kelas aktif saat sesi dibuat; tidak ada status hadir otomatis. Bila internet mati, sesi bisa disusulkan sampai 3 hari dengan alasan.</p>
+        <label htmlFor="attendance-date">Tanggal sesi</label><input id="attendance-date" type="date" min={earliestEntryDate()} max={schoolToday()} value={heldOn} disabled={saving || confirmCreate} onChange={event=>setPickedDate(event.target.value)}/>
+        {late && <><label htmlFor="attendance-late-reason">Alasan susulan</label><textarea id="attendance-late-reason" rows={2} maxLength={LATE_REASON_MAX} value={lateReason} disabled={saving || confirmCreate} onChange={event=>setLateReason(event.target.value)} placeholder="Contoh: internet sekolah mati seharian."/></>}
+        <label htmlFor="attendance-class">Kelas penugasan</label><select id="attendance-class" value={newClass} disabled={saving || confirmCreate || dirty} onChange={event=>setNewClass(event.target.value)}><option value="">Pilih kelas</option>{classes.filter(item=>item.is_active && allowedClasses.includes(item.id)).map(item=><option key={item.id} value={item.id}>{classLabel(item.id)}</option>)}</select>
         {!allowedClasses.length && <p className="help">Belum ada penugasan aktif yang terhubung dengan akun Anda.</p>}
-        {confirmCreate ? <div role="alertdialog" aria-modal="false" aria-labelledby="create-attendance"><h3 id="create-attendance">Buat sesi dengan peserta aktif kelas ini?</h3><button className="button" disabled={saving} onClick={()=>void createSession()}>Ya, buat sesi</button><button className="button secondary" disabled={saving} onClick={()=>setConfirmCreate(false)}>Batal</button></div> : <button className="button" disabled={!newClass || saving || dirty} onClick={()=>setConfirmCreate(true)}>Mulai sesi hari ini</button>}
+        {confirmCreate ? <div role="alertdialog" aria-modal="false" aria-labelledby="create-attendance"><h3 id="create-attendance">{late ? `Buat sesi susulan ${heldOn} dengan peserta aktif kelas ini?` : 'Buat sesi dengan peserta aktif kelas ini?'}</h3><button className="button" disabled={saving} onClick={()=>void createSession()}>Ya, buat sesi</button><button className="button secondary" disabled={saving} onClick={()=>setConfirmCreate(false)}>Batal</button></div> : <button className="button" disabled={!newClass || saving || dirty} onClick={askCreate}>{late ? 'Mulai sesi susulan' : 'Mulai sesi hari ini'}</button>}
       </div>}
       {!sessions.length ? <EmptyState>Belum ada sesi absensi yang dapat ditampilkan.</EmptyState> : <><label htmlFor="attendance-session">Sesi absensi</label><select className="session-picker" id="attendance-session" value={selected} disabled={saving || Boolean(confirmChanges)} onChange={event=>{ if(discardChanges()) { setSelected(event.target.value); setMessage('') } }}>{sessions.map(item=><option key={item.id} value={item.id}>{item.held_on} · {classLabel(item.class_id)}</option>)}</select>
         <nav className="pagination" aria-label="Halaman sesi absensi"><button disabled={page===0 || saving} onClick={()=>{ if(discardChanges()) setPage(value=>value-1) }}>Sebelumnya</button><span>Halaman {page+1}</span><button disabled={!hasNext || saving} onClick={()=>{ if(discardChanges()) setPage(value=>value+1) }}>Berikutnya</button></nav>
         {recordsLoading && !records.length ? <LoadingState>Memuat daftar hadir…</LoadingState> : recordsError ? <ErrorNotice onRetry={()=>setRecordsAttempt(value=>value+1)}>{recordsError}</ErrorNotice> : !records.length ? <EmptyState>Tidak ada catatan yang dapat ditampilkan untuk akun Anda.</EmptyState> : <>
+          {!isStudent(role) && current?.late_reason && <p className="help">Sesi susulan. Alasan: {current.late_reason}</p>}
           <h2>Rekap data yang dapat Anda akses</h2><div className="attendance-summary">{Object.entries(attendanceLabels).map(([key,label])=><span key={key}>{label}: <strong>{summary[key as keyof typeof attendanceLabels]}</strong></span>)}<span>Belum diisi: <strong>{summary.unmarked}</strong></span></div>
           <div className="actions"><button className="refresh-button" onClick={exportRecords} disabled={saving}>Ekspor data tersimpan (CSV)</button><button className="refresh-button" disabled={saving} onClick={()=>{ if(discardChanges()) reloadRecords() }}>Muat ulang absensi</button></div>
           <AttendanceRosterTable heldOn={current?.held_on} records={records} draft={draft} canWrite={canWrite} locked={saving || Boolean(confirmChanges)} onDraft={next=>{ const marks=unsavedMarks(records,next); setDraft(previous=>({marks,overtaken:previous.overtaken.filter(id=>!marks[id])})) }}/>

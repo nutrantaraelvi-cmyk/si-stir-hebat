@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { academicCells, developmentPoints, orderAcademicRows, scorePercent, studentChoices, validateAcademicRange } from '../src/features/academic/academic-report-model.ts'
+import { academicCells, academicExportCells, developmentPoints, orderAcademicRows, scorePercent, studentChoices, validateAcademicRange } from '../src/features/academic/academic-report-model.ts'
 
 const row = (id, student, subject, date, score, maximum, status = 'published') => ({
   id, student_id: student, student_code: '001', student_name: 'Data Contoh', score,
@@ -45,4 +45,11 @@ test('student filters use identities and the latest name snapshot rather than me
   assert.equal(choices.length, 2)
   assert.equal(choices.find(item => item.id === 'one').label, 'Data Contoh Baru · 003')
   assert.equal(choices.find(item => item.id === 'two').label, 'Data Contoh · 001')
+})
+
+test('ekspor membedakan tidak ikut dari belum dinilai', () => {
+  const missing = row('1','one','math','2026-11-01',null,20)
+  assert.equal(academicExportCells(missing).at(-1), 'Belum dinilai')
+  assert.equal(academicExportCells({ ...missing, not_participating: true }).at(-1), 'Tidak ikut')
+  assert.deepEqual(developmentPoints([{ ...missing, not_participating: true }],'one','math'), [])
 })

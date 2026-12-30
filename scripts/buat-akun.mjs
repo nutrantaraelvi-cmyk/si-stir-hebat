@@ -2,7 +2,7 @@
 // dengan --sandi-baru setel ulang kata sandi akun yang sudah ada.
 // Tanpa --jalankan hanya memeriksa file. Lihat docs/BUAT_AKUN_MASSAL.md.
 import { readFileSync } from 'node:fs'
-import { createClient } from '@supabase/supabase-js'
+import { connectAdmin, findActor, listAllUsers } from './lib/admin-client.mjs'
 import { openResults, resultsPath } from './lib/account-results.mjs'
 import { ROLE_LABELS, generatePassword, parseAccountsCsv, resetPassword } from './lib/bulk-accounts.mjs'
 
@@ -31,37 +31,6 @@ function readRows() {
   if (errors.length) fail(`${errors.length} baris perlu diperbaiki dulu. Tidak ada akun yang diubah.`)
   if (!rows.length) fail('file tidak berisi akun')
   return rows
-}
-
-function connect() {
-  const url = process.env.VITE_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) fail('VITE_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY harus diisi (lihat docs/BUAT_AKUN_MASSAL.md)')
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-}
-
-async function listAllUsers(client) {
-  const collect = async (page, acc) => {
-    const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 })
-    if (error) fail(`tidak bisa membaca daftar akun: ${error.message}`)
-    const next = [...acc, ...data.users]
-    return data.users.length < 1000 ? next : collect(page + 1, next)
-  }
-  return collect(1, [])
-}
-
-async function findActor(client, users) {
-  const { data, error } = await client.from('profiles').select('id').eq('role', 'administrator')
-  if (error) fail(`tidak bisa membaca administrator: ${error.message}`)
-  const adminIds = new Set(data.map((row) => row.id))
-  const candidates = users.filter((user) => adminIds.has(user.id))
-  const chosen = adminEmail ? candidates.filter((user) => user.email?.toLowerCase() === adminEmail) : candidates
-  if (chosen.length !== 1) {
-    fail(adminEmail
-      ? `${adminEmail} bukan administrator`
-      : 'ada lebih dari satu administrator (atau tidak ada); tambahkan --admin=email-admin@contoh.id')
-  }
-  return chosen[0]
 }
 
 async function createOne(client, actorId, row) {
@@ -96,7 +65,7 @@ async function handleRow(client, actor, user, row) {
 
 async function handleRows(client, rows, outputPath) {
   const users = await listAllUsers(client)
-  const actor = resetMode ? null : await findActor(client, users)
+  const actor = resetMode ? null : await findActor(client, users, adminEmail)
   const userByEmail = new Map(users.map((user) => [user.email?.toLowerCase(), user]))
 
   const output = openResults(outputPath)
@@ -121,7 +90,7 @@ async function main() {
   }
 
   const outputPath = resultsPath(inputPath, resetMode)
-  const done = await handleRows(connect(), rows, outputPath)
+  const done = await handleRows(connectAdmin('docs/BUAT_AKUN_MASSAL.md'), rows, outputPath)
   console.log(`\nSelesai: ${done} dari ${rows.length} akun ${doneStatus}.`)
   console.log(`Kata sandinya ada di ${outputPath}. Bagikan ke tiap orang, lalu HAPUS file itu.`)
 }

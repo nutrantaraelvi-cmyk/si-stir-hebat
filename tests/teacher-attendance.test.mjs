@@ -41,10 +41,10 @@ function recordingClient(rows) {
 
 test('daftar koreksi memuat tanggal dan jam absensi yang dikoreksi', async () => {
   const { daftarKoreksiAbsensiGuru } = await import('../src/features/attendance/api/teacher-attendance.ts')
-  const row = { id: 'k1', teacher_attendance: { attendance_on: '2026-12-23', check_in_at: '2026-12-22T23:10:00.000Z', check_out_at: null } }
+  const row = { id: 'k1', attendance_on: '2026-12-23', teacher_attendance: { check_in_at: '2026-12-22T23:10:00.000Z', check_out_at: null } }
   const { client, calls } = recordingClient([row])
   assert.deepEqual(await daftarKoreksiAbsensiGuru(client), { items: [row], hasMore: false })
-  assert.match(calls.find(([name]) => name === 'select')[1], /,teacher_attendance\(attendance_on,check_in_at,check_out_at\)$/)
+  assert.match(calls.find(([name]) => name === 'select')[1], /,teacher_attendance\(check_in_at,check_out_at\)$/)
 })
 
 test('nama guru dibaca sekali per profil dan tanpa permintaan bila daftar kosong', async () => {
@@ -65,10 +65,10 @@ test('jam usulan dibaca sebagai WITA dan jam kosong tidak ikut diusulkan', async
 
 test('kiriman pertama yang dikembalikan server dibedakan dari isian yang sudah diubah', async () => {
   const { sameProposal } = await import('../src/features/attendance/teacher-attendance-format.ts')
-  const sent = { attendance_id: 'a1', proposed_check_in_at: null, proposed_check_out_at: '2026-12-23T07:00:00.000Z', reason: ' Data Contoh lupa ' }
+  const sent = { attendance_on: '2026-12-23', proposed_check_in_at: null, proposed_check_out_at: '2026-12-23T07:00:00.000Z', reason: ' Data Contoh lupa ' }
   const saved = { ...sent, proposed_check_out_at: '2026-12-23T07:00:00+00:00', reason: 'Data Contoh lupa' }
   assert.equal(sameProposal(sent, saved), true)
-  for (const change of [{ attendance_id: 'a2' }, { proposed_check_out_at: '2026-12-23T08:00:00+00:00' }, { proposed_check_in_at: '2026-12-22T23:00:00+00:00' }, { reason: 'Data Contoh lain' }]) {
+  for (const change of [{ attendance_on: '2026-12-22' }, { proposed_check_out_at: '2026-12-23T08:00:00+00:00' }, { proposed_check_in_at: '2026-12-22T23:00:00+00:00' }, { reason: 'Data Contoh lain' }]) {
     assert.equal(sameProposal(sent, { ...saved, ...change }), false, Object.keys(change)[0])
   }
 })

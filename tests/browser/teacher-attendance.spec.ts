@@ -37,7 +37,8 @@ type Attendance = {
 type Correction = {
   id: string
   request_id: string
-  attendance_id: string
+  attendance_id: string | null
+  attendance_on: string
   requester_profile_id: string
   proposed_check_in_at: string | null
   proposed_check_out_at: string | null
@@ -48,7 +49,7 @@ type Correction = {
   review_note: string
   revision: number
   created_at: string
-  teacher_attendance?: Pick<Attendance, 'attendance_on' | 'check_in_at' | 'check_out_at'>
+  teacher_attendance?: Pick<Attendance, 'check_in_at' | 'check_out_at'> | null
 }
 
 function makeAttendance(overrides: Partial<Attendance> = {}): Attendance {
@@ -72,6 +73,7 @@ function makeCorrection(overrides: Partial<Correction> = {}): Correction {
     id: 'correction-one',
     request_id: 'correction-request',
     attendance_id: 'attendance-one',
+    attendance_on: '2026-11-19',
     requester_profile_id: 'teacher-profile',
     proposed_check_in_at: '2026-11-19T00:15:00.000Z',
     proposed_check_out_at: null,
@@ -148,7 +150,7 @@ async function mockSupabase(page: Page, role: string, initial: Attendance[], cor
       // Seperti RPC asli: ID permintaan yang sama mengembalikan koreksi pertama.
       const stored = corrections.find(item => item.request_id === payload.requested_id)
       const saved = stored ?? makeCorrection({
-        request_id: payload.requested_id, reason: payload.requested_reason,
+        request_id: payload.requested_id, reason: payload.requested_reason, attendance_on: payload.requested_day,
         proposed_check_in_at: payload.proposed_check_in, proposed_check_out_at: payload.proposed_check_out,
       })
       if (!stored) corrections.unshift(saved)
@@ -199,7 +201,7 @@ test('teacher attendance retries check-in with the same request id', async ({ pa
 
 test('principal reviews a teacher correction', async ({ page }) => {
   const state = await mockSupabase(page, 'principal', [makeAttendance({ check_in_at: `${today}T00:00:00.000Z` })], [makeCorrection({
-    teacher_attendance: { attendance_on: '2026-11-19', check_in_at: '2026-11-19T01:30:00.000Z', check_out_at: null },
+    teacher_attendance: { check_in_at: '2026-11-19T01:30:00.000Z', check_out_at: null },
   })])
 
   await page.goto('/absensi-guru')
@@ -269,7 +271,7 @@ test('guru yang lupa absen keluar mengusulkan jam keluar saja', async ({ page })
   await page.goto('/absensi-guru')
   await page.getByLabel('Dari').fill('2026-11-01')
   await page.getByRole('button', { name: 'Terapkan rentang' }).click()
-  await page.getByLabel('Tanggal absensi').selectOption(day)
+  await page.getByLabel('Tanggal absensi').fill(day)
   await expect(page.getByText('Tercatat masuk 08.10, keluar —. Kosongkan jam yang tidak perlu diubah.')).toBeVisible()
   await page.getByLabel('Usulan jam keluar').fill('15:00')
   await page.getByLabel('Alasan koreksi').fill('Data Contoh lupa absen keluar setelah rapat')
@@ -279,6 +281,30 @@ test('guru yang lupa absen keluar mengusulkan jam keluar saja', async ({ page })
   expect(state.proposals).toEqual([expect.objectContaining({
     requested_day: day, proposed_check_in: null, proposed_check_out: `${day}T07:00:00.000Z`,
   })])
+})
+
+test('guru yang lupa absen masuk mengajukan koreksi untuk hari tanpa catatan', async ({ page }) => {
+  const state = await mockSupabase(page, 'teacher', [], [])
+
+  await page.goto('/absensi-guru')
+  await page.getByLabel('Tanggal absensi').fill(today)
+  await expect(page.getByText('Bila lupa absen masuk pada tanggal itu, isi jam masuknya.')).toBeVisible()
+  await page.getByLabel('Usulan jam masuk').fill('07:10')
+  await page.getByLabel('Alasan koreksi').fill('Data Contoh sinyal hilang')
+  await page.getByRole('button', { name: /koreksi$/ }).click()
+
+  await expect(page.getByText('Koreksi absensi diajukan dan menunggu persetujuan kepala sekolah.')).toBeVisible()
+  expect(state.proposals).toEqual([expect.objectContaining({ requested_day: today, proposed_check_out: null })])
+})
+
+test('kepala sekolah melihat bahwa koreksi akan membuat catatan baru', async ({ page }) => {
+  await mockSupabase(page, 'principal', [], [makeCorrection({ attendance_id: null, teacher_attendance: null })])
+
+  await page.goto('/absensi-guru')
+  const correction = page.getByRole('region', { name: 'Koreksi masuk' }).getByRole('article')
+  await expect(correction).toContainText('19 November 2026')
+  await expect(correction).toContainText('Menyetujui koreksi ini membuat catatannya.')
+  await expect(correction).toContainText('Usulan masuk 08.15, keluar kosong.')
 })
 
 test('absensi hari ini tetap tampil saat riwayat disaring ke tanggal lain', async ({ page }) => {
@@ -326,7 +352,7 @@ test('isian yang diubah setelah jawaban hilang tidak dilaporkan tersimpan', asyn
   await mockSupabase(page, 'teacher', [makeAttendance({ check_in_at: `${today}T07:10:00+08:00` })], [], { loseFirstCorrection: true })
 
   await page.goto('/absensi-guru')
-  await page.getByLabel('Tanggal absensi').selectOption(today)
+  await page.getByLabel('Tanggal absensi').fill(today)
   await page.getByLabel('Usulan jam keluar').fill('15:00')
   await page.getByLabel('Alasan koreksi').fill('Data Contoh lupa absen keluar')
   await page.getByRole('button', { name: /koreksi$/ }).click()
@@ -340,7 +366,7 @@ test('isian yang diubah setelah jawaban hilang tidak dilaporkan tersimpan', asyn
 })
 
 test('menyetujui satu koreksi memperbarui jam tercatat pada koreksi lain di hari yang sama', async ({ page }) => {
-  const recorded = { attendance_on: '2026-11-19', check_in_at: '2026-11-19T01:30:00.000Z', check_out_at: null }
+  const recorded = { check_in_at: '2026-11-19T01:30:00.000Z', check_out_at: null }
   await mockSupabase(page, 'principal', [], [
     makeCorrection({ teacher_attendance: recorded }),
     makeCorrection({ id: 'correction-two', proposed_check_in_at: null, proposed_check_out_at: '2026-11-19T07:00:00.000Z', teacher_attendance: recorded }),

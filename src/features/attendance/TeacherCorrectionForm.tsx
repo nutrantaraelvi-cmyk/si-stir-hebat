@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import type { TeacherAttendance } from './api/teacher-attendance'
-import { emptyDraft, formatDate, formatTime, type CorrectionDraft } from './teacher-attendance-format'
+import { schoolToday } from '../../utils/date'
+import { emptyDraft, formatTime, type CorrectionDraft } from './teacher-attendance-format'
 
 type Props = {
   items: TeacherAttendance[]
@@ -23,11 +24,10 @@ export function TeacherCorrectionForm({ items, draft, busy, onChange, onSubmit }
   return <form className="announcement-editor" onSubmit={onSubmit}>
     <h2>Ajukan koreksi</h2>
     <label htmlFor="correction-day">Tanggal absensi</label>
-    <select id="correction-day" value={draft?.attendance_on ?? ''} disabled={disabled} onChange={patch('attendance_on')}>
-      <option value="">Pilih tanggal</option>
-      {items.map(row => <option key={row.id} value={row.attendance_on}>{formatDate(row.attendance_on)}</option>)}
-    </select>
-    <p className="help" id="correction-recorded">{recorded && `Tercatat masuk ${formatTime(recorded.check_in_at)}, keluar ${formatTime(recorded.check_out_at)}. `}Kosongkan jam yang tidak perlu diubah.</p>
+    <input id="correction-day" type="date" required max={schoolToday()} aria-describedby="correction-recorded" value={draft?.attendance_on ?? ''} disabled={disabled} onChange={patch('attendance_on')} />
+    <p className="help" id="correction-recorded">{recorded
+      ? `Tercatat masuk ${formatTime(recorded.check_in_at)}, keluar ${formatTime(recorded.check_out_at)}. Kosongkan jam yang tidak perlu diubah.`
+      : 'Bila lupa absen masuk pada tanggal itu, isi jam masuknya. Bila sudah tercatat, isi hanya jam yang perlu diubah.'}</p>
     <label htmlFor="correction-in">Usulan jam masuk</label>
     <input id="correction-in" type="time" aria-describedby="correction-recorded" value={draft?.check_in ?? ''} disabled={disabled} onChange={patch('check_in')} />
     <label htmlFor="correction-out">Usulan jam keluar</label>

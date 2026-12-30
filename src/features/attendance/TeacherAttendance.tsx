@@ -163,8 +163,7 @@ export function TeacherAttendance() {
     const client = supabase
     if (!client || pageState.state !== 'ready' || !canCheckInTeacherAttendance(pageState.role) || busy) return
     const request = correctionRequest ?? emptyDraft()
-    const day = pageState.items.find(row => row.attendance_on === request.attendance_on)
-    if (!day) { setError('Pilih tanggal absensi yang akan dikoreksi.'); return }
+    if (!request.attendance_on || request.attendance_on > schoolToday()) { setError('Pilih tanggal absensi yang akan dikoreksi, paling akhir hari ini.'); return }
     if (!request.check_in && !request.check_out) { setError('Isi minimal satu usulan jam masuk atau jam keluar.'); return }
     if (request.reason.trim().length < 5) { setError('Alasan koreksi wajib diisi minimal 5 karakter.'); return }
 
@@ -174,13 +173,14 @@ export function TeacherAttendance() {
     setCorrectionRequest(request)
     try {
       const proposal = {
+        attendance_on: request.attendance_on,
         proposed_check_in_at: schoolMoment(request.attendance_on, request.check_in),
         proposed_check_out_at: schoolMoment(request.attendance_on, request.check_out),
         reason: request.reason,
       }
-      const saved = await ajukanKoreksiAbsensiGuru(client, { request_id: request.request_id, attendance_on: request.attendance_on, ...proposal })
+      const saved = await ajukanKoreksiAbsensiGuru(client, { request_id: request.request_id, ...proposal })
       setCorrectionRequest(null)
-      if (sameProposal({ attendance_id: day.id, ...proposal }, saved)) setSuccess('Koreksi absensi diajukan dan menunggu persetujuan kepala sekolah.')
+      if (sameProposal(proposal, saved)) setSuccess('Koreksi absensi diajukan dan menunggu persetujuan kepala sekolah.')
       else setError('Kiriman pertama ternyata sudah tersimpan, jadi perubahan isian terakhir tidak ikut tercatat. Periksa usulan di Koreksi saya; ajukan koreksi baru bila jamnya masih salah.')
       setAttempt(value => value + 1)
     } catch (failure) {

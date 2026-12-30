@@ -100,6 +100,22 @@ test('an idle session warns first, can be kept, and signs out once the limit pas
   await expect(page.getByText('Sesi berakhir karena tidak ada aktivitas selama 30 menit.')).toBeVisible()
 })
 
+test('tautan pemulihan tetap terbuka walau perangkat terakhir dipakai kemarin', async ({ page }) => {
+  await setup(page, 'teacher')
+  await page.addInitScript(() => {
+    localStorage.removeItem('sb-school-abc-auth-token')
+    localStorage.setItem('si-stir:last-activity', String(Date.now() - 24 * 60 * 60 * 1000))
+    localStorage.setItem('si-stir:activity-session', 'sesi-kemarin')
+  })
+  const payload = Buffer.from(JSON.stringify({ sub: userId, role: 'authenticated', session_id: 'sesi-tautan', exp: session.expires_at })).toString('base64url')
+  const link = new URLSearchParams({ access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.test-signature`, refresh_token: 'browser-test', token_type: 'bearer', expires_in: '3600', expires_at: String(session.expires_at), type: 'recovery' })
+  await page.goto(`/kata-sandi#${link}`)
+  await expect(page.locator('input[type=password]').first()).toBeVisible()
+  await page.waitForTimeout(1000)
+  await expect(page).toHaveURL(/\/kata-sandi/)
+  await expect(page.locator('input[type=password]').first()).toBeVisible()
+})
+
 test('the idle warning stays usable above an open confirm dialog', async ({ page }) => {
   await setup(page, 'administrator')
   await page.goto('/audit')

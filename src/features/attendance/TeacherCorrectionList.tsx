@@ -33,13 +33,13 @@ export function TeacherCorrectionList({ role, corrections, names, hasMore, statu
       ? <EmptyState>{page > 0 ? 'Tidak ada koreksi pada halaman ini.' : 'Belum ada koreksi dengan status ini.'}</EmptyState>
       : <div className="announcement-list">{corrections.map(item => <article className="announcement" key={item.id}>
         <div className="announcement-meta">
-          {item.teacher_attendance && <time dateTime={item.teacher_attendance.attendance_on}>{formatDate(item.teacher_attendance.attendance_on)}</time>}
+          <time dateTime={item.attendance_on}>{formatDate(item.attendance_on)}</time>
           <span className="badge">{statusLabels[item.status]}</span>
         </div>
         {!isTeacher(role) && <h3>{names[item.requester_profile_id] ?? unknownTeacher}</h3>}
         <p className="announcement-body">{item.reason}</p>
-        {item.status === 'pending' && item.teacher_attendance && <p className="help">Tercatat masuk {formatTime(item.teacher_attendance.check_in_at)}, keluar {formatTime(item.teacher_attendance.check_out_at)}.</p>}
-        <p className="help">Usulan masuk {item.proposed_check_in_at ? formatTime(item.proposed_check_in_at) : 'tetap'}, keluar {item.proposed_check_out_at ? formatTime(item.proposed_check_out_at) : 'tetap'}. Diajukan {formatMoment(item.created_at)}.{item.review_note ? ` Catatan kepala sekolah: ${item.review_note}` : ''}</p>
+        {item.status === 'pending' && <p className="help">{item.teacher_attendance ? `Tercatat masuk ${formatTime(item.teacher_attendance.check_in_at)}, keluar ${formatTime(item.teacher_attendance.check_out_at)}.` : 'Belum ada catatan absensi saat koreksi diajukan. Menyetujui koreksi ini membuat catatannya.'}</p>}
+        <p className="help">Usulan masuk {item.proposed_check_in_at ? formatTime(item.proposed_check_in_at) : 'tetap'}, keluar {item.proposed_check_out_at ? formatTime(item.proposed_check_out_at) : item.attendance_id ? 'tetap' : 'kosong'}. Diajukan {formatMoment(item.created_at)}.{item.review_note ? ` Catatan kepala sekolah: ${item.review_note}` : ''}</p>
         {isPrincipal(role) && item.status === 'pending' && <div className="announcement-editor">
           <label htmlFor={`correction-note-${item.id}`}>Catatan keputusan untuk koreksi ini</label>
           <textarea id={`correction-note-${item.id}`} rows={2} maxLength={1000} value={notes[item.id] ?? ''} disabled={disabled} onChange={event => onNote(item.id, event.target.value)} />

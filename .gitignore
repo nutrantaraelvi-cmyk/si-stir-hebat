@@ -20,6 +20,8 @@ dist-check
 # Hasil buat-akun berisi kata sandi awal
 *-hasil.csv
 akun.csv
+# Data murid asli
+murid*.csv
 .wrangler
 
 # Tautan lokal ke .agents/skills agar terbaca Claude Code

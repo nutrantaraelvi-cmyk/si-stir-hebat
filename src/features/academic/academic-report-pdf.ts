@@ -1,5 +1,5 @@
 import type { TDocumentDefinitions, TableCell } from 'pdfmake/interfaces'
-import { labelKetuntasan } from '../../lib/kkm.ts'
+import { resultStatus } from './assessment-model.ts'
 import { academicCells, reportLimit, type AcademicReportRow } from './academic-report-model.ts'
 import { SCHOOL_TIME_LABEL } from '../../utils/date.ts'
 import { SCHOOL } from '../../config/school.ts'
@@ -14,13 +14,13 @@ export function academicPdfDefinition(rows: AcademicReportRow[], context: Academ
   const body: TableCell[][] = [headers.map(text => ({ text, bold: true, color: '#FFFFFF', fillColor: '#12383A' }))]
   for (const row of rows) {
     const cells = academicCells(row)
-    const status = labelKetuntasan(row.score, row.assessments.maximum_score)
+    const status = resultStatus(row, row.assessments.maximum_score)
     body.push([
       String(cells[0]),
       { stack: [{ text: row.student_name, bold: true }, { text: `Kode: ${row.student_code}`, fontSize: 8 }] },
       { stack: [String(cells[1]), { text: String(cells[2]), bold: true }] },
       { stack: [{ text: String(cells[3]), bold: true }, `${cells[4]} · ${cells[5]}`] },
-      { text: row.score === null ? 'Belum dinilai' : String(cells[8]), alignment: 'right' },
+      { text: row.score === null ? status : String(cells[8]), alignment: 'right' },
       { text: String(cells[9]), alignment: 'right' },
       { text: row.score === null ? 'N/A' : `${cells[10]}%`, alignment: 'right' },
       { text: status, alignment: 'center' },
@@ -37,7 +37,7 @@ export function academicPdfDefinition(rows: AcademicReportRow[], context: Academ
       { text: `Kelas: ${context.classLabel} · Mata pelajaran: ${context.subjectLabel}`, margin: [0, 3, 0, 0] },
       { text: `Siswa: ${context.studentLabel} · Publikasi: ${context.statusLabel}`, margin: [0, 3, 0, 0] },
       { text: `Data dimuat ${context.loaded} ${SCHOOL_TIME_LABEL}.`, fontSize: 8, margin: [0, 3, 0, 8] },
-      { text: 'Skema sementara: nilai maksimum per asesmen dan publikasi manual guru. Persentase adalah nilai dibagi maksimum, bukan nilai rapor. Nilai kosong berarti belum dinilai.',
+      { text: 'Skema sementara: nilai maksimum per asesmen dan publikasi manual guru. Persentase adalah nilai dibagi maksimum, bukan nilai rapor. Nilai kosong berarti belum dinilai atau tidak ikut, sesuai kolom Status KKM.',
         fontSize: 8, margin: [0, 0, 0, 12] },
       {
         table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: [55, 110, 105, '*', 45, 45, 50, 62], body },

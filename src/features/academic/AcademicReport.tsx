@@ -40,7 +40,7 @@ export function AcademicReport({ role }: { role: string }) {
     const controller = new AbortController()
     void (async () => {
       try {
-        let records = client.from('assessment_results').select(`id,student_id,student_code,student_name,score,assessments!inner(${headerFields})`, { count: 'exact' })
+        let records = client.from('assessment_results').select(`id,student_id,student_code,student_name,score,not_participating,assessments!inner(${headerFields})`, { count: 'exact' })
           .gte('assessments.held_on', request.start).lte('assessments.held_on', request.end)
         if (request.classId) records = records.eq('assessments.class_id', request.classId)
         if (request.subject) records = records.eq('assessments.subject_id', request.subject)

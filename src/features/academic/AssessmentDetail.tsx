@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { labelKetuntasan } from '../../lib/kkm.ts'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
 import { isStaff, isTeacher } from '../../utils/permissions'
-import { assessmentFields, assessmentTypes, parseScore, resultFields, type Assessment, type AssessmentResult } from './assessment-model'
+import { assessmentFields, assessmentTypes, parseScore, resultFields, resultStatus, type Assessment, type AssessmentResult } from './assessment-model'
 import { AssessmentHistory } from './AssessmentHistory'
 import '../../styles/features/academic/AssessmentDetail.css'
 
@@ -15,6 +14,7 @@ export function AssessmentDetail({ id, role, onBack }: { id: string; role: strin
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [editing, setEditing] = useState<AssessmentResult | null>(null)
+  const [absent, setAbsent] = useState(false)
   const [metadata, setMetadata] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [history, setHistory] = useState<string | null>(null)
@@ -61,10 +61,10 @@ export function AssessmentDetail({ id, role, onBack }: { id: string; role: strin
     if (editing && form) {
       const score = parseScore(String(form.get('score') ?? ''), assessment.maximum_score)
       const reason = String(form.get('reason') ?? '').trim()
-      if (score === undefined || (assessment.status === 'published' && (score === null || reason.length < 5))) {
+      if (score === undefined || (assessment.status === 'published' && ((score === null && !absent) || reason.length < 5))) {
         setMessage('Isi nilai dalam rentang yang diizinkan. Koreksi hasil terbit memerlukan alasan minimal 5 karakter.'); return
       }
-      payload = { score, feedback: String(form.get('feedback') ?? '').trim(), change_reason: reason }
+      payload = { score: absent ? null : score, not_participating: absent, feedback: String(form.get('feedback') ?? '').trim(), change_reason: reason }
     } else if (metadata && form) {
       const maximum = parseScore(String(form.get('maximum') ?? ''), 100000)
       const title = String(form.get('title') ?? '').trim()
@@ -97,7 +97,7 @@ export function AssessmentDetail({ id, role, onBack }: { id: string; role: strin
         <h1>{assessment.title}</h1>
         <p>{assessment.class_name} · {assessment.subject_name} · {assessmentTypes[assessment.assessment_type]} · {assessment.held_on}</p>
         <p>Nilai maksimum {assessment.maximum_score} · {assessment.status === 'draft' ? 'Draf, belum dibagikan' : 'Terbit'}</p>
-        {staff && <p>{assessment.graded_count} dari {assessment.student_count} peserta sudah dinilai.</p>}
+        {staff && <p>{assessment.graded_count} dari {assessment.student_count} peserta sudah dinilai atau ditandai tidak ikut.</p>}
         {message && <p role="status">{message}</p>}
         {error && <ErrorNotice onRetry={reload}>{error}</ErrorNotice>}
         {teacher && assessment.status === 'draft' && !formOpen && <>
@@ -123,16 +123,17 @@ export function AssessmentDetail({ id, role, onBack }: { id: string; role: strin
         {!rows.length && <EmptyState>Belum ada hasil yang dapat ditampilkan pada halaman ini.</EmptyState>}
         {rows.slice(0, 20).map(row => <article key={row.id} className="announcement-editor">
           <h2>{row.student_name}</h2>
-          <p>{row.student_code} · {row.score === null ? 'Belum dinilai' : `Nilai ${row.score} / ${assessment.maximum_score} · ${labelKetuntasan(row.score, assessment.maximum_score)}`}</p>
+          <p>{row.student_code} · {row.score === null ? resultStatus(row, assessment.maximum_score) : `Nilai ${row.score} / ${assessment.maximum_score} · ${resultStatus(row, assessment.maximum_score)}`}</p>
           {row.feedback && <p className="announcement-body">{row.feedback}</p>}
-          {teacher && !formOpen && <button className="button secondary" type="button" onClick={() => { setEditing(row); setMessage('') }}>
+          {teacher && !formOpen && <button className="button secondary" type="button" onClick={() => { setEditing(row); setAbsent(row.not_participating); setMessage('') }}>
             {assessment.status === 'published' ? 'Koreksi nilai' : 'Isi nilai'}
           </button>}
           {editing?.id === row.id && <form onSubmit={save}>
             <fieldset disabled={busy || Boolean(error)}>
               <label>Nilai<input name="score" type="number" min="0" max={assessment.maximum_score} step="0.01"
-                required={assessment.status === 'published'} defaultValue={row.score ?? ''} /></label>
-              <p>Kosong berarti belum dinilai; nol adalah nilai yang sah.</p>
+                disabled={absent} required={assessment.status === 'published' && !absent} defaultValue={row.score ?? ''} /></label>
+              <label className="assessment-absent"><input type="checkbox" checked={absent} onChange={event => setAbsent(event.target.checked)} />Murid tidak ikut asesmen ini</label>
+              <p>Kosong berarti belum dinilai; nol adalah nilai yang sah. Tandai tidak ikut bila murid sakit atau sudah pindah, agar nilai kelas tetap bisa terbit.</p>
               <label>Catatan guru<textarea name="feedback" maxLength={3000} defaultValue={row.feedback} /></label>
               {assessment.status === 'published' && <label>Alasan koreksi<textarea name="reason" required minLength={5} maxLength={1000} /></label>}
               <button className="button" type="submit">Simpan nilai</button>

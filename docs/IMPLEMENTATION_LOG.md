@@ -1,3 +1,10 @@
+## PR 2 diselaraskan dengan branch launch (Claude) - 30 Desember 2026
+
+- `ai/claude-privasi-galat` memuat branch launch `459c3d1`.
+- Migration privasi dan catatan galat berganti nomor dari `20261225100000` menjadi `20261227090000`; isinya tidak berubah. Produksi sudah sampai `20261226090000`, jadi nomor lama akan ditolak `db push`. Nomor lama belum pernah diterapkan (dicek di riwayat migration produksi, 30 Desember).
+- PR 2 perlu diterapkan sebelum `20261228090000` dari `ai/claude-pengaturan-sekolah`. Bila urutannya dibalik, beri nomor baru lagi.
+- Tidak ada perubahan di produksi.
+
 ## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
 
 - **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.

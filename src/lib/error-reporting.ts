@@ -1,5 +1,5 @@
 // Pelaporan galat dari browser ke tabel client_errors (migration
-// 20261225100000_privacy_consent_and_client_errors). Modul ini murni: tidak
+// 20261227090000_privacy_consent_and_client_errors). Modul ini murni: tidak
 // mengimpor Supabase agar dapat dites di Node. Data anak tidak boleh ikut
 // terkirim, jadi teks disamarkan sebelum dikirim dan URL hanya dikirim sebagai
 // path tanpa query, hash, atau ID.

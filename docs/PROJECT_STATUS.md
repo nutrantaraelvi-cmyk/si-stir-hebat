@@ -2,14 +2,14 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 27 Desember 2026 (WITA).
+Diperbarui: 30 Desember 2026 (WITA).
 
 **Launch bertahap: guru 5 Januari 2027, wali menyusul (D19).** Urutan langkahnya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md), keputusannya D16-D35 di [DECISIONS.md](DECISIONS.md).
 
 - **PR 1** `ai/claude-unslop-dashboard` ke `main`: seluruh pekerjaan launch. **PR 2** `ai/claude-privasi-galat`, di atas PR 1: Kebijakan Privasi, persetujuan saat daftar, dan catatan galat; digabung setelah pemilik membaca teksnya.
-- **Yang menahan fase guru:** project produksi dijeda sejak sekitar 23 Desember, pengaturan build Cloudflare, branch default GitHub, UAT lima peran, dan uji restore.
+- **Yang menahan fase guru:** pengaturan build Cloudflare, branch default GitHub, UAT lima peran, dan uji restore.
 - **Yang hanya menahan fase wali:** domain, SMTP, PR 2, dan CAPTCHA Turnstile.
-- Produksi memuat 66 migration sampai `20261226090000` (dicek 30 Desember). Yang belum diterapkan hanya `20261225100000` dari PR 2.
+- Produksi memuat 66 migration sampai `20261226090000` (dicek 30 Desember). Yang belum diterapkan hanya `20261227090000` dari PR 2.
 
 ## Verifikasi lokal terakhir
 
@@ -51,7 +51,7 @@ Mesin ini memakai Node 26. `engines` dan CI memakai Node 24 (`.nvmrc`). Tes brow
 Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
 - Lokal: **65 migration**, 58 tabel `public` (dengan PR 2: 66 dan 59) (`node scripts/check-migrations.mjs`). Replay PGlite `tests/database.test.mjs` **82/82**; seluruh tes unit/database **369/369** di 56 berkas (25 Desember, branch `ai/claude-celah-keamanan` setelah digabung dengan branch launch, belum di `main`).
-- **Produksi (`rsvoodhdxyrrprqogwop`)**, 6 Desember: **56 migration** sampai `20261206090000`. Project dijeda sejak sekitar 23 Desember dan belum bisa diperiksa ulang.
+- **Produksi (`rsvoodhdxyrrprqogwop`)**, 6 Desember: **56 migration** sampai `20261206090000`. Aktif lagi sejak 28 Desember; keadaan terbarunya ada di bagian atas.
 - Catatan 1 Desember: 55 migration sampai `20261201100000` sudah diterapkan (ke-54 dan ke-55 lewat `supabase db push --remote` atas persetujuan pemilik), Local = Remote. RLS aktif dan PK ada di ke-57 tabel; semua FK berindeks; `anon` tidak bisa EXECUTE RPC `public` mana pun.
 - Ke-54 `20261201090000_schema_documentation_and_tidy` terverifikasi di produksi: 57/57 tabel berketerangan, 16 trigger `zz_touch_updated_at`, kebijakan `students.people_read` dan `habit_records.habits_update` sudah tergabung.
 - Advisor 1 Desember. Security: 21 WARN 0029 (RPC SECURITY DEFINER dapat dipanggil `authenticated`; ke-21 `find_school_account` dari migration ke-55), disengaja dan didokumentasikan per fungsi; WARN leaked password protection tidak lagi muncul. Performance (setelah ke-54): WARN 0006 hilang; tersisa 121 INFO unused index (wajar, produksi belum berisi data).

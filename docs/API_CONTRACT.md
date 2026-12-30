@@ -23,7 +23,7 @@ export const demoAllowed: boolean // import.meta.env.DEV === true && !isConfigur
 
 ## Pendaftaran dan persetujuan privasi
 
-Migration `20261225100000_privacy_consent_and_client_errors.sql`. Halaman `/daftar`, `/privasi`, dan `/syarat`.
+Migration `20261227090000_privacy_consent_and_client_errors.sql`. Halaman `/daftar`, `/privasi`, dan `/syarat`.
 
 ```ts
 // src/lib/legal.ts

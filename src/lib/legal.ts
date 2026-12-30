@@ -1,7 +1,7 @@
 // Versi Kebijakan Privasi dan Syarat Penggunaan yang disetujui saat mendaftar.
 // Ubah tanggal ini setiap kali isi halaman /privasi atau /syarat berubah secara
 // berarti. Database hanya menyimpan nilai berformat YYYY-MM-DD (migration
-// 20261225100000_privacy_consent_and_client_errors).
+// 20261227090000_privacy_consent_and_client_errors).
 export const PRIVACY_CONSENT_VERSION = '2026-12-24'
 
 export type SignupMetadata = {

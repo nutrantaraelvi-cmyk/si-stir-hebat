@@ -24,6 +24,7 @@ Ukuran: **S** satu migration atau satu layar. **M** migration, layar, dan tes li
 
 | Urutan | Pekerjaan | Yang berubah | Ukuran |
 | --- | --- | --- | --- |
+| 5a | **Kalender sekolah dan Pengaturan sekolah (D38)** | Sudah selesai di `ai/claude-pengaturan-sekolah`, CI hijau 30 Desember. Terapkan migration `20261228090000` setelah migration PR 2. Beri nomor baru bila saat itu sudah ada migration yang lebih besar di produksi. | M |
 | 6 | **Ganti peran akun yang salah (15)** | Sudah ditulis di worktree `si-stir-ganti-peran`, belum di-commit. Beri nomor migration baru dan jalankan ulang tesnya. | M |
 | 7 | **Pengingat terjadwal 07.00, 09.00, 16.00, 19.00 WITA (16)** | Sudah teruji di `ai/claude-pengingat-terjadwal`. Beri nomor migration baru dan aktifkan `pg_cron` di produksi. | M |
 | 8 | **2FA dipaksa untuk admin dan kepala sekolah (10)** | Akun kedua peran itu yang belum mendaftar faktor hanya bisa membuka halaman pendaftaran 2FA. Aktifkan setelah semuanya punya 2FA, supaya tidak ada yang terkunci. | M |

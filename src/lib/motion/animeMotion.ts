@@ -58,7 +58,9 @@ export function startAnimeMotion(root: HTMLElement): () => void {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
       const el = entry.target as HTMLElement
-      el.classList.add('is-in')
+      // Atribut, bukan kelas: React menulis ulang className saat peran atau sesi berubah,
+      // sehingga kelas tambahan hilang dan elemen kembali transparan.
+      el.dataset.am = 'in'
       el.querySelectorAll<HTMLElement>('.dashboard-stats strong, strong[data-count]').forEach(countUp)
       if (el.matches('.dashboard-stats article')) el.querySelectorAll<HTMLElement>('strong').forEach(countUp)
       io.unobserve(el)
@@ -127,7 +129,7 @@ export function startAnimeMotion(root: HTMLElement): () => void {
     io.disconnect(); mo.disconnect()
     // Lepas tanda dari elemen yang belum tampil, agar pemasangan berikutnya
     // (StrictMode di dev, atau pasang ulang) mengamatinya lagi.
-    root.querySelectorAll<HTMLElement>('[data-am="reveal"]:not(.is-in)').forEach(el => {
+    root.querySelectorAll<HTMLElement>('[data-am="reveal"]').forEach(el => {
       delete el.dataset.am
       el.style.removeProperty('--am-i')
     })

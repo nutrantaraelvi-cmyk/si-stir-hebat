@@ -1,3 +1,10 @@
+## Halaman masuk tetap terlihat saat peran diganti, dan panduan rilis (Claude) - 30 Desember 2026
+
+- Panel masuk dan daftar menjadi transparan setelah peran diganti, karena React menulis ulang `className` dan menghapus penanda animasi `is-in`. Penandanya sekarang atribut `data-am="in"`. Kode baru jangan memakai `is-in`.
+- Di layar sampai 860 px, hiasan halaman masuk disembunyikan dan pilihan peran dipadatkan supaya formulir cepat terlihat dan tidak bergeser. Tes baru: `tests/browser/login-role.spec.ts`.
+- [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) dan [DECISIONS.md](DECISIONS.md) mengikuti keputusan 28-30 Desember: Supabase tetap Free (D17) serta D37-D41. Ejaan tiga nama guru di PRD bagian 4.2 dibetulkan.
+- Data dasar sekolah sudah diisi di produksi pada 30 Desember. Pembersihan data UAT tidak boleh menghapusnya.
+
 ## Pembersihan data UAT dan pemindai secret (Claude) - 30 Desember 2026
 
 - Skrip baru `supabase/operasional/bersihkan-data-uji.sql` menghapus data UAT sebelum data sekolah diisi. Paket Free tidak punya tombol restore (D17), jadi data uji tidak bersih sendiri. Tanpa mode `hapus`, skrip hanya melaporkan. Skrip menolak bila jumlah akun yang disetujui tidak cocok, administrator tidak disebut, ada nama tanpa label "Data Contoh", atau ada tabel yang belum dikenal. Berkas Storage tetap dihapus manual.

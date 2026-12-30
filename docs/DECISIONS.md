@@ -1,5 +1,13 @@
 # Keputusan implementasi dan keputusan pemilik
 
+## Keputusan pemilik — 30 Desember 2026
+
+- **D37 — Fase guru tetap mulai 5 Januari 2027.** Kutipan pemilik: *"tetap 5 Januari, kalender dan pengaturan sekolah menyusul"*. Urutan di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) tidak berubah.
+- **D38 — Kalender sekolah dan Pengaturan sekolah menyusul sesudah launch.** Branch `ai/claude-pengaturan-sekolah` tidak digabung ke PR 1 atau PR 2, dan migration `20261228090000` belum diterapkan ke produksi.
+- **D39 — Dua administrator: operator sekolah dan kepala sekolah** (melengkapi D22). Satu akun hanya memegang satu peran, jadi kepala sekolah memakai dua akun dengan email berbeda: akun kepala sekolah untuk persetujuan (D23) dan akun administrator sebagai cadangan. Keduanya memakai 2FA (D24).
+- **D40 — UAT dikerjakan langsung oleh pengguna sekolah.** Akun yang dipakai tetap akun uji berlabel Data Contoh, bukan data nyata. Peran murid dan orang tua dimainkan staf, karena wali dan murid baru masuk pada fase 2.
+- **D41 — Penugasan kelas 1-6 mengikuti Data Guru Awal di PRD bagian 4.2.** Mapel tiap guru kelas masih usulan agen. *Menunggu pemilik: guru PABP, PJOK, dan Bahasa Inggris.*
+
 ## Keputusan pemilik — 26 Desember 2026 (semua perangkat)
 
 - **D36 — Aplikasi bisa dipakai di laptop, PC, HP, tablet, Android, dan iOS, dengan load balancing dan cache.** Kutipan pemilik: *"buat load balancing, cache dan semua lainya, kemudian buat agar web app ini bisa di operasikan di semua devicce, laptop, pc, handphone, tablet, android dan ios"*. Dikerjakan di branch `ai/claude-semua-perangkat`. Pilihan teknis di bawah diambil agen (D14) dan bisa direvisi pemilik:
@@ -18,7 +26,7 @@ Pemilik menyerahkan 36 pertanyaan launch kepada agen. Kutipan pemilik: *"berikan
 ### Rilis dan infrastruktur
 
 - **D16 (1) — Aplikasi memakai domain sekolah sendiri.** Pakai domain sekolah yang sudah ada; bila belum ada, beli satu. `*.workers.dev` hanya untuk fase guru dan tidak dibagikan ke wali: alamat itu tidak bisa menjadi pengirim email, dan mengganti alamat setelah sosialisasi membingungkan wali. Zone domain harus aktif di Cloudflare agar bisa dipasang ke Worker. *Menunggu pemilik: nama domain.*
-- **D17 (2) — Supabase memakai paket Pro sebelum data sekolah masuk.** Paket Free dijeda otomatis saat sepi (sudah terjadi sekitar 23 Desember) dan tidak punya backup otomatis. Backup manual lewat `supabase db dump` butuh Docker, yang tidak ada di mesin pemilik. Pro menyimpan backup harian selama 7 hari.
+- **D17 (2) — Supabase tetap memakai paket Free, dengan backup buatan sendiri.** Direvisi pemilik 28 Desember 2026. Backup dibuat dengan `pg_dump` 17 portabel (tanpa Docker) dan diuji pulih di komputer pemilik; caranya di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) langkah 1 dan 6. Risiko yang diterima: tidak ada backup bila komputer mati, dan project bisa dijeda saat sepi. *Keputusan semula: naik ke Pro sebelum data sekolah masuk.* Paket Free dijeda otomatis saat sepi (sudah terjadi sekitar 23 Desember) dan tidak punya backup otomatis. Backup manual lewat `supabase db dump` butuh Docker, yang tidak ada di mesin pemilik. Pro menyimpan backup harian selama 7 hari.
 - **D18 (3) — SMTP memakai penyedia luar dengan domain D16**, pengirim `noreply@DOMAIN`. Usulan pertama Brevo karena kuota gratis hariannya lebih besar, cadangannya Resend. *Menunggu pemilik: akun penyedia, setelah domain ada.*
 - **D19 (4) — Launch bertahap.** Administrator, kepala sekolah, dan guru mulai 5 Januari 2027. Akun guru dan kepala sekolah dibuat dengan `scripts/buat-akun.mjs` dan langsung aktif, jadi fase ini tidak bergantung pada email. Selama fase guru, pendaftaran mandiri (D9) ditutup di Supabase, karena email, CAPTCHA, dan persetujuan privasi belum siap untuk wali; halaman Daftar sudah punya pesan untuk keadaan ini. Wali dan murid menyusul setelah semua syarat fase 2 di GO_LIVE terpenuhi.
 - **D20 (5) — Staging dan verdict Antigravity dilonggarkan sementara** (mengubah syarat merge dan migration pada D14). Kelonggaran berakhir sendiri begitu baris murid, guru, atau wali nyata pertama masuk ke produksi; sejak saat itu syarat D14 berlaku penuh lagi tanpa keputusan baru. CI `verify` dan Security hijau, backup sebelum migration, dan smoke sesudah rilis tetap wajib sepanjang waktu.

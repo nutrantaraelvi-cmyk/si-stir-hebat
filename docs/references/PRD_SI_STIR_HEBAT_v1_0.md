@@ -260,9 +260,9 @@ Admin dan kepala sekolah menggunakan akun individual yang terpisah; kredensial t
 | **Kelas/Peran** | **Nama**                        |
 |-----------------|---------------------------------|
 | Kelas 1         | Darmiati, S.Pd.                 |
-| Kelas 2         | Fadilatul Jannah Samsuru, S.Pd. |
-| Kelas 3         | Trin Sugiarti, S.Pd.            |
-| Kelas 4         | Waode Suriani, S.Pd.            |
+| Kelas 2         | Fadilatul Jannah Samsuri, S.Pd. |
+| Kelas 3         | Trin Sugiyarti, S.Pd.           |
+| Kelas 4         | Wa Ode Suriani, S.Pd.           |
 | Kelas 5         | Ima Kusmawati, S.Pd.            |
 | Kelas 6         | Pipit Nanda Suprapto, S.Pd.     |
 | PJOK            | Data penugasan perlu dilengkapi |

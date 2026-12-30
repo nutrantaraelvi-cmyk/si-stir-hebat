@@ -4,10 +4,14 @@
 [extend]
 useDefault = true
 
-[[allowlists]]
+# Pakai [allowlist], bukan [[allowlists]]: gitleaks 8.24.3 bawaan gitleaks-action
+# mengabaikan bentuk jamak di tingkat global tanpa peringatan.
+[allowlist]
 description = "Fixture sintetis untuk tes dan CI, bukan kredensial"
 regexes = [
   '''sb_publishable_abcdefghijklmnopqrstuv_12345678''',
   '''sb_publishable_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789''',
   '''bypass-secret-123''',
+  '''^abcdefghijklmnopqrstuv_12345678$''',
+  '''^ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789$''',
 ]

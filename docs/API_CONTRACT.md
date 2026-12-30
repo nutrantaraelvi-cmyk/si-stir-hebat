@@ -112,6 +112,10 @@ function hitungNotifikasiBelumDibaca(client: SupabaseClient): Promise<number>
 function tautanNotifikasi(item): { to: string; label: string } | null // assessment -> /asesmen?asesmen=<id> "Lihat asesmen"
 ```
 
+**Peserta tidak ikut** (migration `20261230090100`): `assessment_results.not_participating` boleh `true` hanya bila `score` kosong. Publikasi mensyaratkan setiap peserta punya nilai atau ditandai tidak ikut; `graded_count` menghitung keduanya.
+
+**Susulan** (migration `20261230090200`): `attendance_sessions` dan `teaching_journals` menerima `held_on` dari 3 hari lalu sampai hari ini (WITA). Tanggal lampau wajib menyertakan `late_reason` 5-300 karakter; selain itu ditolak `23514`. Untuk hari ini alasan diabaikan.
+
 **Asesmen terbit** (migration `20261129090000`): transisi `draft -> published` tetap lewat `UPDATE assessments set status='published'` dengan kunci `revision`. Trigger `assessment_published_notification` (AFTER UPDATE OF status, satu transaksi dengan publikasi) memberi tahu `distinct` penerima dari snapshot `assessment_results` x `student_audience` saat terbit: murid aktif berakun `student` dan wali terverifikasi berperan `parent`. Akun pending, siswa nonaktif, relasi yang dicabut, murid di luar snapshot, dan guru penulis tidak diberi tahu. `event_key = assessment:<id>:published`; constraint unik `(recipient_profile_id, event_key)` + `ON CONFLICT DO NOTHING` menjamin paling banyak satu notifikasi per penerima. Simpan draf, publikasi gagal, dan koreksi nilai setelah terbit tidak membuat notifikasi. Judul/isi umum: "Hasil asesmen diterbitkan".
 
 Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, pesan baru, materi/tugas, umpan balik tugas, koreksi absensi guru, usulan jadwal, akun, dan asesmen terbit.
@@ -178,12 +182,14 @@ type TeacherAttendance = {
   revision: number; created_at: string; updated_at: string
 }
 type TeacherAttendanceCorrection = {
-  id: string; request_id: string; attendance_id: string; requester_profile_id: string
+  id: string; request_id: string
+  attendance_id: string | null // null selama hari itu belum punya catatan
+  attendance_on: string; requester_profile_id: string
   proposed_check_in_at: string | null; proposed_check_out_at: string | null; reason: string
   status: 'pending' | 'approved' | 'rejected'; reviewed_by: string | null
   reviewed_at: string | null; review_note: string; revision: number; created_at: string
   // hanya pada hasil daftar, tidak pada hasil RPC
-  teacher_attendance?: Pick<TeacherAttendance, 'attendance_on' | 'check_in_at' | 'check_out_at'> | null
+  teacher_attendance?: Pick<TeacherAttendance, 'check_in_at' | 'check_out_at'> | null
 }
 function daftarAbsensiGuru(client: SupabaseClient, from: string, through: string,
   page?: number): Promise<Page<TeacherAttendance>>
@@ -202,7 +208,7 @@ function namaGuruAbsensi(client: SupabaseClient, profileIds: readonly string[]):
 
 Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti WITA (`Asia/Makassar`).
 
-Koreksi boleh mengusulkan jam masuk saja, jam keluar saja, atau keduanya; `null` berarti jam tercatat tidak diubah. RPC menolak `22023` bila tanggal usulan berbeda dari `attendance_on` atau bila hasil akhirnya membuat jam keluar lebih awal dari jam masuk. `namaGuruAbsensi` dipakai kepala sekolah dan administrator agar catatan dan koreksi tampil dengan nama guru.
+Koreksi boleh mengusulkan jam masuk saja, jam keluar saja, atau keduanya; `null` berarti jam tercatat tidak diubah. RPC menolak `22023` bila tanggal usulan berbeda dari `attendance_on` atau bila hasil akhirnya membuat jam keluar lebih awal dari jam masuk. Hari tanpa catatan juga boleh dikoreksi, asalkan jam masuk diusulkan (`P0002` bila tidak); catatannya baru dibuat saat kepala sekolah menyetujui (migration `20261230090000`). `namaGuruAbsensi` dipakai kepala sekolah dan administrator agar catatan dan koreksi tampil dengan nama guru.
 
 ## 7 Kebiasaan
 

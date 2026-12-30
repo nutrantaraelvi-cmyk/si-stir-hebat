@@ -129,7 +129,7 @@ Baris berikut harus `L` sebelum guru mulai memakai aplikasi (D19). Satu `G` di s
 
 | ID | Langkah | Hasil diharapkan | Layar | L/G | Catatan |
 | --- | --- | --- | --- | --- | --- |
-| G-01 | `/absensi` buat sesi kelas penugasan untuk hari ini. | Sesi hari ini dengan semua status "Belum diisi"; sesi lampau tidak tersedia. | D+M | | |
+| G-01 | `/absensi` buat sesi kelas penugasan untuk hari ini. | Sesi hari ini dengan semua status "Belum diisi"; sesi susulan sampai 3 hari wajib beralasan, dan lebih dari itu ditolak. | D+M | | |
 | G-02 | Isi status lalu simpan; ubah status terisi tanpa alasan. | Simpan berhasil; koreksi tanpa alasan 5–300 karakter ditolak; riwayat mencatat. | D+M | | |
 | G-03 | Simpan dari dua tab pada sesi sama. | Konflik revisi terdeteksi; UI minta muat ulang; tidak ada penimpaan diam-diam. | D | | |
 | G-04 | Unduh template XLSX, isi, unggah, periksa preview, konfirmasi. | Preview wajib; kode asing/ganda memblokir; status kosong tidak mengubah catatan. | D+M | | |

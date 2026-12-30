@@ -1,3 +1,29 @@
+## Enam penghambat rilis hasil audit (Claude) - 30 Desember 2026
+
+Pemilik memilih cakupan ini serta aturan susulan dan "tidak ikut"; lihat [DECISIONS.md](DECISIONS.md).
+
+- **Impor murid.** `npm run murid:impor` membaca CSV di laptop pemilik; bawaannya uji coba, `--jalankan` menulis data. Semua baris diperiksa dulu, lalu semuanya masuk atau tidak sama sekali, dan aman diulang. Migration `20261230090300_import_students`, hanya untuk `service_role`. Panduan: [IMPOR_MURID.md](IMPOR_MURID.md).
+- **Login saat jaringan putus.** Gangguan jaringan atau server tidak lagi disebut salah kata sandi dan tidak lagi dihitung sebagai percobaan gagal.
+- **Tautan pemulihan kata sandi.** Di perangkat yang terakhir dipakai lebih lama dari batas idle, tautan langsung dikeluarkan lagi. Catatan aktivitas kini terikat pada `session_id`: sesi baru mulai dari nol, sesi yang sama tetap memakai catatan lama.
+- **Koreksi absensi guru.** Guru yang lupa absen masuk bisa mengajukan koreksi untuk hari tanpa catatan. Baris absensi baru dibuat saat kepala sekolah menyetujui. Migration `20261230090000_teacher_correction_missing_day`.
+- **Asesmen.** Murid yang tidak ikut bisa ditandai "Tidak ikut", sehingga asesmen dapat diselesaikan tanpa nilai palsu. Migration `20261230090100_assessment_not_participating`.
+- **Absensi kelas dan jurnal susulan.** Sampai 3 hari ke belakang (WITA) dengan alasan wajib. Migration `20261230090200_late_attendance_and_journal`. Peserta sesi susulan adalah anggota kelas yang aktif saat sesi dibuat, bukan pada tanggal sesi.
+- **Harus ditutup sebelum akun murid dibuka (fase 2).** Halaman murid tidak menampilkan alasan susulan, tetapi kolom `attendance_sessions.late_reason` masih terbaca murid lewat API karena hak SELECT berlaku untuk seluruh tabel.
+
+Urutan rilis:
+
+- Keempat migration **belum diterapkan di hosted** dan baru diuji di PGlite. Terapkan setelah cadangan produksi dibuat, sebelum atau bersama frontend. Frontend baru membaca `late_reason`, `not_participating`, dan `attendance_on`; tanpa kolom itu halaman absensi, jurnal, asesmen, dan absensi guru gagal dimuat.
+- PR 2 memakai `20261227090000` dan `ai/claude-pengaturan-sekolah` memakai `20261228090000`. Terapkan keduanya lebih dulu, atau beri nomor baru selama belum diterapkan.
+- Kemungkinan konflik merge: `ai/claude-semua-perangkat` dan `ai/claude-huruf-sendiri` (`IdleSessionGuard.tsx`, `Login.tsx`, `session-security.ts`); `ai/claude-pengaturan-sekolah` (`AcademicReport.tsx`, `kkm.ts`).
+- `murid:impor --jalankan` belum pernah dicoba ke Supabase sungguhan.
+
+Verifikasi di Node 24.24.0, langkah dijalankan terpisah karena memori terbatas:
+
+- 70 migration dan workflow OK, lint dan tipe bersih, **398/398** tes unit/database, build terisolasi dengan nilai sintetis CI dan pemeriksaan bundel OK.
+- Playwright (API tiruan): desktop **310/310**, ponsel **310/310**. Run ponsel pertama gagal karena dua server Vite menulis cache bersamaan, lalu diulang penuh.
+- Sesudah kedua suite itu, alasan susulan disembunyikan dari halaman murid dan dua tes ditambahkan. Yang diulang di desktop dan ponsel hanya tes `attendance` di `app.spec.ts`: 33 dari 34 lulus, satu gagal karena tab browser mati (`Target crashed`). Kedua tes baru lalu diulang tiga kali per ukuran layar, 12/12 lulus.
+- Belum diuji dengan akun sungguhan.
+
 ## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
 
 - **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.

@@ -104,7 +104,7 @@ Catat ID kandidat, alias akun, perangkat, dan hasil tiap tahap. Jangan simpan QR
 
 | ID | Langkah | Hasil diharapkan | Hasil |
 |----|---------|------------------|-------|
-| GR-01 | `/absensi`: buat sesi untuk kelas yang ditugaskan hari ini. | Sesi hari ini dibuat dengan seluruh status "Belum diisi"; sesi lampau tidak tersedia; satu sesi per kelas per hari. | |
+| GR-01 | `/absensi`: buat sesi untuk kelas yang ditugaskan hari ini. | Sesi hari ini dibuat dengan seluruh status "Belum diisi"; sesi susulan sampai 3 hari wajib beralasan, dan lebih dari itu ditolak; satu sesi per kelas per hari. | |
 | GR-02 | Isi Hadir/Sakit/Izin/Alpa lalu simpan; ubah status yang sudah terisi. | Simpan batch berhasil; koreksi tanpa alasan 5–300 karakter ditolak; riwayat mencatat status lama/baru. | |
 | GR-03 | Buka sesi yang sama di dua tab, simpan dari tab lama. | Konflik revisi terdeteksi; UI meminta muat ulang; tidak ada penimpaan diam-diam. | |
 | GR-04 | Unduh template XLSX, isi status, unggah, periksa preview, konfirmasi. | Preview wajib; kode asing/ganda, status salah, atau koreksi tanpa alasan memblokir seluruh impor; status kosong tidak mengubah catatan. | |

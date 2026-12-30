@@ -62,9 +62,9 @@ Aturan praktis:
 
 ## 5. Guru
 
-- **Absensi** (`/absensi`): buka sesi hari ini, tandai kehadiran, koreksi dengan alasan, impor Excel
+- **Absensi** (`/absensi`): buka sesi hari ini (atau susulan sampai 3 hari dengan alasan), tandai kehadiran, koreksi dengan alasan, impor Excel
   (pratinjau sebelum menyimpan), dan ekspor rekap. Impor ganda ditolak dengan pesan yang jelas.
-- **Jurnal** (`/jurnal`): catat jurnal mengajar; kirim ulang aman jika koneksi terputus.
+- **Jurnal** (`/jurnal`): catat jurnal mengajar, termasuk susulan sampai 3 hari dengan alasan; kirim ulang aman jika koneksi terputus.
 - **Modul ajar** (`/modul-ajar`): buat draf, ajukan untuk diperiksa, perbaiki bila dikembalikan.
 - **Materi dan tugas** (`/materi`, `/tugas`): terbitkan materi dan tugas; nilai dan beri umpan balik.
   Draf umpan balik hanya terlihat oleh penulisnya sampai diterbitkan.

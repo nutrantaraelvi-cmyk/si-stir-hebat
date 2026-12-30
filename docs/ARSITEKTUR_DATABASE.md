@@ -112,7 +112,8 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 | `mark_notification_read` | setiap akun | Hanya notifikasi milik `auth.uid()` |
 | `record_auth_event` | setiap akun | Sesi dan profil wajib ada (42501); hanya `login`, `logout`, `logout_all` untuk `auth.uid()` sendiri; lebih dari 100 kejadian per jam per akun diabaikan (`sessions_revoked` tidak dihitung) |
 | `record_teacher_attendance` | guru aktif | Profil `teacher` dengan data guru aktif (42501); mencatat atas nama `auth.uid()`; tanggal WITA |
-| `request_teacher_attendance_correction` | guru | Peran `teacher` (42501); diajukan atas nama `auth.uid()`; urutan jam dicek terhadap jam tercatat (22023) |
+| `request_teacher_attendance_correction` | guru | Peran `teacher` (42501); diajukan atas nama `auth.uid()`; urutan jam dicek terhadap jam tercatat (22023); hari tanpa catatan wajib mengusulkan jam masuk (P0002), dan catatannya baru dibuat saat disetujui |
+| `import_students` | service_role (skrip operator) | Pelaku harus administrator (42501); semua baris diperiksa dulu, lalu disimpan semua atau tidak sama sekali |
 | `reset_school_account_verification` | administrator | `require_administrator()`; hanya akun `pending` |
 | `review_guardian_absence_report` | guru yang ditugaskan | `school_private.can_review_guardian_absence()` (42501); revisi dicek |
 | `review_student_data_change` | administrator | Peran `administrator`; revisi dicek |

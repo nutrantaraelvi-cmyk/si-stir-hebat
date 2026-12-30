@@ -54,6 +54,12 @@ Sampai dikerjakan, perilaku yang berjalan sekarang tetap berlaku. Urutan dan lin
 - **D34 (35) — Repo tetap publik; PR #3 ditutup; project Supabase lama diperiksa pemilik sebelum diarsipkan.** Pada GitHub Free, repo privat kehilangan branch protection, reviewer wajib, dan CodeQL. PR #4 tidak perlu ditutup manual karena isinya sudah termuat di PR launch. Agen tidak membuka project lama (pengecualian D14).
 - **D35 (36) — Worktree dan branch lama dihapus hanya setelah pemilik menyetujui daftarnya.** Cadangan semua branch dan perubahan yang belum di-commit dari 39 worktree sudah dibuat pada 24 Desember di luar repo.
 
+## Keputusan pemilik — 30 Desember 2026 (penghambat rilis)
+
+- **Susulan 3 hari.** Absensi kelas dan jurnal boleh disusulkan sampai 3 hari ke belakang (WITA) dengan alasan minimal 5 karakter. Ini menggantikan aturan "hanya hari ini" di bagian Absensi dan Jurnal mengajar di bawah. Peserta sesi susulan adalah anggota kelas aktif saat sesi dibuat, karena keanggotaan kelas belum menyimpan tanggal berlaku.
+- **Status "Tidak ikut" pada asesmen.** Murid yang sakit atau sudah pindah ditandai guru dengan sengaja, sehingga nilai kelas bisa terbit tanpa angka karangan. Berbeda dari kosong (belum dinilai) dan nol.
+- **Murid diimpor dengan skrip CSV** yang dijalankan pemilik ([IMPOR_MURID.md](IMPOR_MURID.md)). Syarat persetujuan orang tua (D27) tetap berlaku sebelum data murid dimasukkan.
+
 ## Keputusan pemilik — 24 Desember 2026 (batas hari WITA)
 
 - **Semua batas "hari ini" memakai WITA (`Asia/Makassar`, UTC+8)**, termasuk trigger dan RPC database (absensi, jurnal, 7 Kebiasaan, laporan wali, tugas, penilaian, check-in dan koreksi jam guru) dan `schoolToday()` di frontend. Kutipan pemilik: *"zona nya tetapkan WITA"*. Menggantikan "tanggal operasional mengikuti zona `Asia/Jakarta`" (20 November 2026) dan rujukan "hari ini menurut Asia/Jakarta" pada keputusan absensi dan jurnal di bawah. Diterapkan oleh migration `20261224100000_school_day_wita`.

@@ -22,13 +22,13 @@
 
 
 /* ---------- Reveal pendek & transisi halaman ---------- */
-.am-ready [data-am='reveal'] {
-  opacity: 0; transform: translateY(8px);
+.am-ready [data-am='reveal'] { opacity: 0; transform: translateY(8px); }
+.am-ready [data-am] {
   transition: opacity 360ms var(--am-ease), transform 360ms var(--am-ease);
   transition-delay: calc(min(var(--am-i, 0), 5) * 50ms);
 }
-.am-ready [data-am='reveal'].is-in { opacity: 1; transform: none; }
-.am-ready [data-am='reveal'].is-in:hover { transition-delay: 0s; }
+.am-ready [data-am='in'] { opacity: 1; transform: none; }
+.am-ready [data-am='in']:hover { transition-delay: 0s; }
 /* Bukan `both`: transform yang ditahan setelah animasi selesai membuat <main> menjadi
    acuan position: fixed, sehingga latar dialog mengikuti tinggi halaman, bukan layar. */
 .am-page-enter { animation: am-page 300ms var(--am-ease) backwards; }

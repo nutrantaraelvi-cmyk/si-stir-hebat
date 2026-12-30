@@ -51,8 +51,8 @@
 .login-panel h2 { margin: 0; color: var(--ink); font-size: 1.35rem; }
 .login-panel > p { color: #51495d; }
 .login-panel .button { background: var(--brand); border-color: var(--brand); box-shadow: none; }
-@media (max-width: 640px) {
-  .login-page { grid-template-columns: 1fr; gap: 1.5rem; }
+@media (max-width: 860px) {
+  html .login.login-page { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: .75rem; }
 }
 
 .login-page { align-items: stretch; }
@@ -87,11 +87,18 @@
 .login-role-teacher .login-art-icon { color: var(--brand-accent); }
 .login-role-principal .login-art-icon { color: #56416e; }
 .login-role-administrator .login-art-icon { color: #50445e; }
-@media (max-width: 640px) {
-  .login-page .login-intro h1 { min-height: 0; }
-  .login-role-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .login-role-option { min-height: 48px; }
-  .login-role-art { min-height: 112px; }
+/* Ponsel dan tablet kecil: hiasan disembunyikan agar formulir cepat terlihat. */
+@media (max-width: 860px) {
+  .login-page .login-intro { padding: .75rem; }
+  .login-page .login-intro h1 { min-height: 0; margin-bottom: .5rem; font-size: 1.5rem; }
+  .login-page h1 + p { margin: 0; line-height: 1.6; }
+  .login-role-picker { margin-block: .75rem .5rem; }
+  .login-role-art { display: none; }
+}
+/* Di ponsel teks sambutan bisa satu atau dua baris; cadangkan dua supaya tombol peran tidak bergeser. */
+@media (max-width: 560px) {
+  .login-page .login-intro h1 { min-height: 2.3em; }
+  .login-page h1 + p { min-height: 3.2em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -104,6 +111,11 @@
 /* Pilihan peran di login tetap memakai Inter: kolomnya sempit dan "Administrator" harus muat. */
 .login-role-option { border-radius: 16px !important; padding-inline: .5rem; }
 .login-role-options { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+@media (max-width: 860px) {
+  .login-role-options { grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); }
+  .login-role-option { min-height: 48px; gap: .3rem; padding-inline: .4rem; }
+  .login-role-option svg { width: 16px; height: 16px; }
+}
 .login-panel .button {
   border: 2.5px solid var(--outline); border-radius: 999px; box-shadow: var(--pop-1);
   font-family: var(--font-ui); font-weight: 700;

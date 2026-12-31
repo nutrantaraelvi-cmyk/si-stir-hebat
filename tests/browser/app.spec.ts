@@ -1088,7 +1088,7 @@ test('empty dependencies disable relation creation and parent cannot open relati
 
 async function mockAttendance(page: Page, role='teacher', { hasSession=true, conflict=false, failImportResponse=false, lateReason=null as string|null }={}) {
   await mockSchool(page,{role,relationsReady:true})
-  const sessions=hasSession ? [{id:'attendance-session',class_id:'class-test',held_on:schoolToday(),late_reason:lateReason}] : []
+  const sessions=hasSession ? [{id:'attendance-session',class_id:'class-test',held_on:schoolToday()}] : []
   const records=[
     {id:'attendance-first',student_id:'student-first',session_id:'attendance-session',student_code:'TEST_1',student_name:'Data Contoh Satu',status:null as string|null,revision:0},
     {id:'attendance-second',student_id:'student-second',session_id:'attendance-session',student_code:'TEST_2',student_name:'Data Contoh Dua',status:hasSession?'present':null,revision:hasSession?1:0},
@@ -1100,13 +1100,14 @@ async function mockAttendance(page: Page, role='teacher', { hasSession=true, con
   await page.route('https://school-abc.supabase.co/rest/v1/teacher_assignments**',route=>route.fulfill({json:[{id:'assignment-test',teacher_id:'teacher-test',class_id:'class-test',subject_id:'subject-test',is_active:true}]}))
   await page.route('https://school-abc.supabase.co/rest/v1/attendance_sessions**',route=>{
     if(route.request().method()==='POST') {
-      sessions.push({id:'attendance-session',class_id:'class-test',held_on:schoolToday(),late_reason:null})
+      sessions.push({id:'attendance-session',class_id:'class-test',held_on:schoolToday()})
       return route.fulfill({json:{id:'attendance-session'}})
     }
     return route.fulfill({json:sessions})
   })
   await page.route('https://school-abc.supabase.co/rest/v1/attendance_records**',route=>route.fulfill({json:role==='student' ? records.slice(0,1) : records}))
   await page.route('https://school-abc.supabase.co/rest/v1/attendance_changes**',route=>route.fulfill({json:history}))
+  await page.route('https://school-abc.supabase.co/rest/v1/rpc/attendance_late_reason',route=>route.fulfill({json:lateReason ?? ''}))
   await page.route('https://school-abc.supabase.co/rest/v1/attendance_imports**',route=>route.fulfill({json:imports}))
   await page.route('https://school-abc.supabase.co/rest/v1/rpc/import_attendance',route=>{
     const body=route.request().postDataJSON()
@@ -1391,9 +1392,14 @@ test('attendance student sees own record without editors or staff history',async
 
 for(const role of ['teacher','student']) test(`attendance late reason is ${role==='student' ? 'hidden from' : 'shown to'} ${role}`,async({page})=>{
   await mockAttendance(page,role,{lateReason:'Data Contoh: internet mati'})
+  const urls:string[]=[]
+  page.on('request',request=>urls.push(request.url()))
   await page.goto('/absensi')
   await expect(page.getByRole('cell',{name:'Data Contoh Satu',exact:true})).toBeVisible()
   await expect(page.getByText('Data Contoh: internet mati')).toHaveCount(role==='student' ? 0 : 1)
+  // Database menolak kolom ini untuk semua akun, jadi memintanya membuat daftar sesi gagal dimuat.
+  expect(urls.filter(url=>new URL(url).searchParams.get('select')?.includes('late_reason'))).toEqual([])
+  expect(urls.some(url=>url.endsWith('/rpc/attendance_late_reason'))).toBe(role!=='student')
 })
 
 for(const role of ['administrator','principal']) test(`attendance ${role} reports without attendance-write controls`,async({page})=>{

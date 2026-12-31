@@ -16,7 +16,7 @@ import { OfflineAttendanceQueue } from './OfflineAttendanceQueue'
 import { enqueueAttendance, isNetworkFailure } from './offline-queue'
 import { AttendanceHistory, type AttendanceHistoryItem } from './AttendanceHistory'
 import { AttendanceRosterTable } from './AttendanceRosterTable'
-import { buatSesiAbsensi, daftarCatatanSesi, daftarSesiAbsensi, kelasPenugasanGuru, muatReferensiKelas, riwayatPerubahanAbsensi, simpanAbsensi, type AttendanceSession, type ClassChoice } from './api/student-attendance'
+import { alasanSusulan, buatSesiAbsensi, daftarCatatanSesi, daftarSesiAbsensi, kelasPenugasanGuru, muatReferensiKelas, riwayatPerubahanAbsensi, simpanAbsensi, type AttendanceSession, type ClassChoice } from './api/student-attendance'
 import '../../styles/features/attendance/Attendance.css'
 
 type Session = AttendanceSession
@@ -43,6 +43,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
   const [selected, setSelected] = useState('')
   const [records, setRecords] = useState<AttendanceRecord[]>([])
   const [history, setHistory] = useState<History[]>([])
+  const [sessionReason, setSessionReason] = useState('')
   const [recordsLoading, setRecordsLoading] = useState(false)
   const [recordsError, setRecordsError] = useState('')
   const [recordsAttempt, setRecordsAttempt] = useState(0)
@@ -107,7 +108,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
     let active = true
     // Muat ulang sesi yang sama (antrean luring terkirim) tidak mencabut tabel yang sedang diisi guru.
     setRecords(previous => previous[0]?.session_id === selected ? previous : [])
-    setHistory([]); setRecordsError(''); setConfirmChanges(null); setHistoryTruncated(false)
+    setHistory([]); setSessionReason(''); setRecordsError(''); setConfirmChanges(null); setHistoryTruncated(false)
     if (!selected) return
     setRecordsLoading(true)
     async function load() {
@@ -124,8 +125,9 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
           return { marks: kept.marks, overtaken: [...new Set([...previous.overtaken, ...kept.overtaken])] }
         })
         if (!isStudent(role) && data.length) {
-          const audit = await riwayatPerubahanAbsensi(supabase, data.map(record => record.id))
+          const [audit, reason] = await Promise.all([riwayatPerubahanAbsensi(supabase, data.map(record => record.id)), alasanSusulan(supabase, selected)])
           if (active) {
+            setSessionReason(reason)
             setHistory(audit.items)
             setHistoryTruncated(audit.truncated)
           }
@@ -229,7 +231,7 @@ function AttendanceWorkspace({ userId }: { userId: string }) {
       {!sessions.length ? <EmptyState>Belum ada sesi absensi yang dapat ditampilkan.</EmptyState> : <><label htmlFor="attendance-session">Sesi absensi</label><select className="session-picker" id="attendance-session" value={selected} disabled={saving || Boolean(confirmChanges)} onChange={event=>{ if(discardChanges()) { setSelected(event.target.value); setMessage('') } }}>{sessions.map(item=><option key={item.id} value={item.id}>{item.held_on} · {classLabel(item.class_id)}</option>)}</select>
         <nav className="pagination" aria-label="Halaman sesi absensi"><button disabled={page===0 || saving} onClick={()=>{ if(discardChanges()) setPage(value=>value-1) }}>Sebelumnya</button><span>Halaman {page+1}</span><button disabled={!hasNext || saving} onClick={()=>{ if(discardChanges()) setPage(value=>value+1) }}>Berikutnya</button></nav>
         {recordsLoading && !records.length ? <LoadingState>Memuat daftar hadir…</LoadingState> : recordsError ? <ErrorNotice onRetry={()=>setRecordsAttempt(value=>value+1)}>{recordsError}</ErrorNotice> : !records.length ? <EmptyState>Tidak ada catatan yang dapat ditampilkan untuk akun Anda.</EmptyState> : <>
-          {!isStudent(role) && current?.late_reason && <p className="help">Sesi susulan. Alasan: {current.late_reason}</p>}
+          {sessionReason && <p className="help">Sesi susulan. Alasan: {sessionReason}</p>}
           <h2>Rekap data yang dapat Anda akses</h2><div className="attendance-summary">{Object.entries(attendanceLabels).map(([key,label])=><span key={key}>{label}: <strong>{summary[key as keyof typeof attendanceLabels]}</strong></span>)}<span>Belum diisi: <strong>{summary.unmarked}</strong></span></div>
           <div className="actions"><button className="refresh-button" onClick={exportRecords} disabled={saving}>Ekspor data tersimpan (CSV)</button><button className="refresh-button" disabled={saving} onClick={()=>{ if(discardChanges()) reloadRecords() }}>Muat ulang absensi</button></div>
           <AttendanceRosterTable heldOn={current?.held_on} records={records} draft={draft} canWrite={canWrite} locked={saving || Boolean(confirmChanges)} onDraft={next=>{ const marks=unsavedMarks(records,next); setDraft(previous=>({marks,overtaken:previous.overtaken.filter(id=>!marks[id])})) }}/>

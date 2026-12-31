@@ -4,7 +4,7 @@ import type { AttendanceChange, AttendanceRecord, SavedMark } from '../attendanc
 import type { AttendanceHistoryItem } from '../AttendanceHistory.tsx'
 import type { ReportRecord } from '../report-model.ts'
 
-export type AttendanceSession = { id: string; class_id: string; held_on: string; late_reason?: string }
+export type AttendanceSession = { id: string; class_id: string; held_on: string }
 export type ClassChoice = { id: string; name: string; academic_year_id: string; is_active: boolean }
 export type AttendanceImportItem = { id: string; source_name: string; row_count: number; changed_count: number; created_at: string }
 
@@ -22,7 +22,7 @@ function requireId(value: string, label: string) {
 export async function daftarSesiAbsensi(client: SupabaseClient, page = 0): Promise<{ items: AttendanceSession[]; hasMore: boolean }> {
   if (!Number.isSafeInteger(page) || page < 0 || page > 10000) throw new Error('Halaman sesi absensi tidak valid.')
   const from = page * SESSION_PAGE_SIZE
-  const { data, error } = await client.from('attendance_sessions').select('id,class_id,held_on,late_reason')
+  const { data, error } = await client.from('attendance_sessions').select('id,class_id,held_on')
     .order('held_on', { ascending: false }).order('created_at', { ascending: false }).order('id')
     .range(from, from + SESSION_PAGE_SIZE)
   if (error) throw error
@@ -69,6 +69,14 @@ export async function daftarCatatanSesi(client: SupabaseClient, sessionId: strin
   const rows = (data ?? []) as AttendanceRecord[]
   if (rows.length > MAX_ROSTER) throw new Error(`Roster melebihi ${MAX_ROSTER} peserta.`)
   return rows
+}
+
+/** Khusus staf: kolomnya tertutup dari Data API agar murid tidak ikut membacanya. Kosong bila bukan susulan. */
+export async function alasanSusulan(client: SupabaseClient, sessionId: string): Promise<string> {
+  requireId(sessionId, 'Sesi absensi')
+  const { data, error } = await client.rpc('attendance_late_reason', { target_session: sessionId })
+  if (error) throw error
+  return typeof data === 'string' ? data : ''
 }
 
 export async function riwayatPerubahanAbsensi(client: SupabaseClient, recordIds: readonly string[]): Promise<{ items: AttendanceHistoryItem[]; truncated: boolean }> {

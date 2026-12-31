@@ -21,7 +21,9 @@ for (const path of ['/login', '/daftar']) {
     await page.goto(path)
     // Bug hanya muncul bila animasi masuk sudah selesai sebelum peran diganti.
     await expect(panel(page)).toHaveCSS('opacity', '1')
-    await page.getByLabel('Email', { exact: true }).fill('guru@example.test')
+    const email = page.getByLabel('Email', { exact: true })
+    await email.click()
+    await email.fill('guru@example.test')
     for (const [label, id] of roles) {
       await page.getByRole('button', { name: label, exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`${path}\\?ruang=${id}$`))
@@ -29,7 +31,8 @@ for (const path of ['/login', '/daftar']) {
       await settle(page)
       await expect(panel(page)).toHaveCSS('opacity', '1', { timeout: 1000 })
     }
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('guru@example.test')
+    // Halaman masuk dikosongkan agar akun tidak terbawa ke peran lain; isian pendaftaran dipertahankan.
+    await expect(email).toHaveValue(path === '/login' ? '' : 'guru@example.test')
     expect(errors).toEqual([])
   })
 
@@ -52,6 +55,65 @@ for (const path of ['/login', '/daftar']) {
     await expect(panel(page)).toHaveCSS('opacity', '1', { timeout: 1000 })
   })
 }
+
+const loginEmail = (page: Page) => page.getByLabel('Email', { exact: true })
+const loginPassword = (page: Page) => page.getByLabel('Kata sandi', { exact: true })
+
+test('switching roles clears the typed login and guards the fields again', async ({ page }) => {
+  await page.goto('/login?ruang=administrator')
+  await loginEmail(page).click()
+  await loginEmail(page).fill('akun-uji@example.test')
+  await loginPassword(page).fill('sandi-contoh')
+  // Memilih peran yang sama tidak membuang isian.
+  await page.getByRole('button', { name: 'Administrator', exact: true }).click()
+  await expect(loginEmail(page)).toHaveValue('akun-uji@example.test')
+  await expect(loginPassword(page)).toHaveValue('sandi-contoh')
+  await page.getByRole('button', { name: 'Guru', exact: true }).click()
+  await expect(loginEmail(page)).toHaveValue('')
+  await expect(loginPassword(page)).toHaveValue('')
+  await expect(loginEmail(page)).not.toBeEditable()
+  await expect(loginPassword(page)).not.toBeEditable()
+})
+
+// Pengelola sandi peramban tidak aktif di Playwright. Yang dijaga di sini adalah syaratnya:
+// peramban tidak mengisi kolom readOnly, dan kolom terbuka begitu formulir disentuh.
+test('login fields stay closed to autofill until the form is used', async ({ page }) => {
+  const tokenRequests: string[] = []
+  page.on('request', request => { if (request.url().includes('/auth/v1/token')) tokenRequests.push(request.url()) })
+  await page.goto('/login')
+  await expect(loginEmail(page)).not.toBeEditable()
+  await expect(loginPassword(page)).not.toBeEditable()
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click()
+  await expect(loginEmail(page)).toBeEditable()
+  await expect(loginPassword(page)).toBeEditable()
+  await expect(loginEmail(page)).toBeFocused()
+  expect(tokenRequests).toEqual([])
+})
+
+test('keyboard focus opens both login fields', async ({ page }) => {
+  await page.goto('/login')
+  await loginEmail(page).focus()
+  await page.keyboard.type('akun-uji@example.test')
+  await expect(loginEmail(page)).toHaveValue('akun-uji@example.test')
+  await expect(loginPassword(page)).toBeEditable()
+})
+
+test('typed login does not come back after a session from another tab is closed', async ({ page }) => {
+  await page.route('https://school-abc.supabase.co/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+  await page.goto('/login')
+  await loginEmail(page).click()
+  await loginEmail(page).fill('akun-uji@example.test')
+  await loginPassword(page).fill('sandi-contoh')
+  const active = { ...expiredSession, expires_at: Math.floor(Date.now() / 1000) + 3600 }
+  await page.evaluate(session => {
+    localStorage.setItem('sb-school-abc-auth-token', JSON.stringify(session))
+    new BroadcastChannel('sb-school-abc-auth-token').postMessage({ event: 'SIGNED_IN', session })
+  }, active)
+  await page.getByRole('button', { name: 'Keluar dan masuk dengan akun lain' }).click()
+  await expect(loginEmail(page)).toHaveValue('')
+  await expect(loginPassword(page)).toHaveValue('')
+  await expect(loginEmail(page)).not.toBeEditable()
+})
 
 for (const width of [320, 360, 390, 561]) {
   test(`small screens fit the role picker and keep the form in place: ${width}px`, async ({ page, isMobile }) => {

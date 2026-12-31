@@ -9,11 +9,11 @@ Edisi 31 Desember 2026. Sumber: [SAD v1.0](../references/kerangka_app.md). Arti 
 | IV | Vercel | Cloudflare Workers | D15 |
 | IV | Edge Functions bila perlu | RPC dan trigger PostgreSQL | Kode |
 | V 5.7 | Murid mengisi 7 Kebiasaan | Wali mengisi, guru memvalidasi, murid membaca | D6 |
-| V 5.3 | Portofolio murid | Belum ada | |
+| V 5.3 | Portofolio murid | Belum ada | Belum diputuskan |
 | VI | `roles`, `user_roles`, `supervision_*`, `backup_logs` | Lihat [03-DATABASE.md](03-DATABASE.md) | |
 | VIII | Google Workspace dan WhatsApp API | Google Drive dan WhatsApp API tidak dikerjakan | D31 no. 32 |
 | X | Backup otomatis harian dan mingguan | `pg_dump` yang dijalankan sendiri | D17 |
-| XII | Tiga lingkungan | Staging belum dibuat | D20 |
+| XII | Tiga lingkungan | Staging belum dibuat, dilonggarkan sampai data nyata masuk | D20 |
 
 # Bab I. Pendahuluan
 
@@ -94,7 +94,7 @@ PostgreSQL dengan RLS di semua tabel `public`. Lihat [03-DATABASE.md](03-DATABAS
 ```mermaid
 flowchart TB
   U[Ponsel atau komputer] --> W[Cloudflare Workers: berkas aplikasi]
-  U --> S[Supabase]
+  U --> S
   subgraph S[Supabase]
     AU[Auth] --- PG[(PostgreSQL + RLS)]
     PR[PostgREST dan RPC] --- PG
@@ -157,7 +157,7 @@ Rinciannya di [ARSITEKTUR_AUTH.md](../ARSITEKTUR_AUTH.md).
 
 # Bab IX. Keamanan dan perlindungan data
 
-Sepuluh mekanisme SAD v1.0 tetap. Tambahannya: header keamanan di `public/_headers`, pemindaian CodeQL dan dependensi di CI, serta pembatasan data yang dikumpulkan. Registri murid hanya menyimpan kode, nama, dan status.
+Sepuluh mekanisme SAD v1.0 tetap. Tambahannya: header keamanan di `public/_headers`, pemindaian CodeQL dan dependensi di CI, serta pembatasan data yang dikumpulkan. Registri murid hanya menyimpan kode (boleh NISN), nama, dan status.
 
 Kebijakan Privasi dan persetujuan wali (D27) serta catatan galat aplikasi (D28) **Belum ada** di branch ini. Keduanya masuk PR 2 dan menjadi syarat fase wali.
 
@@ -172,7 +172,7 @@ Kebijakan Privasi dan persetujuan wali (D27) serta catatan galat aplikasi (D28) 
 | Target | Kehilangan paling banyak 24 jam, pulih dalam 4 jam (D33) |
 | Keterbatasan paket Free | Tidak ada backup otomatis, dan project yang sepi sekitar tujuh hari dijeda |
 
-Target 24 jam hanya tercapai bila backup benar-benar dibuat setiap hari.
+Target 24 jam hanya tercapai bila backup benar-benar dibuat setiap hari. Di [GO_LIVE](../GO_LIVE_2027-01.md) per 30 Desember, backup pertama produksi dan uji pulihnya belum dicentang, padahal data dasar sekolah sudah masuk.
 
 ## 10.2 Pemulihan
 
@@ -184,7 +184,7 @@ Delapan langkah SAD v1.0 tetap dipakai. Prosedurnya di [OBSERVABILITAS_PEMULIHAN
 | --- | --- | --- |
 | Muat per rute, pembagian per halaman, indeks | Ada | |
 | Cache berkas aplikasi | Ada | Service worker |
-| Cache data sekolah | Tidak dikerjakan | Menghindari data anak tersimpan di perangkat bersama |
+| Cache data sekolah | Belum ada | Rancangannya di [ARSITEKTUR_API.md](../ARSITEKTUR_API.md). Data anak tidak boleh tertinggal di perangkat bersama |
 | Antrean offline | Ada | Hanya absensi siswa, dengan penanda dan penanganan konflik |
 | Draf offline untuk modul lain | Belum ada | |
 
@@ -193,8 +193,10 @@ Delapan langkah SAD v1.0 tetap dipakai. Prosedurnya di [OBSERVABILITAS_PEMULIHAN
 | Lingkungan | Keadaan |
 | --- | --- |
 | Pengembangan | Lokal. Tes memakai API tiruan dan PGlite |
-| Staging | Belum ada. Wajib sebelum data nyata pertama masuk (D20) |
+| Staging | Belum ada. Kelonggaran D20 berakhir begitu baris guru, murid, atau wali nyata pertama masuk produksi. Sejak itu setiap migration wajib lolos staging |
 | Produksi | Cloudflare Workers dan satu project Supabase (D13) |
+
+Per 30 Desember data guru belum diisi di produksi, jadi kelonggaran itu masih berlaku. Mengisi data guru untuk fase 5 Januari mengakhirinya, sehingga project staging perlu siap sebelum migration berikutnya, termasuk milik PR 2.
 
 Urutan rilis (D21): merge, CI hijau, backup, migration, unggah versi, lalu versi itu dinaikkan manual di Cloudflare dan diuji asap. Bila gagal, versi sebelumnya dinaikkan kembali. Migration dibuat agar versi aplikasi lama tetap berjalan.
 

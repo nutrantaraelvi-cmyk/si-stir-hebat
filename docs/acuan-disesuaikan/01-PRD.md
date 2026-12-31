@@ -6,13 +6,14 @@ Edisi 31 Desember 2026. Sumber: [PRD v1.0](../references/PRD_SI_STIR_HEBAT_v1_0.
 
 | Bagian | Semula | Sekarang | Dasar |
 | --- | --- | --- | --- |
-| 3.1 | Kepala sekolah mengelola akun dan data master bersama admin | Kepala sekolah membaca data master. Perubahan dan akun dipegang admin | [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
-| 5.3 | Admin atau kepala sekolah memverifikasi dokumen | Hanya kepala sekolah | RBAC acuan 2.7 no. 4 |
+| 3.1 | Kepala sekolah mengelola akun dan data master bersama admin | Kepala sekolah membaca data master. Perubahan dan akun dipegang admin | D31 no. 23, [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
+| 5.3 | Admin atau kepala sekolah memverifikasi dokumen | Hanya kepala sekolah | D31 no. 23, [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
+| 5.6 | Wali bisa menghubungi kepala sekolah | Pesan hanya antara wali dan guru | D31 no. 23, [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
 | 5.5 | Bintang, streak, achievement | Tidak ada peringkat atau hukuman. Bintang dan streak belum dibuat | D6 |
 | 6.1 | Login NISN, NIP, atau ID internal | Email dan kata sandi | D10 |
 | 6.2 | Pendaftaran mandiri tidak tersedia | Tersedia dengan aktivasi admin, ditutup selama fase guru | D9, D19 |
 | 6.2 | Sandi dipulihkan admin | Tautan lewat email | D10, D18 |
-| 9.3, 9.4 | Palet dan huruf awal | Palet "pop" dan Poppins | D8, [02-UI-UX.md](02-UI-UX.md) |
+| 9.3, 9.4 | Palet dan huruf awal | Palet "pop" dan Poppins | Arah warna D8, rinciannya di [02-UI-UX.md](02-UI-UX.md) |
 | 10 | Next.js, monorepo, Zod, Vercel | React + Vite + Supabase, Cloudflare Workers | D4, D15 |
 | 12 | Google Drive, WhatsApp Business | Tidak dikerjakan | D31 no. 32 |
 
@@ -96,7 +97,9 @@ Nama, NPSN, alamat, dan nomor WhatsApp disimpan di `school_settings` dan diubah 
 
 ## 4.2 Data guru awal
 
-Penugasan guru kelas 1-6 mengikuti PRD bagian 4.2 dengan ejaan nama yang sudah dibetulkan (D41), dan data dasarnya sudah diisi di produksi pada 30 Desember. Guru PABP, PJOK, dan Bahasa Inggris **menunggu sekolah**.
+Penugasan guru kelas 1-6 mengikuti PRD bagian 4.2 dengan ejaan nama yang sudah dibetulkan (D41). Guru PABP, PJOK, dan Bahasa Inggris **menunggu sekolah**.
+
+Menurut [GO_LIVE](../GO_LIVE_2027-01.md) per 30 Desember, yang sudah diisi di produksi adalah identitas sekolah, tahun ajaran, semester, delapan mata pelajaran, dan Kelas 1-6. Data guru, penugasan, dan jadwal belum diisi.
 
 ## 4.3 Pengelolaan kelas
 
@@ -162,10 +165,10 @@ Administrasi guru terbagi dua: **modul ajar** (teks, ditulis di aplikasi) dan **
 
 | Kebutuhan | Status | Keterangan |
 | --- | --- | --- |
-| Unggah berkas | Berubah | PDF, JPG, PNG, DOCX, XLSX, maksimal 10 MiB. PPTX hanya diterima untuk materi kelas |
+| Unggah berkas | Ada, sebagian | PDF, JPG, PNG, DOCX, XLSX, maksimal 10 MiB. PPTX diminta PRD tetapi ditolak di dokumen, hanya diterima untuk materi kelas |
 | Status dokumen | Berubah | Draf, Diajukan, Disetujui, Perlu revisi, ditambah Diarsipkan |
 | Catatan pemeriksa, riwayat versi | Ada | `document_reviews`, `document_versions` |
-| Verifikasi | Berubah | Hanya kepala sekolah |
+| Verifikasi | Berubah | Hanya kepala sekolah (D31 no. 23) |
 | Notifikasi perubahan status | Ada | |
 | Kategori fleksibel | Ada | `document_categories` |
 | Periode dan tenggat pengumpulan | Menunggu sekolah | Daftar dokumen wajib (D30) |
@@ -174,11 +177,11 @@ Administrasi guru terbagi dua: **modul ajar** (teks, ditulis di aplikasi) dan **
 
 ### A. Absensi guru
 
-Absen masuk dan keluar dari akun sendiri, riwayat, dan rekap: **Ada**. Koreksi diajukan guru dan diputuskan kepala sekolah: **Ada**. Catatan wajib saat menolak koreksi: **Belum ada** (D31 no. 31). Lokasi dan foto: **Tidak dikerjakan**, PRD mensyaratkan keputusan sekolah lebih dulu.
+Absen masuk dan keluar dari akun sendiri, riwayat, dan rekap: **Ada**. Koreksi diajukan guru dan diputuskan kepala sekolah: **Ada**. Catatan wajib saat menolak koreksi: **Belum ada** (D31 no. 31). Lokasi dan foto: **Menunggu sekolah**, karena PRD mensyaratkan keputusan sekolah lebih dulu.
 
 ### B. Absensi siswa
 
-Pengisian massal per kelas dan tanggal, koreksi, riwayat, dan rekap: **Ada**. Statusnya Hadir, Sakit, Izin, dan Alpa. Tanda kosong berarti belum diisi dan tidak dihitung Alpa. Status Terlambat dan Dispensasi tidak ada.
+Pengisian massal per kelas dan tanggal, koreksi, riwayat, dan rekap: **Ada**. Statusnya Hadir, Sakit, Izin, dan Alpa. Tanda kosong berarti belum diisi dan tidak dihitung Alpa. Status Terlambat dan Dispensasi belum ada. Perlu tidaknya **menunggu sekolah**.
 
 ### C. Laporan orang tua
 
@@ -205,7 +208,7 @@ Ketujuh kebiasaan sama dengan PRD v1.0.
 
 | Kebutuhan | Status | Keterangan |
 | --- | --- | --- |
-| Pesan langsung | Berubah | Wali dengan guru yang mengajar anaknya. Kepala sekolah tidak ikut percakapan |
+| Pesan langsung | Berubah | Wali dengan guru yang mengajar anaknya. Kepala sekolah tidak ikut percakapan (D31 no. 23) |
 | Lampiran pesan | Belum ada | Pesan berupa teks. Lampiran tersedia pada laporan ketidakhadiran |
 | Kategori dan sasaran pengumuman | Belum ada | Pengumuman terbit untuk semua |
 | Kehadiran, kebiasaan, nilai anak | Ada | |
@@ -235,11 +238,11 @@ Pusat notifikasi, status dibaca, dan prioritas: **Ada**. Pemicunya pengumuman, l
 
 | Laporan | Format | Siapa |
 | --- | --- | --- |
-| Absensi siswa | CSV, XLSX | Admin, kepala sekolah, guru |
-| Asesmen dan nilai | CSV, XLSX, PDF | Sesuai hak baca |
+| Absensi siswa | CSV, XLSX | Admin, kepala sekolah, guru, dan murid untuk catatannya sendiri |
+| Asesmen dan nilai | CSV, XLSX, PDF | Semua peran sesuai hak baca. Murid dan wali hanya nilai yang sudah terbit |
 | Jurnal mengajar | CSV | Staf |
 | Supervisi | CSV | Kepala sekolah |
-| Data master | CSV | Sesuai hak baca |
+| Data master | CSV, per halaman | Sesuai hak baca |
 
 Ekspor untuk dokumen, 7 Kebiasaan, dan laporan wali **Belum ada**. Syarat PRD bahwa setiap ekspor memuat identitas sekolah, periode, tanggal, pembuat, dan cakupan baru terpenuhi sebagian: hanya PDF asesmen yang memuat identitas, periode, dan cakupan, dan belum ada ekspor yang mencantumkan pembuatnya.
 
@@ -253,7 +256,7 @@ Lihat bagian 12.
 
 Login memakai email dan kata sandi untuk semua peran (D10). Wali yang belum punya email dibantu membuat email keluarga (D25). Kartu peran di halaman masuk hanya mengubah tampilan, sedangkan hak akses ditentukan akun.
 
-Registri guru dan siswa saat ini menyimpan kode sekolah, nama, dan status aktif. Kolom khusus NISN dan NIP belum ada.
+Registri guru dan siswa menyimpan kode, nama, dan status aktif. Kolom kode boleh diisi NIP, NISN, atau kode sekolah, dan harus unik.
 
 ## 6.2 Pembuatan dan pemulihan akun
 
@@ -373,7 +376,7 @@ Sepuluh indikator PRD v1.0 tetap. Target angka ditentukan bersama sekolah setela
 | --- | --- |
 | Instrumen supervisi final | Menunggu sekolah (D30) |
 | Jadwal dan aturan kehadiran guru | Menunggu sekolah. Status yang tersedia: Hadir, Terlambat, Sakit, Izin, Tidak hadir |
-| Aturan keterlambatan siswa | Tidak dicatat. Status hanya Hadir, Sakit, Izin, Alpa |
+| Aturan keterlambatan siswa | Menunggu sekolah. Status sekarang hanya Hadir, Sakit, Izin, Alpa |
 | Dokumen wajib dan periodenya | Menunggu sekolah (D30) |
 | Skema penilaian | Menunggu sekolah (D30) |
 | Publikasi nilai | Terjawab: guru menerbitkan, murid dan wali hanya melihat yang terbit |

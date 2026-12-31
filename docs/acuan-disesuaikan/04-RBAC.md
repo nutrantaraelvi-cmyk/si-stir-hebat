@@ -9,9 +9,9 @@ Dokumen sumber menjelaskan cakupan, tetapi belum berisi tabel peran dan izin. Ta
 | Bagian | Semula | Sekarang | Dasar |
 | --- | --- | --- | --- |
 | 2.2 | Admin mengelola role dan permission | Admin menetapkan peran. Izin tiap peran tetap di migration, tidak bisa diubah dari aplikasi | `assign_school_role` |
-| 2.2 | Kepala sekolah mengelola administrasi | Kepala sekolah memutuskan, data master diubah admin | [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
-| 2.3 | Notifikasi berdasarkan kelas dan kategori | Notifikasi otomatis per peristiwa, pengumuman untuk semua | |
-| 2.4 | Enam jenis hak V, C, U, D, A, E | Hak D tidak diberikan. Ditambah P (terbitkan) | |
+| 2.2 | Kepala sekolah mengelola administrasi | Kepala sekolah memutuskan, data master diubah admin | D31 no. 23, [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
+| 2.3 | Notifikasi dan pengumuman menurut peran, kelas, dan kategori | Notifikasi otomatis per peristiwa, pengumuman untuk semua | Kode, belum diputuskan |
+| 2.4 | Enam jenis hak V, C, U, D, A, E | Hak D tidak diberikan. Ditambah P (terbitkan) | Migration |
 
 # 2.1 Gambaran umum
 
@@ -40,7 +40,7 @@ Legenda: **V** lihat, **C** buat, **U** ubah, **A** putuskan, **P** terbitkan, *
 | 3a. Modul ajar | V setelah diajukan | V, A | V, C, U diri | | |
 | 3b. Materi dan tugas | V kecuali draf | V kecuali draf | V, C, U, P diri | V terbit, C jawaban | V terbit |
 | 4. Supervisi | | V, C, U, P, E | V diri setelah terbit | | |
-| 5. Asesmen | V | V | V, C, U, P, E kelas | V diri terbit | V anak terbit |
+| 5. Asesmen | V, E | V, E | V, C, U, P, E kelas | V, E diri terbit | V, E anak terbit |
 | 6. Jurnal | V, E | V, E | V, C, E kelas | | |
 | 7. Dokumen sekolah | V, U metadata | V, A | V, C, U diri | | |
 | 8a. Absensi siswa | V, E | V, E | V, C, U, E kelas | V, E diri | V anak |
@@ -50,7 +50,7 @@ Legenda: **V** lihat, **C** buat, **U** ubah, **A** putuskan, **P** terbitkan, *
 | 9c. Pesan | | | V, C penugasan | | V, C anak |
 | 10a. Pengumuman | V, C, U, P | V, C, U, P | V | V | V |
 | 10b. Notifikasi | V diri | V diri | V diri | V diri | V diri |
-| 11. Laporan | Lihat huruf E | Lihat huruf E | Lihat huruf E | Lihat huruf E | |
+| 11. Laporan | Lihat huruf E | Lihat huruf E | Lihat huruf E | Lihat huruf E | Lihat huruf E |
 | 12a. Audit | V | V | | | |
 | 12b. Penghapusan data | V, C, catat pelaksanaan | V, A | | | |
 | Jadwal | V, C, U, A usulan | V | V, C usulan | V kelas | V kelas anak |

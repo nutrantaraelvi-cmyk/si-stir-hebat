@@ -19,9 +19,9 @@ Folder ini berisi tujuh dokumen rancangan SI STIR HEBAT yang sudah disesuaikan d
 | Status | Arti |
 | --- | --- |
 | **Ada** | Sudah berjalan di kode dan migration, serta diuji dengan API tiruan atau PGlite. Belum berarti lulus uji pengguna sekolah (UAT). |
-| **Berubah** | Ada, tetapi cara kerjanya berbeda dari dokumen asli. Perbedaannya ditulis di kolom keterangan. |
+| **Berubah** | Ada, tetapi cara kerjanya berbeda dari dokumen asli. Bila tidak ada nomor keputusan, perbedaan itu keadaan kode dan belum tentu disetujui pemilik. |
 | **Belum ada** | Masih dibutuhkan, belum dibuat atau belum masuk branch utama. |
-| **Tidak dikerjakan** | Dikeluarkan dari cakupan dengan alasan yang disebutkan. |
+| **Tidak dikerjakan** | Dikeluarkan dari cakupan oleh keputusan pemilik. |
 | **Menunggu sekolah** | Butuh dokumen, data, atau keputusan sekolah sebelum bisa dibuat. |
 
 Padanannya di [desain sistem](../desain-sistem/README.md): *Belum ada* sama dengan *Celah*, *Menunggu sekolah* sama dengan *Keputusan*.
@@ -46,12 +46,30 @@ Angka yang sering berubah, seperti jumlah tes dan status gerbang rilis, sengaja 
 | Login NISN atau NIP | Login email dan kata sandi | D10 |
 | Akun hanya dibuat admin | Pengguna boleh mendaftar, admin memeriksa lalu mengaktifkan. Ditutup selama fase guru | D9, D19 |
 | Kata sandi dipulihkan lewat admin | Tautan pemulihan lewat email | D10, D18 |
-| Admin ikut memverifikasi dokumen guru | Hanya kepala sekolah yang memutuskan | [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
+| Admin ikut memverifikasi dokumen guru | Hanya kepala sekolah yang memutuskan | D31 no. 23 |
 | Murid mengisi 7 Kebiasaan (SAD, Ringkasan) | Wali mengisi, guru memvalidasi, murid membaca | D6 |
 | Bintang, streak, achievement | Tidak ada peringkat atau hukuman, bintang belum dibuat | D6 |
 | Tujuh tabel supervisi dengan instrumen bebas | Satu tabel, empat tahap, tiga aspek berskor 1-4 | D30 |
 | Google Drive, Google Sheets, WhatsApp Business | Google Drive dan WhatsApp Business tidak dikerjakan, Google Sheets belum dijadwalkan | D31 no. 32 |
 | Backup otomatis penyedia | Supabase tetap paket Free, backup dibuat sendiri dengan `pg_dump` | D17 |
+
+## Perbedaan yang belum diputuskan pemilik
+
+Kode berbeda dari dokumen asli pada hal berikut, dan belum ada nomor keputusannya. Kode tidak otomatis benar. Selama belum diputuskan, perilaku sekarang dipertahankan.
+
+| Dokumen asli meminta | Keadaan sekarang | Rincian |
+| --- | --- | --- |
+| Dokumen guru menerima PPTX | Ditolak, hanya materi kelas yang menerima PPTX | [01](01-PRD.md) 5.3 |
+| Admin bisa menonaktifkan akun | Baru bisa mencabut sesi dan memutus tautan | [01](01-PRD.md) 6.2 |
+| Impor Excel untuk guru dan siswa | Baru absensi siswa | [01](01-PRD.md) 4.5 |
+| Setiap ekspor memuat identitas sekolah, periode, dan pembuat | Hanya PDF asesmen, tanpa nama pembuat. Ekspor juga belum dicatat | [01](01-PRD.md) 5.10 |
+| Pengumuman menurut kategori, peran, atau kelas | Satu pengumuman untuk semua | [01](01-PRD.md) 5.6 |
+| Lampiran pada modul ajar, jurnal, pesan, dan jawaban murid | Teks saja | [01](01-PRD.md) 5.3-5.8 |
+| Pengaturan preferensi notifikasi | Belum ada | [01](01-PRD.md) 5.9 |
+| Daftar tugas pribadi guru | Belum ada | [03](03-DATABASE.md) 4.4 |
+| Portofolio murid dan refleksi orang tua | Belum ada | [06](06-ARSITEKTUR-SISTEM.md) bab II |
+| Pemilih profil anak | Semua anak dalam satu halaman | [02](02-UI-UX.md) 7.4 |
+| Huruf Plus Jakarta Sans, Inter, Nunito, Fredoka | Poppins | [02](02-UI-UX.md) 5.2 |
 
 ## Yang masih ditunggu dari sekolah
 
@@ -61,6 +79,7 @@ Angka yang sering berubah, seperti jumlah tes dan status gerbang rilis, sengaja 
 | Skema penilaian resmi: bobot, predikat, bentuk rapor | Rapor dan perhitungan nilai. Sementara KKM 75 (D30) |
 | Instrumen supervisi resmi | Mengganti tiga aspek yang dipakai sekarang (D30) |
 | Daftar dokumen wajib guru per periode | Pengumpulan dokumen dengan tenggat (D30) |
+| Aturan kehadiran: jam guru, status terlambat dan dispensasi, QR, lokasi | Status dan metode absensi |
 | Guru PABP, PJOK, dan Bahasa Inggris | Penugasan mata pelajaran (D41) |
 | Identitas resmi dan logo sekolah | Kop laporan dan ikon aplikasi (D22) |
 | Konfirmasi arsip yang tidak boleh dihapus: buku induk, rapor, ijazah | Aturan retensi (D32) |

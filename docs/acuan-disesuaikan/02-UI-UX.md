@@ -8,10 +8,10 @@ Edisi 31 Desember 2026. Sumber: [UI/UX Blueprint v1.0](../references/UI_UX_Bluep
 | --- | --- | --- | --- |
 | 4 | Sitemap dengan menu bertingkat | Menu satu tingkat per peran | `src/utils/permissions.ts` |
 | 5.1 | Ungu `#4C1D95`, latar abu-abu muda | Palet "pop": ungu `#5400c1`, krem, garis tinta tebal | D8, `src/styles/tokens.css` |
-| 5.2 | Plus Jakarta Sans, Inter, Nunito, Fredoka | Poppins untuk semuanya | `src/styles/tokens.css` |
+| 5.2 | Plus Jakarta Sans, Inter, Nunito, Fredoka | Poppins untuk semuanya | `src/styles/tokens.css`, belum ada nomor keputusan |
 | 8 | Sidebar mulai 1024 px | Sidebar mulai 1000 px | `src/app/Header.tsx` |
-| 7.4 | Pemilih profil anak | Semua anak yang terhubung tampil dalam satu halaman | `/ruang-orang-tua` |
-| 14 | Breadcrumb | Tidak dipakai, menu hanya satu tingkat | |
+| 7.4 | Pemilih profil anak | Semua anak yang terhubung tampil dalam satu halaman | Kode, belum ada nomor keputusan |
+| 14 | Breadcrumb | Tidak dipakai | Blueprint memintanya hanya bila navigasi bertingkat |
 
 [DESIGN_READ.md](../DESIGN_READ.md) masih menjelaskan palet terakota yang lama. Untuk warna, `tokens.css` yang berlaku.
 
@@ -79,7 +79,7 @@ Menu dari Blueprint v1.0 yang tidak punya halaman sendiri:
 | Pengaturan sistem | Belum ada di branch ini. Kalender dan Pengaturan sekolah menyusul sesudah launch (D38) |
 | Laporan sekolah | Ekspor ada di tiap modul |
 | Kelas Saya | Terbagi ke Absensi, Asesmen, dan 7 Kebiasaan |
-| Daftar tugas guru | Tidak dikerjakan. Istilah "Tugas" dipakai untuk tugas murid |
+| Daftar tugas guru | Belum ada dan belum diputuskan. Istilah "Tugas" sekarang dipakai untuk tugas murid |
 | Data orang tua | Digabung ke Tautan akun |
 
 # 5. Design system
@@ -122,7 +122,7 @@ Poppins untuk judul, isi, formulir, dan ruang murid, dengan cadangan Figtree lal
 | Kartu | Garis tinta, sudut 20-28 px, bayangan keras `0 4px 0` | `src/styles/tokens.css` |
 | Tombol | Tinggi sentuh minimal 44 px, label kata kerja, tidak bergeser saat ditekan | `src/styles/global.css` |
 | Judul halaman | Satu pola untuk semua halaman | `src/components/ui/PageHeader.tsx` |
-| Tabel | Menjadi daftar atau kartu di layar kecil | `src/components/ui/DataTable.tsx` |
+| Tabel | Sebagian menjadi kartu di layar kecil (misalnya audit log). Rekap yang lebar digeser di dalam wadahnya, halaman tidak ikut bergeser | `src/components/ui/DataTable.tsx` |
 | Lencana status | Teks dan warna | `src/components/ui/StatusBadge.tsx` |
 | Dialog konfirmasi | Untuk tindakan yang sulit dibatalkan | `src/components/ui/ConfirmDialog.tsx` |
 | Memuat, kosong, galat | Tiga komponen bersama | `src/components/ui/Feedback.tsx` |

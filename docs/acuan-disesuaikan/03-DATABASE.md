@@ -10,10 +10,10 @@ Keadaan di commit `8f7ea75`: 66 berkas migration, terakhir `20261226090000`, men
 | --- | --- | --- | --- |
 | 4.1 | Tabel `user_roles`, satu akun banyak peran | `profiles.role`, satu akun satu peran | Migration, D31 no. 26 |
 | 4.1 | Peran `staff` | Tidak ada | [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
-| 4.5 | QR Code, terlambat, dispensasi | Pencatatan manual, impor Excel, empat status | |
+| 4.5 | QR Code, terlambat, dispensasi | Pencatatan manual, impor Excel, empat status | Kode, menunggu sekolah |
 | 4.7 | Tujuh tabel `supervision_*` | `academic_supervisions` dan tabel peristiwanya | D30 |
-| 7 | Delapan bucket | Empat bucket, semuanya privat | |
-| 8 | Impor data umum | Impor absensi siswa saja | |
+| 7 | Delapan bucket | Empat bucket, semuanya privat | Migration |
+| 8 | Impor data umum | Impor absensi siswa saja | Kode, belum diputuskan |
 | 10 | Backup sesuai paket Supabase | Backup sendiri dengan `pg_dump` | D17 |
 
 # 1. Pendahuluan dan tujuan
@@ -74,7 +74,7 @@ Nilai peran: `administrator`, `principal`, `teacher`, `student`, `parent`, dan `
 
 | Blueprint | Tabel sekarang | Status |
 | --- | --- | --- |
-| `students` | Nama sama: kode, nama, status aktif, akun | Berubah. NISN, tanggal lahir, dan alamat tidak disimpan |
+| `students` | Nama sama: kode (boleh NISN), nama, status aktif, akun | Berubah. Tanggal lahir dan alamat tidak disimpan |
 | `class_memberships` | `class_enrollments` | Ada |
 | `parents` | Akun dengan peran `parent` di `profiles` | Berubah |
 | `student_parent_relationships` | `parent_student_relationships` | Ada |
@@ -84,9 +84,9 @@ Nilai peran: `administrator`, `principal`, `teacher`, `student`, `parent`, dan `
 
 | Blueprint | Tabel sekarang | Status |
 | --- | --- | --- |
-| `teachers` | Nama sama: kode, nama, status aktif, akun | Berubah. NIP dan status kepegawaian tidak disimpan |
+| `teachers` | Nama sama: kode (boleh NIP), nama, status aktif, akun | Berubah. Status kepegawaian tidak disimpan |
 | `teacher_journals` | `teaching_journals` | Ada |
-| `teacher_tasks` | | Tidak dikerjakan |
+| `teacher_tasks` | | Belum ada, belum diputuskan |
 
 ## 4.5 Attendance Management
 
@@ -99,7 +99,7 @@ Nilai peran: `administrator`, `principal`, `teacher`, `student`, `parent`, dan `
 | (tambahan) | `teacher_attendance`, `teacher_attendance_corrections`, `teacher_attendance_events`, `teacher_attendance_status_types` | Ada |
 | (tambahan) | `guardian_absence_reports` | Ada |
 
-Status siswa: `present`, `sick`, `excused`, `absent`, atau kosong bila belum diisi. QR Code dan lokasi tidak dikerjakan. Satu kelas punya satu sesi per tanggal, dan satu murid punya satu catatan per sesi.
+Status siswa: `present`, `sick`, `excused`, `absent`, atau kosong bila belum diisi. QR Code, lokasi, serta status terlambat dan dispensasi belum ada dan **menunggu sekolah**. Satu kelas punya satu sesi per tanggal, dan satu murid punya satu catatan per sesi.
 
 ## 4.6 Learning Management
 
@@ -148,7 +148,7 @@ Kategori dokumen: KSP, RKT, RKAS, SK, administrasi, dan lainnya.
 | --- | --- | --- |
 | `audit_logs` | View `audit_log` yang menggabungkan tabel peristiwa, ditambah `security_audit_events` | Berubah |
 | `system_settings` | | Belum ada. Pengaturan tersebar di tabel khusus |
-| `import_batches`, `integration_logs` | | Tidak dikerjakan selama impor umum dan integrasi luar tidak ada |
+| `import_batches`, `integration_logs` | | Belum ada, karena impor umum dan integrasi luar juga belum ada |
 | (tambahan) | `retention_policies`, `deletion_requests` | Ada |
 
 # 5. Relasi dan aturan integritas
@@ -244,9 +244,9 @@ Sembilan tahap v1.0 sudah dikerjakan, kecuali log integrasi. Perubahan berikutny
 | --- | --- | --- |
 | 1 | Akun murid dan orang tua | Ya, masing-masing punya akun. Mulai pada fase 2 (D19) |
 | 2 | Banyak peran per akun | Tidak. Guru yang juga wali sementara memakai dua akun (D31 no. 26) |
-| 3 | Identitas siswa | Kode sekolah di registri. Login memakai email (D10) |
+| 3 | Identitas siswa | Satu kolom kode yang unik, boleh diisi NISN. Login memakai email (D10) |
 | 4 | Riwayat kelas | Keanggotaan lama dinonaktifkan. Kenaikan massal dan alumni belum ada |
-| 5 | Metode kehadiran | Manual dan impor Excel |
+| 5 | Metode kehadiran | Manual dan impor Excel. QR dan lokasi belum diputuskan sekolah |
 | 6 | Template Excel | Ada untuk absensi siswa |
 | 7 | Supervisi | Kepala sekolah menilai dan menerbitkan, guru terkait membaca setelah terbit |
 | 8 | Nilai | Terlihat murid dan wali setelah diterbitkan guru |

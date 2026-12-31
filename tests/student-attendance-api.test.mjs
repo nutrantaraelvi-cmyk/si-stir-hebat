@@ -83,6 +83,19 @@ test('riwayatPerubahanAbsensi tidak memanggil server tanpa catatan dan memotong 
   assert.equal(result.truncated, true)
 })
 
+test('alasanSusulan membaca lewat RPC, bukan kolom sesi yang tertutup', async () => {
+  const { alasanSusulan, daftarSesiAbsensi } = await api()
+  const client = fakeClient({}, { data: 'Data Contoh internet mati', error: null })
+  assert.equal(await alasanSusulan(client, 's1'), 'Data Contoh internet mati')
+  assert.deepEqual(client.rpcCalls, [['attendance_late_reason', { target_session: 's1' }]])
+  assert.equal(await alasanSusulan(fakeClient(), 's1'), '')
+  const denied = { code: '42501', message: 'permission denied' }
+  await assert.rejects(alasanSusulan(fakeClient({}, { data: null, error: denied }), 's1'), error => error === denied)
+  await assert.rejects(alasanSusulan(client, ' '), /Sesi absensi/)
+  await daftarSesiAbsensi(client)
+  assert.deepEqual(client.calls.find(call => call[0] === 'select'), ['select', 'id,class_id,held_on'])
+})
+
 test('simpanAbsensi meneruskan revisi apa adanya dan error server', async () => {
   const { simpanAbsensi } = await api()
   const changes = [{ id: 'r1', status: 'present', revision: 3, reason: '' }]

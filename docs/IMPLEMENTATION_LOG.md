@@ -1,3 +1,13 @@
+## Alasan absensi susulan ditutup dari akun murid (Claude) - 1 Januari 2027
+
+Branch `ai/claude-alasan-susulan`, di atas `ai/claude-penghambat-rilis` dan branch launch `0685427`. Menutup butir "Harus ditutup sebelum akun murid dibuka" pada entri penghambat rilis.
+
+- Murid bisa membaca `attendance_sessions.late_reason` lewat Data API. Tes barunya gagal selama kolom itu masih terbuka, lalu lulus sesudah ditutup.
+- Migration `20261230090400_attendance_late_reason_staff_only`: hak SELECT tabel diganti hak per kolom tanpa `late_reason`. Administrator, kepala sekolah, dan guru yang ditugaskan membacanya lewat RPC `attendance_late_reason()`. RPC publiknya memakai hak pemanggil, jadi tidak menambah WARN 0029.
+- Akibatnya `select *` pada `attendance_sessions` ditolak `42501` untuk semua akun, dan kolom baru di tabel itu wajib diberi GRANT SELECT.
+- Jurnal tidak berubah karena murid memang tidak bisa membacanya.
+- **Belum diterapkan di hosted.** Terapkan bersama empat migration `ai/claude-penghambat-rilis`, sebelum frontend-nya.
+
 ## Halaman masuk dikosongkan setelah keluar dan saat ganti peran (Claude) - 31 Desember 2026
 
 - Email dan kata sandi tetap terlihat karena dua sebab terpisah. Setelah keluar, Chrome mengisi ulang akun tersimpan begitu halaman masuk terbuka. Saat ganti peran, aplikasi sendiri yang mempertahankan isian.

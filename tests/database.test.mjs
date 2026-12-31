@@ -568,7 +568,7 @@ test('migrations and database permissions', async t => {
   })
   await t.test('student reads only own attendance and no staff correction notes', async () => {
     await as('student')
-    assert.equal((await db.query('select * from public.attendance_sessions')).rows.length,1)
+    assert.equal((await db.query('select id from public.attendance_sessions')).rows.length,1)
     assert.equal((await db.query('select * from public.attendance_records')).rows.length,1)
     assert.equal((await db.query('select * from public.attendance_changes')).rows.length,0)
     await assert.rejects(db.query('select public.record_attendance($1,$2::jsonb)',[attendanceSession,JSON.stringify([{id:attendanceRows[0].id,status:'present',revision:2,reason:'Dilarang'}])]),permissionDenied)
@@ -585,8 +585,8 @@ test('migrations and database permissions', async t => {
     for(const role of ['parent','pending','anon']) {
       await as(role)
       for(const table of ['attendance_sessions','attendance_records','attendance_changes']) {
-        if(role==='anon') await assert.rejects(db.query(`select * from public.${table}`),permissionDenied)
-        else assert.equal((await db.query(`select * from public.${table}`)).rows.length,0)
+        if(role==='anon') await assert.rejects(db.query(`select id from public.${table}`),permissionDenied)
+        else assert.equal((await db.query(`select id from public.${table}`)).rows.length,0)
       }
       await assert.rejects(db.query('select public.record_attendance($1,$2::jsonb)',[attendanceSession,'[]']),permissionDenied)
     }
@@ -621,7 +621,7 @@ test('migrations and database permissions', async t => {
     await db.query('insert into public.teacher_assignments (teacher_id,class_id,subject_id) values ($1,$2,$3)',[teacherOne,emptyClass,subject])
     await as('teacher')
     await assert.rejects(db.query('insert into public.attendance_sessions (class_id,held_on) values ($1,$2)',[emptyClass,today]),{code:'23514'})
-    assert.equal((await db.query('select * from public.attendance_sessions where class_id=$1',[emptyClass])).rows.length,0)
+    assert.equal((await db.query('select id from public.attendance_sessions where class_id=$1',[emptyClass])).rows.length,0)
   })
   await t.test('teachers cannot enumerate or mutate attendance of another assigned teacher’s class', async () => {
     await db.exec('reset role')
@@ -640,7 +640,7 @@ test('migrations and database permissions', async t => {
     const otherSession=(await db.query('insert into public.attendance_sessions (class_id,held_on) values ($1,$2) returning id',[otherClass,today])).rows[0].id
     const otherRecord=(await db.query('select id from public.attendance_records where session_id=$1',[otherSession])).rows[0].id
     await as('teacher')
-    assert.equal((await db.query('select * from public.attendance_sessions where id=$1',[otherSession])).rows.length,0)
+    assert.equal((await db.query('select id from public.attendance_sessions where id=$1',[otherSession])).rows.length,0)
     assert.equal((await db.query('select * from public.attendance_records where id=$1',[otherRecord])).rows.length,0)
     const changed=JSON.stringify([{id:otherRecord,status:'present',revision:0,reason:''}])
     await assert.rejects(db.query('select public.record_attendance($1,$2::jsonb)',[attendanceSession,changed]),permissionDenied)
@@ -651,7 +651,7 @@ test('migrations and database permissions', async t => {
     await db.query('update public.teacher_assignments set is_active=false where id=$1',[attendanceAssignment])
     await as('teacher')
     assert.equal((await db.query('select * from public.attendance_records')).rows.length,0)
-    assert.equal((await db.query('select * from public.attendance_sessions')).rows.length,0)
+    assert.equal((await db.query('select id from public.attendance_sessions')).rows.length,0)
     await assert.rejects(db.query('select public.record_attendance($1,$2::jsonb)',[attendanceSession,'[]']),permissionDenied)
   })
   let importRequest, importChanges

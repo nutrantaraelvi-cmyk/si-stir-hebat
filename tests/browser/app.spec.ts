@@ -611,6 +611,7 @@ test('gangguan jaringan saat masuk tidak dihitung sebagai salah kata sandi', asy
   await mockSchool(page, { signedIn: false })
   await page.route('**/auth/v1/token**', route => route.abort())
   await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
   const submit = page.getByRole('button', { name: 'Masuk', exact: true })

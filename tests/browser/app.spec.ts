@@ -557,6 +557,7 @@ test('protected routes require login and unknown pages show recovery navigation'
 test('login failure can be retried, session survives reload, and logout protects dashboard', async ({ page }) => {
   await mockSchool(page, { signedIn: false })
   await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Kata sandi', { exact: true }).fill('wrong-password')
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()
@@ -570,6 +571,10 @@ test('login failure can be retried, session survives reload, and logout protects
   await page.goto('/akun')
   await page.getByRole('button', { name: 'Keluar', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
+  for (const label of ['Email', 'Kata sandi']) {
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue('')
+    await expect(page.getByLabel(label, { exact: true })).not.toBeEditable()
+  }
   await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/login$/)
 })
@@ -579,6 +584,7 @@ test('repeated login failures lock the form, survive reload, and unlock after th
   await mockSchool(page, { signedIn: false })
   await page.goto('/login')
   const submit = page.getByRole('button', { name: 'Masuk', exact: true })
+  await page.getByLabel('Email', { exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Kata sandi', { exact: true }).fill('wrong-password')
   for (let attempt = 1; attempt < 5; attempt++) {
@@ -593,6 +599,7 @@ test('repeated login failures lock the form, survive reload, and unlock after th
   await expect(lockAlert).toBeVisible()
   await page.clock.fastForward('00:31')
   await expect(submit).toBeEnabled()
+  await page.getByLabel('Email', { exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
   await submit.click()
@@ -604,6 +611,7 @@ test('server rate limit on login locks the form without exposing the raw error',
   await mockSchool(page, { signedIn: false })
   await page.route('**/auth/v1/token**', route => route.fulfill({ status: 429, json: { error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' } }))
   await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Kata sandi', { exact: true }).fill('valid-password')
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()

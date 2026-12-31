@@ -193,6 +193,7 @@ test('a slow count from the previous account never shows after switching account
   await page.getByRole('button', { name: 'Keluar', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Masuk' }).first()).toBeVisible()
   await page.getByRole('link', { name: 'Masuk' }).first().click()
+  await page.getByLabel('Email').click()
   await page.getByLabel('Email').fill(parentB.email)
   await page.getByLabel('Kata sandi').fill('kata-sandi-contoh')
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()

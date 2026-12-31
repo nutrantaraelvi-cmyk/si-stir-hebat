@@ -516,11 +516,12 @@ test('migrations and database permissions', async t => {
     await db.query('insert into public.class_enrollments (student_id,class_id) values ($1,$2)', [studentOne,nextClass])
   })
   let attendanceClass, attendanceSession, attendanceAssignment, attendanceRows, today
+  // Tanggal dihitung dari hari ini, bukan dari tahun kalender: awal Januari pun harus lulus.
+  const dayFromToday = days => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10)
   await t.test('attendance sessions snapshot today’s active roster without defaulting to present', async () => {
     await as('administrator')
     today = (await db.query("select (now() at time zone 'Asia/Makassar')::date::text as today")).rows[0].today
-    const calendarYear = today.slice(0,4)
-    const attendanceYear = (await db.query('insert into public.academic_years (name,starts_on,ends_on) values ($1,$2,$3) returning id', [`Data Contoh Absensi ${today}`,`${calendarYear}-01-01`,`${calendarYear}-12-31`])).rows[0].id
+    const attendanceYear = (await db.query('insert into public.academic_years (name,starts_on,ends_on) values ($1,$2,$3) returning id', [`Data Contoh Absensi ${today}`,dayFromToday(-180),dayFromToday(180)])).rows[0].id
     attendanceClass = (await db.query("insert into public.school_classes (academic_year_id,name,grade,capacity) values ($1,'Data Contoh Absensi',1,30) returning id",[attendanceYear])).rows[0].id
     for (const pupil of [studentOne,studentTwo]) await db.query('insert into public.class_enrollments (student_id,class_id) values ($1,$2)',[pupil,attendanceClass])
     attendanceAssignment = (await db.query('insert into public.teacher_assignments (teacher_id,class_id,subject_id) values ($1,$2,$3) returning id',[teacherOne,attendanceClass,subject])).rows[0].id
@@ -1281,7 +1282,7 @@ test('migrations and database permissions', async t => {
     await as('teacher')
     await assert.rejects(db.query("insert into public.teaching_journals (assignment_id,held_on,topic,activities) values ($1,$2,'Data Contoh','Data Contoh')",[attendanceAssignment,today]),{code:'23514'})
     await db.exec('reset role')
-    await db.query('update public.academic_years set ends_on=$2 where id=$1',[year,`${today.slice(0,4)}-12-31`])
+    await db.query('update public.academic_years set ends_on=$2 where id=$1',[year,dayFromToday(180)])
   })
   await t.test('journal blocks other teachers and untrusted roles while staff can only read',async()=>{
     for(const role of ['administrator','principal','student','parent','pending','otherTeacher','anon']) {
@@ -1388,7 +1389,7 @@ test('migrations and database permissions', async t => {
     await db.query("update public.students set profile_id=$1 where id=$2", [ids.student, studentOne])
     await as('administrator')
     await db.query("select public.set_account_relationship('parent',$1,$2,true,'Data Contoh hubungan')", [studentOne, ids.parent])
-    const pendingDay = `${today.slice(0, 4)}-11-01`
+    const pendingDay = dayFromToday(-60)
     await as('parent')
     assert.equal((await db.query('select habit_key from public.habit_catalog where active order by sort_order')).rows.length, 7)
     const parentRow = (await db.query("insert into public.habit_records (student_id,record_date,habits,notes) values ($1,$2,$3,'Data Contoh catatan wali') returning id,validation_status", [studentOne,pendingDay,[true,false,false,false,false,false,false]])).rows[0]
@@ -1849,7 +1850,7 @@ test('migrations and database permissions', async t => {
     assert.deepEqual(await names('class-material-files'), [])
 
     await as('parent')
-    const report = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-0000000000a1',$1,$2,'Data Contoh surat dokter') returning id,revision", [studentOne, `${today.slice(0, 4)}-10-02`])).rows[0]
+    const report = (await db.query("insert into public.guardian_absence_reports (request_id,student_id,report_date,reason) values ('20000000-0000-4000-8000-0000000000a1',$1,$2,'Data Contoh surat dokter') returning id,revision", [studentOne, dayFromToday(-90)])).rows[0]
     await put('absence-report-files', file(report.id))
     await as('student')
     assert.deepEqual(await names('absence-report-files'), [], 'murid tidak membaca lampiran laporan wali')

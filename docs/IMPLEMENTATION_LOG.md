@@ -1,3 +1,12 @@
+## Halaman masuk dikosongkan setelah keluar dan saat ganti peran (Claude) - 31 Desember 2026
+
+- Email dan kata sandi tetap terlihat karena dua sebab terpisah. Setelah keluar, Chrome mengisi ulang akun tersimpan begitu halaman masuk terbuka. Saat ganti peran, aplikasi sendiri yang mempertahankan isian.
+- Kedua kolom kini `readOnly` sampai formulir disentuh, sehingga Chrome tidak mengisinya sendiri. Ganti peran mengosongkan email, kata sandi, dan pesan galat, lalu mengunci kolom lagi. Formulir juga dilepas selama ada sesi, supaya ketikan lama tidak muncul lagi setelah sesi dari tab lain ditutup.
+- Hanya `/login` yang berubah. Di `/daftar`, isian tetap dipertahankan saat peran diganti.
+- Tes Playwright yang mengisi `/login` harus mengeklik kolom Email dulu, karena `fill()` menunggu kolom yang bisa diedit.
+- Pengisian otomatis tidak aktif di Playwright, jadi diperiksa di Chrome 159 dengan profil sementara dan akun palsu: sebelum perbaikan kolom terisi, sesudahnya kosong saat dimuat, setelah keluar, dan saat ganti peran. **Belum dipastikan:** daftar akun tersimpan muncul saat kolom diklik di aplikasi (di formulir uji sederhana muncul). Edge, Firefox, dan Safari belum diperiksa.
+- Verifikasi di Node 24.24.0, langkah dijalankan terpisah: lint, tipe, **374/374** tes unit/database, build, dan pemeriksaan bundel OK. Tes browser yang terkait halaman masuk: 192 lulus, 4 dilewati. Rangkaian browser penuh tidak dijalankan.
+
 ## Halaman masuk tetap terlihat saat peran diganti, dan panduan rilis (Claude) - 30 Desember 2026
 
 - Panel masuk dan daftar menjadi transparan setelah peran diganti, karena React menulis ulang `className` dan menghapus penanda animasi `is-in`. Penandanya sekarang atribut `data-am="in"`. Kode baru jangan memakai `is-in`.

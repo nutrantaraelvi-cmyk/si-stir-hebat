@@ -1669,7 +1669,7 @@ async function mockAcademicReport(page: Page, mode: 'normal' | 'truncated' | 'ov
     expect(params.getAll('assessments.held_on')).toEqual([`gte.${schoolToday().slice(0,8)}01`, `lte.${schoolToday()}`])
     expect(params.get('limit')).toBe('501')
     if (mode === 'failure') return route.fulfill({ status: 403, json: { code: '42501', message: 'Permission revoked' } })
-    const filtered = records.filter(row => role === 'teacher' || (row.student_id === 'one' && row.assessments.status === 'published'))
+    const filtered = records.filter(row => role === 'teacher' || (row.assessments.status === 'published' && (role !== 'parent' || row.student_id === 'one')))
       .filter(row => (!params.has('assessments.subject_id') || params.get('assessments.subject_id') === `eq.${row.assessments.subject_id}`)
       && (!params.has('assessments.class_id') || params.get('assessments.class_id') === `eq.${row.assessments.class_id}`))
     return route.fulfill({ json: mode === 'truncated' ? filtered.slice(0,1) : filtered,
@@ -1739,6 +1739,18 @@ for (const mode of ['truncated','overflow','failure'] as const) {
     await expect(report.getByRole('table')).toHaveCount(0)
     await expect(report.getByRole('button', { name: 'Ekspor akademik (CSV)' })).toHaveCount(0)
     await expect(report.getByRole('button', { name: 'Ekspor akademik (PDF)' })).toHaveCount(0)
+  })
+}
+
+for (const role of ['administrator', 'principal'] as const) {
+  test(`${role} academic report covers published results only and offers no draft selector`, async ({ page }) => {
+    await mockAcademicReport(page, 'normal', role)
+    await page.goto('/asesmen')
+    await page.getByText('Rekap dan perkembangan akademik', { exact: true }).click()
+    const report = page.getByRole('region', { name: 'Rekap akademik', exact: true })
+    await report.getByRole('button', { name: 'Tampilkan rekap akademik' }).click()
+    await expect(report.getByRole('status')).toContainText('4 hasil dimuat')
+    await expect(report.getByLabel('Publikasi rekap akademik')).toHaveCount(0)
   })
 }
 

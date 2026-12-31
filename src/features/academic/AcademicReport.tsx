@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { ErrorNotice, LoadingState, EmptyState } from '../../components/ui/Feedback'
 import { createCsv, downloadCsv } from '../../utils/csv'
-import { isStaff } from '../../utils/permissions'
+import { isTeacher } from '../../utils/permissions'
 import { SCHOOL_TIME_LABEL, formatSchoolDateTime, schoolToday } from '../../utils/date'
 import { academicExportCells, academicExportHeaders, developmentPoints, orderAcademicRows, reportLimit, scorePercent, studentChoices, validateAcademicRange,
   type AcademicReportRow, type Choice, type ReportAssessment } from './academic-report-model'
@@ -32,7 +32,8 @@ export function AcademicReport({ role }: { role: string }) {
   const [exporting, setExporting] = useState(false)
   const [exportFormat, setExportFormat] = useState<'excel' | 'pdf' | null>(null)
   const [page, setPage] = useState(0)
-  const staff = isStaff(role)
+  // Draf hanya terbaca guru penulisnya (RLS), jadi peran lain tidak perlu penyaring publikasi.
+  const seesDrafts = isTeacher(role)
 
   useEffect(() => {
     const client = supabase
@@ -100,7 +101,7 @@ export function AcademicReport({ role }: { role: string }) {
         classLabel: choices(options, 'class').find(item => item.id === request.classId)?.label ?? 'Semua kelas yang diizinkan',
         subjectLabel: choices(options, 'subject').find(item => item.id === request.subject)?.label ?? 'Semua mata pelajaran',
         studentLabel: studentChoices(result.rows).find(item => item.id === student)?.label ?? 'Semua siswa yang diizinkan',
-        statusLabel: request.status === 'draft' ? 'Draf' : request.status === 'published' || !staff ? 'Terbit' : 'Semua status yang diizinkan',
+        statusLabel: request.status === 'draft' ? 'Draf' : request.status === 'published' || !seesDrafts ? 'Terbit' : 'Semua status yang diizinkan',
       })
     } catch { setExportError('File PDF gagal dibuat. Silakan ekspor kembali.') }
     finally { setExporting(false); setExportFormat(null) }
@@ -122,7 +123,7 @@ export function AcademicReport({ role }: { role: string }) {
       <select id="academic-subject" value={subject} onChange={event => { reset(); setSubject(event.target.value) }}>
         <option value="">Semua mata pelajaran</option>{choices(options, 'subject').map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
-      {staff && <><label htmlFor="academic-status">Publikasi rekap akademik</label>
+      {seesDrafts && <><label htmlFor="academic-status">Publikasi rekap akademik</label>
         <select id="academic-status" value={status} onChange={event => { reset(); setStatus(event.target.value) }}>
           <option value="">Semua status</option><option value="draft">Draf</option><option value="published">Terbit</option>
         </select></>}

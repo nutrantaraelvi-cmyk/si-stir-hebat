@@ -853,9 +853,10 @@ test('migrations and database permissions', async t => {
       }
       assert.equal((await db.query('update public.assessment_results set score=10 returning id')).rows.length, 0)
     }
+    // D31 no. 22: draf hanya terbaca guru penulis; administrator dan kepala sekolah menunggu terbit.
     for (const role of ['administrator','principal']) {
       await as(role)
-      assert.equal((await db.query('select * from public.assessment_results')).rows.length, 2)
+      assert.equal((await db.query('select * from public.assessment_results')).rows.length, 0)
       assert.equal((await db.query("update public.assessments set status='published' returning id")).rows.length, 0)
     }
     await as('teacher')
@@ -864,6 +865,11 @@ test('migrations and database permissions', async t => {
     const published = (await db.query("update public.assessments set status='published' where id=$1 and revision=$2 returning *", [academicAssessment,header.revision])).rows[0]
     assert.ok(published.published_at)
     assert.equal(published.graded_count, 2)
+    for (const role of ['administrator','principal']) {
+      await as(role)
+      assert.equal((await db.query('select * from public.assessment_results')).rows.length, 2)
+    }
+    await as('teacher')
     await assert.rejects(db.query("update public.assessments set title='Changed' where id=$1", [academicAssessment]), { code: '23514' })
     await assert.rejects(db.query("update public.assessments set status='draft' where id=$1", [academicAssessment]), { code: '23514' })
   })
@@ -1787,8 +1793,9 @@ test('migrations and database permissions', async t => {
 
     await as('teacher')
     await assert.rejects(publish(), { code: '23514' }, 'publikasi ulang ditolak guard')
-    await db.query("update public.assessment_results set score=1,change_reason='Data contoh koreksi' where id=$1", [results[0].id])
-    assert.deepEqual(await sorted(), expected, 'percobaan ulang dan koreksi setelah terbit tidak menambah notifikasi')
+    // Koreksi yang sampai ke murid dan wali diuji di assessment-visibility-rls.test.mjs.
+    await db.query("update public.assessment_results set score=1,change_reason='Data contoh koreksi' where id=$1", [results.find(row => row.student_id === s3).id])
+    assert.deepEqual(await sorted(), expected, 'percobaan ulang dan koreksi untuk murid yang relasi walinya dicabut tidak menambah notifikasi')
     // Backstop konkurensi: constraint unik (penerima, event_key) menolak baris kedua.
     await db.query("select school_private.emit_notification($1,'assessment','normal','Hasil asesmen diterbitkan','x','assessment',$2,$3)", [extra.asStudentA, assessment, `assessment:${assessment}:published`])
     assert.deepEqual(await sorted(), expected, 'emit kedua dengan event_key sama tidak menggandakan')

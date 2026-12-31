@@ -1,3 +1,11 @@
+## Pesan dan sesi absensi tidak lagi memeriksa setiap baris (Claude) - 1 Januari 2027
+
+- Migration `20261231110000_faster_message_and_session_access` mengumpulkan ID milik akun sekali per kueri di policy `communication_messages_read` dan `attendance_sessions_read`. Baris yang terlihat tidak berubah; `tests/access-cost-rls.test.mjs` membandingkannya dengan aturan akses.
+- **Belum mencakup nilai.** `assessments_read` dan `assessment_results_read` masih lambat pada data setahun. Perbaikannya harus dimulai dari versi policy di `20261231100000` (`ai/claude-desain-sistem-db`).
+- **Belum diterapkan di produksi.** Jangan menjalankan `db push` dari branch ini: `20261227090000` dan migration `20261231` yang bernomor lebih kecil belum ada di sini.
+- Tes: tanggal contoh di `tests/database.test.mjs` kini dihitung dari hari ini. Sebelumnya tiga tes gagal sejak 1 Januari karena memakai tahun kalender.
+- Verifikasi di Node 26: 71 migration dan workflow OK, lint, tipe, build dan bundel OK, **421/421** tes unit/database. CI dan Security pada `46e9c38` hijau. Belum diuji dengan akun sungguhan.
+
 ## Enam penghambat rilis hasil audit (Claude) - 30 Desember 2026
 
 Pemilik memilih cakupan ini serta aturan susulan dan "tidak ikut"; lihat [DECISIONS.md](DECISIONS.md).

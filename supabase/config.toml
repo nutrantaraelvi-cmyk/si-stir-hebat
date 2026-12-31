@@ -254,16 +254,43 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Template email berbahasa Indonesia, dibuat oleh scripts/build-email-templates.mjs dari
+# src/config/school.ts. Berlaku untuk stack lokal. Produksi: tempel lewat Dashboard
+# (docs/EMAIL_AUTH.md); jangan config push berkas ini utuh.
+[auth.email.template.confirmation]
+subject = "Konfirmasi email akun SI STIR HEBAT"
+content_path = "./supabase/templates/confirmation.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./supabase/templates/password_changed_notification.html"
+[auth.email.template.recovery]
+subject = "Atur ulang kata sandi SI STIR HEBAT"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.invite]
+subject = "Undangan akun SI STIR HEBAT dari SDN 03 Wonosari"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.email_change]
+subject = "Konfirmasi email baru akun SI STIR HEBAT"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.reauthentication]
+subject = "Kode verifikasi SI STIR HEBAT: {{ .Token }}"
+content_path = "./supabase/templates/reauthentication.html"
+
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Kata sandi akun SI STIR HEBAT telah diganti"
+content_path = "./supabase/templates/password_changed_notification.html"
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+subject = "Verifikasi dua langkah aktif di akun SI STIR HEBAT"
+content_path = "./supabase/templates/mfa_factor_enrolled_notification.html"
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+subject = "Verifikasi dua langkah dilepas dari akun SI STIR HEBAT"
+content_path = "./supabase/templates/mfa_factor_unenrolled_notification.html"
 
 [auth.sms]
 # Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.

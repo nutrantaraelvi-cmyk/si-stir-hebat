@@ -41,7 +41,7 @@ Jalankan dari folder ini:
 9. Tandai data sintetis dengan "Data Contoh". Jangan tampilkan data sekolah nyata di fixture.
 10. Arahan desain baru: mobile-first, ungu tua, ungu lilac, biru muda, aksen pink, font profesional dengan sisi playful. Terapkan hanya pada fitur baru atau polish yang diminta, dengan kontras dan aksesibilitas memadai.
 11. Jangan mengklaim verifikasi untuk tes yang tidak dijalankan. Bedakan hasil Playwright dengan API tiruan, hasil database lokal, dan UAT akun sekolah.
-12. Untuk perubahan skema/akses, konsultasikan `docs/` terkait dan skill Supabase/Postgres; untuk absensi, ikuti aturan snapshot peserta, zona Asia/Jakarta, dan arti status kosong sebagai "Belum diisi".
+12. Untuk perubahan skema/akses, konsultasikan `docs/` terkait dan skill Supabase/Postgres; untuk absensi, ikuti aturan snapshot peserta, zona WITA (`Asia/Makassar`, lewat `src/utils/date.ts`), dan arti status kosong sebagai "Belum diisi".
 
 ## Alur kerja
 

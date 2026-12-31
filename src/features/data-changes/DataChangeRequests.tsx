@@ -14,8 +14,9 @@ import {
   type DataChangeField, type DataChangeRequest,
 } from './api'
 import '../../styles/features/data-changes/DataChangeRequests.css'
+import { SCHOOL_TIME_ZONE } from '../../utils/date'
 
-const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
+const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: SCHOOL_TIME_ZONE })
 const formatDate = (value: string | null) => value ? dateFormat.format(new Date(value)) : ''
 
 export function DataChangeRequests() {

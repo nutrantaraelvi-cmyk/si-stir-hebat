@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { SCHOOL_TIME_LABEL, formatSchoolDateTime } from '../../utils/date'
 
 type Snapshot = { weekday: number; start_minute: number; end_minute: number; effective_from: string; effective_until: string; is_active: boolean; revision: number }
 type Event = { id: string; old_values: Snapshot | null; new_values: Snapshot; reason: string; created_at: string }
@@ -35,7 +36,7 @@ export function ScheduleHistory({ scheduleId }: { scheduleId: string }) {
         : !rows.length ? <p>Belum ada riwayat pada halaman ini.</p>
           : rows.slice(0, 20).map(row => <article key={row.id}>
             <h4>{row.old_values ? `Perubahan revisi ${row.new_values.revision}` : 'Jadwal dibuat'}</h4>
-            <p><time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB</time></p>
+            <p><time dateTime={row.created_at}>{formatSchoolDateTime(row.created_at)} {SCHOOL_TIME_LABEL}</time></p>
             {row.old_values && <p>Sebelum: {snapshot(row.old_values)}</p>}
             <p>Sesudah: {snapshot(row.new_values)}</p><p className="announcement-body">Alasan: {row.reason}</p>
           </article>)}

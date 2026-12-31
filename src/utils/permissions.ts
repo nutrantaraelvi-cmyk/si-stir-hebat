@@ -89,3 +89,10 @@ export const canRevokeSessions = isAdministrator
 // Pengajuan perubahan data murid: murid mengajukan untuk dirinya, administrator meninjau.
 export const canRequestDataChange = isStudent
 export const canReviewDataChanges = isAdministrator
+
+// Permintaan penghapusan data: administrator mencatat dan melaksanakan, kepala sekolah
+// memutuskan. Tabel deletion_requests hanya terbaca kedua peran ini.
+export const canReadDeletionRequests = (role: RoleInput) => has(role, 'administrator', 'principal')
+export const canCreateDeletionRequests = isAdministrator
+export const canDecideDeletionRequests = isPrincipal
+export const canExecuteDeletionRequests = isAdministrator

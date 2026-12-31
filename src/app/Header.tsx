@@ -1,25 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, UserCheck, UsersRound, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, CalendarDays, CalendarX, CircleUser, ClipboardCheck, Eye, FileText, GraduationCap, HeartHandshake, House, LayoutDashboard, Library, Link2, ListTodo, Megaphone, Menu, MessagesSquare, NotebookPen, School, ScrollText, Sparkles, Trash2, UserCheck, UserPen, UsersRound, type LucideIcon } from 'lucide-react'
 import { canReadMasterData } from '../features/school/master'
 import { PendingAccountsBell } from '../features/school/PendingAccountsBell'
 import { canReadAnnouncements } from '../lib/announcements'
 import { supabase } from '../lib/supabase'
-import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReviewDataChanges } from '../utils/permissions'
+import { canAccessCommunication, canReadAbsenceReports, canReadAccountLinks, canReadAssessments, canReadAuditLog, canReadAttendance, canReadGuardianPortal, canReadHabits, canReadJournals, canReadLearning, canReadNotifications, canReadSchedules, canReadSchoolDocuments, canReadSupervision, canReadTeacherAttendance, canReadTeachingModules, canReadDeletionRequests, canReviewDataChanges } from '../utils/permissions'
 import { useAuth } from '../components/auth/auth-context'
 import { unreadBadge, unreadLabel, useUnreadNotifications, type UnreadState } from '../features/notifications/use-unread-notifications'
 import '../styles/app/Header.css'
+import { SCHOOL } from '../config/school'
 
 type NavItem = { to: string; label: string }
 
 // Ikon hanya untuk navigasi ponsel (bilah bawah dan menu "Lainnya").
 const NAV_ICONS: Record<string, LucideIcon> = {
-  '/': House, '/dashboard': LayoutDashboard, '/sekolah': School, '/akun-sekolah': UsersRound,
+  '/': House, '/dashboard': LayoutDashboard, '/sekolah': School, '/akun-sekolah': UsersRound, '/perubahan-data': UserPen,
   '/absensi': ClipboardCheck, '/absensi-guru': UserCheck, '/jurnal': NotebookPen, '/modul-ajar': BookOpen,
   '/materi': Library, '/tugas': ListTodo, '/asesmen': GraduationCap, '/jadwal': CalendarDays,
   '/komunikasi': MessagesSquare, '/supervisi': Eye, '/pengumuman': Megaphone, '/dokumen': FileText,
   '/tautan-akun': Link2, '/ruang-orang-tua': HeartHandshake, '/laporan-ketidakhadiran': CalendarX,
-  '/notifikasi': Bell, '/kebiasaan': Sparkles, '/audit': ScrollText, '/akun': CircleUser,
+  '/notifikasi': Bell, '/kebiasaan': Sparkles, '/audit': ScrollText, '/penghapusan-data': Trash2, '/akun': CircleUser,
 }
 
 // Label ringkas yang muat di bilah bawah ponsel; pembaca layar tetap mendengar label lengkap.
@@ -56,11 +57,15 @@ function navItems(role: string | null): NavItem[] {
   if (canReadNotifications(role)) items.push({ to: '/notifikasi', label: 'Notifikasi' })
   if (canReadHabits(role)) items.push({ to: '/kebiasaan', label: '7 Kebiasaan' })
   if (canReadAuditLog(role)) items.push({ to: '/audit', label: 'Audit log' })
+  if (canReadDeletionRequests(role)) items.push({ to: '/penghapusan-data', label: 'Penghapusan data' })
   items.push({ to: '/akun', label: 'Akun' })
   return items
 }
 
-function useRole(userId: string | null) {
+// Dibaca ulang setiap token berganti. Akun ber-2FA mendapat token aal1 lebih
+// dulu; database menolak permintaannya (42501) sampai kode dimasukkan, lalu
+// token aal2 baru memicu pembacaan ulang tanpa perlu memuat ulang halaman.
+function useRole(userId: string | null, token: string | null) {
   const [role, setRole] = useState<string | null>(null)
 
   useEffect(() => {
@@ -85,7 +90,7 @@ function useRole(userId: string | null) {
     }
     void loadRole()
     return () => { active = false }
-  }, [userId])
+  }, [userId, token])
 
   return role
 }
@@ -139,8 +144,8 @@ function NavigationDrawer({ items, unread, onDismiss }: { items: NavItem[]; unre
   </dialog>
 }
 
-function SessionNavigation({ userId }: { userId: string }) {
-  const role = useRole(userId)
+function SessionNavigation({ userId, token }: { userId: string; token: string }) {
+  const role = useRole(userId, token)
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const items = navItems(role)
@@ -175,10 +180,10 @@ export function Header() {
   return <header className="header">
     <Link className="brand" to="/">
       <span className="logo" aria-hidden="true">S</span>
-      <span>SI STIR <strong>HEBAT</strong><small>SDN 03 WONOSARI</small></span>
+      <span>{SCHOOL.appNameParts[0]} <strong>{SCHOOL.appNameParts[1]}</strong><small>{SCHOOL.name.toUpperCase()}</small></span>
     </Link>
     {!loading && (session
-      ? <SessionNavigation key={session.user.id} userId={session.user.id} />
+      ? <SessionNavigation key={session.user.id} userId={session.user.id} token={session.access_token} />
       : <nav className="guest-nav" aria-label="Navigasi utama"><NavLink to="/" end>Beranda</NavLink><NavLink to="/login">Masuk</NavLink></nav>)}
   </header>
 }

@@ -1,0 +1,26 @@
+/* Gaya khusus features/deletion-requests/*.tsx. */
+.deletion-page{max-width:860px}
+.deletion-form{display:grid;gap:8px;margin:0 0 28px;padding:clamp(16px,3vw,22px);border:2.5px solid var(--outline);border-radius:var(--radius-pop);background:linear-gradient(135deg,var(--pink-soft),var(--paper) 70%);box-shadow:var(--pop-1)}
+.deletion-form label,.deletion-review label{font-size:13px;font-weight:800}
+.deletion-form select,.deletion-form input,.deletion-form textarea,.deletion-review textarea{width:100%;min-width:0;min-height:var(--touch);padding:10px 12px;border:1px solid var(--muted);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit}
+.deletion-form small,.deletion-review small{margin-top:-2px;color:var(--ink-soft);font-size:12px;line-height:1.5}
+.deletion-form .button{justify-self:start;margin-top:6px}
+.deletion-success{margin:4px 0;padding:10px 12px;border-radius:10px;background:#dcfce7;color:#14532d;font-size:13px;font-weight:600}
+.deletion-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.deletion-card{min-width:0;padding:16px 18px;border:2px solid var(--outline);border-radius:18px;background:var(--paper);box-shadow:var(--pop-1)}
+.deletion-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.deletion-card-head h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+.deletion-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:0}
+.deletion-values div{min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface)}
+.deletion-values .deletion-wide{grid-column:1 / -1}
+.deletion-values dt{font-size:11px;font-weight:800;color:var(--muted)}
+.deletion-values dd{margin:3px 0 0;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.deletion-time{margin:10px 0 0;color:var(--muted);font-size:12px}
+.deletion-note{margin:10px 0 0;padding:10px 12px;border-left:4px solid var(--brand);border-radius:8px;background:var(--lilac);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.deletion-review{display:grid;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.deletion-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.deletion-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+@media (max-width:640px){
+  .deletion-form .button,.deletion-actions .button{width:100%;justify-content:center}
+}
+.deletion-form h2{margin:0 0 4px;font-size:18px}

@@ -1,0 +1,16 @@
+// Cloudflare Workers: aset statis dari dist/ + Worker kecil (worker/index.js) untuk
+// rute yang tidak cocok dengan berkas: /assets/* → 404, selebihnya → index.html.
+// Build: `npm run build` → dist/. Deploy: `npx wrangler deploy`.
+// VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY wajib disetel sebagai
+// *build variables* di Workers Builds; tanpa itu build sengaja dihentikan.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "si-stir-hebat",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  }
+}

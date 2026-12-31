@@ -9,6 +9,7 @@ import '../../styles/features/school/PendingAccountsBell.css'
 export function PendingAccountsBell() {
   const location = useLocation()
   const [accounts, setAccounts] = useState<PendingAccount[] | null>(null)
+  const [hasMore, setHasMore] = useState(false)
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -16,7 +17,7 @@ export function PendingAccountsBell() {
     const client = supabase
     if (!client) return
     let active = true
-    const load = () => daftarAkunMenunggu(client).then(rows => { if (active) setAccounts(rows) }, () => { if (active) setAccounts(null) })
+    const load = () => daftarAkunMenunggu(client).then(page => { if (active) { setAccounts(page.accounts); setHasMore(page.hasMore) } }, () => { if (active) { setAccounts(null); setHasMore(false) } })
     void load()
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load() }, 60_000)
     return () => { active = false; window.clearInterval(timer) }
@@ -34,7 +35,7 @@ export function PendingAccountsBell() {
   }, [open])
 
   const count = accounts?.length ?? 0
-  const label = count ? `Notifikasi pendaftar: ${count} akun menunggu verifikasi` : 'Notifikasi pendaftar: tidak ada akun menunggu'
+  const label = hasMore ? `Notifikasi pendaftar: ${count} akun atau lebih menunggu verifikasi` : count ? `Notifikasi pendaftar: ${count} akun menunggu verifikasi` : 'Notifikasi pendaftar: tidak ada akun menunggu'
   return <div className="account-bell" ref={rootRef}>
     <button type="button" className="account-bell-button" aria-label={label} aria-expanded={open} aria-controls={open ? 'account-bell-panel' : undefined} onClick={() => setOpen(value => !value)}>
       <Bell aria-hidden="true" size={22} />

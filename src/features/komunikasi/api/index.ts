@@ -44,7 +44,10 @@ export async function kirimPesan(client: SupabaseClient, pesan: PesanBaru): Prom
 }
 
 export type PenerimaKomunikasi = {
+  /** Penugasan untuk pesan baru: yang tertua di kelas itu. */
   assignment_id: string
+  /** Semua penugasan aktif guru itu di kelas yang sama; pesan lama bisa memakai yang mana pun. Kosong sebelum migration 20261225090300. */
+  assignment_ids?: string[]
   student_id: string
   parent_profile_id: string
   teacher_name: string
@@ -58,4 +61,25 @@ export async function daftarPenerima(client: SupabaseClient, page = 0): Promise<
   if (error) throw error
   const items = data as PenerimaKomunikasi[]
   return { items: items.slice(0, pageSize), hasMore: items.length > pageSize }
+}
+
+type Pasangan = Pick<PesanKomunikasi, 'assignment_id' | 'student_id' | 'parent_profile_id'>
+export const kunciPenerima = (item: Pasangan) => `${item.assignment_id}:${item.student_id}:${item.parent_profile_id}`
+
+/** Nama untuk riwayat pesan, dicari dengan `kunciPenerima(pesan)`. */
+export function indeksPenerima(recipients: readonly PenerimaKomunikasi[]): Map<string, PenerimaKomunikasi> {
+  return new Map(recipients.flatMap(item => (item.assignment_ids ?? [item.assignment_id]).map(id => [kunciPenerima({ ...item, assignment_id: id }), item] as const)))
+}
+
+const maxRecipientPages = 40
+
+/** Semua penerima yang sah. Daftar pilihan harus lengkap: wali yang tidak tampil tidak bisa dihubungi. */
+export async function semuaPenerima(client: SupabaseClient): Promise<{ items: PenerimaKomunikasi[]; truncated: boolean }> {
+  let items: PenerimaKomunikasi[] = []
+  for (let page = 0; page < maxRecipientPages; page += 1) {
+    const result = await daftarPenerima(client, page)
+    items = [...items, ...result.items]
+    if (!result.hasMore) return { items, truncated: false }
+  }
+  return { items, truncated: true }
 }

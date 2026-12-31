@@ -48,7 +48,7 @@ export type SchoolDocumentCategory = { key: DocumentCategory; label: string; is_
 
 function validateDocumentFile(file: File) {
   if (!file || file.size < 1 || file.size > 10 * 1024 * 1024 || !documentMimeTypes.has(file.type)) {
-    throw new Error('Berkas harus PDF, JPEG, PNG, DOCX, atau XLSX dengan ukuran maksimal 10 MB.')
+    throw new GalatDokumen('Berkas harus PDF, JPEG, PNG, DOCX, atau XLSX dengan ukuran maksimal 10 MB.')
   }
 }
 
@@ -56,6 +56,23 @@ function createFilePath(documentId: string, file: File) {
   const safeName = (file.name.split(/[\\/]/).pop() ?? '')
     .replace(/[^A-Za-z0-9_.-]/g, '_').replace(/^\.+/, '').slice(0, 100) || 'dokumen'
   return `${documentId}/${globalThis.crypto.randomUUID()}-${safeName}`
+}
+
+/** Galat dari API ini yang pesannya sudah ditulis untuk pengguna. */
+class GalatDokumen extends Error {}
+
+/** Penjelasan untuk galat yang tidak akan berubah bila hanya diulang; selain itu undefined. */
+export function pesanGalatDokumen(error: unknown): string | undefined {
+  if (error instanceof GalatDokumen) return error.message
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown }
+  const text = typeof message === 'string' ? message : ''
+  if (code === '55000' && text.includes('file has not been uploaded')) {
+    return 'Berkas dokumen ini belum terunggah. Unggah berkasnya sebagai versi baru, lalu ajukan lagi.'
+  }
+  if (code === '42501' && text.includes('policy for table "school_documents"')) {
+    return 'Akun Anda belum terhubung ke data guru yang aktif. Hubungi administrator sekolah.'
+  }
+  return undefined
 }
 
 function validatePage(page: number) {
@@ -99,7 +116,7 @@ export async function buatDrafDokumenSekolah(client: SupabaseClient, input: {
   const description = input.description?.trim() ?? ''
   if (!['ksp', 'rkt', 'rkas', 'sk', 'administration', 'other'].includes(input.category)
     || !title || Array.from(title).length > 160 || Array.from(description).length > 2000) {
-    throw new Error('Kategori, judul, atau keterangan dokumen tidak valid.')
+    throw new GalatDokumen('Kategori, judul, atau keterangan dokumen tidak valid.')
   }
   validateDocumentFile(input.file)
   const id = globalThis.crypto.randomUUID()
@@ -112,7 +129,7 @@ export async function buatDrafDokumenSekolah(client: SupabaseClient, input: {
   const { error: uploadError } = await client.storage.from('school-documents').upload(filePath, input.file, { contentType: input.file.type, upsert: false })
   if (uploadError) {
     const { error: cleanupError } = await client.rpc('discard_unuploaded_school_document_draft', { target_id: draft.id, expected_revision: draft.revision })
-    if (cleanupError) throw new Error('Upload gagal dan pembersihan draf belum dapat dikonfirmasi; hubungi operator.')
+    if (cleanupError) throw new GalatDokumen('Upload gagal dan pembersihan draf belum dapat dikonfirmasi; hubungi operator.')
     throw uploadError
   }
   return draft
@@ -124,15 +141,21 @@ export async function tambahVersiDokumenSekolah(client: SupabaseClient, document
   const { data: currentData, error: currentError } = await client.from('school_documents').select(documentColumns).eq('id', documentId).single()
   if (currentError) throw currentError
   const current = currentData as SchoolDocument
+  if (current.revision !== expectedRevision) throw new GalatDokumen('Dokumen sudah berubah. Muat ulang daftar sebelum mengunggah versi baru.')
   const filePath = createFilePath(current.id, file)
   const { error: uploadError } = await client.storage.from('school-documents').upload(filePath, file, { contentType: file.type, upsert: false })
   if (uploadError) throw uploadError
   const { data, error } = await client.from('school_documents')
-    .update({ file_path: filePath, mime_type: file.type, file_size: file.size, revision: expectedRevision + 1 })
+    // `revision` dinaikkan trigger; klien tidak punya hak UPDATE kolom itu.
+    .update({ file_path: filePath, mime_type: file.type, file_size: file.size })
     .eq('id', documentId).eq('revision', expectedRevision).select(documentColumns).single()
   if (error) {
-    const { error: cleanupError } = await client.storage.from('school-documents').remove([filePath])
-    if (cleanupError) throw new Error('Penyimpanan versi gagal dan berkas sementara tidak dapat dibersihkan; hubungi operator.')
+    // Jawaban server bisa hilang padahal versinya sudah tersimpan.
+    const { data: latest } = await client.from('school_documents').select(documentColumns).eq('id', documentId).single()
+    if ((latest as SchoolDocument | null)?.file_path === filePath) return latest as SchoolDocument
+    const { data: removed, error: cleanupError } = await client.storage.from('school-documents').remove([filePath])
+    // Bila policy menolak, Storage menjawab daftar kosong, bukan galat.
+    if (cleanupError || !removed?.length) throw new GalatDokumen('Versi baru belum dapat dipastikan tersimpan dan berkasnya tidak dapat dibersihkan; hubungi operator.')
     throw error
   }
   return data as SchoolDocument
@@ -158,9 +181,9 @@ export async function tindakLanjutDokumen(client: SupabaseClient, documentId: st
   if (!documentId.trim() || !Number.isSafeInteger(revision) || revision < 0) throw new Error('Identitas revisi dokumen tidak valid.')
   const trimmed = reviewNote.trim()
   if (status === 'needs_revision' && (trimmed.length < 5 || Array.from(trimmed).length > 2000)) {
-    throw new Error('Catatan revisi wajib diisi, minimal 5 karakter dan maksimal 2.000 karakter.')
+    throw new GalatDokumen('Catatan revisi wajib diisi, minimal 5 karakter dan maksimal 2.000 karakter.')
   }
-  const patch: { status: SchoolDocumentStatus; revision: number; review_note?: string } = { status, revision: revision + 1 }
+  const patch: { status: SchoolDocumentStatus; review_note?: string } = { status }
   if (status === 'approved' || status === 'needs_revision') patch.review_note = trimmed
   const { data, error } = await client.from('school_documents').update(patch)
     .eq('id', documentId).eq('revision', revision).select(documentColumns).single()

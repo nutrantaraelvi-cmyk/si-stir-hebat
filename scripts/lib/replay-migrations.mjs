@@ -6,6 +6,9 @@ import { PGlite } from '@electric-sql/pglite'
 export const SUPABASE_STUB_SQL = `
   create role anon nologin;
   create role authenticated nologin;
+  -- Sengaja tanpa hak bawaan di tabel public: hak yang dibutuhkan skrip operator
+  -- harus diberikan oleh migration, bukan bergantung pada setelan project.
+  create role service_role nologin bypassrls;
   create schema auth;
   create schema storage;
   create table storage.buckets (
@@ -20,9 +23,14 @@ export const SUPABASE_STUB_SQL = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+  $$;
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null);
+  create role authenticator nologin;
   create function public.rls_auto_enable() returns event_trigger
     language plpgsql security definer set search_path = '' as $$ begin return; end; $$;
-  grant usage on schema auth, public to anon, authenticated;
+  grant usage on schema auth, public to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated;
 `
 

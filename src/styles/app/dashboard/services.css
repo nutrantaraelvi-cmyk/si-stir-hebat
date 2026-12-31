@@ -1,18 +1,51 @@
-/* Gaya khusus services.tsx. Gaya bersama ada di src/styles/. */
+/* Gaya khusus services.tsx, dipakai semua ruang peran (murid, guru, kepala sekolah, orang tua). */
+/* Kartu layanan, kelompok layanan, dan pita sambutan ruang. Gaya bersama ada di src/styles/. */
 
-.portal-service-group { min-width: 0; }
-.portal-service-group > header { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: .8rem; }
-.portal-group-number { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: .7rem; background: var(--lilac); color: var(--portal-primary); font-size: .72rem; font-weight: 850; }
-.portal-service-group--parent .portal-group-number { background: var(--sky-soft); color: #1d4ed8; }
-.portal-service-group header h3 { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: 1.12rem; }
-.portal-service-group header p { margin: .2rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
-.portal-service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .7rem; }
-@media (max-width: 640px) {
-  .portal-service-grid { grid-template-columns: 1fr; }
+/* ---------- Pita sambutan ruang: teks dan dua aksi, tanpa ilustrasi ---------- */
+:is(.student-workspace, .teacher-workspace, .portal-workspace) { display: grid; gap: 32px; }
+:is(.student-welcome, .teacher-welcome, .portal-welcome) { display: block; min-height: 0; padding: 24px; overflow: visible; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper); box-shadow: var(--shadow-card); }
+:is(.student-welcome, .teacher-welcome, .portal-welcome)::after { content: none; }
+:is(.student-welcome-copy, .teacher-welcome-copy, .portal-welcome-copy) { max-width: 44rem; }
+:is(.student-welcome, .teacher-welcome, .portal-welcome) h2 { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: 0; }
+:is(.student-welcome-copy, .teacher-welcome-copy, .portal-welcome-copy) > p { max-width: 38rem; margin: 8px 0 20px; color: var(--ink-soft); font-size: 15px; line-height: 1.6; }
+:is(.student-welcome-actions, .teacher-welcome-actions, .portal-welcome-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:is(.student-primary-action, .teacher-primary-action, .portal-primary-action, .student-secondary-action, .teacher-secondary-action, .portal-secondary-action) {
+  display: inline-flex; min-height: var(--touch); align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); box-shadow: none;
+  font-family: var(--font-ui); font-size: 14px; font-weight: 500; text-decoration: none;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
+:is(.student-primary-action, .teacher-primary-action, .portal-primary-action) { border-color: var(--brand); background: var(--brand); color: var(--paper); }
+:is(.student-primary-action, .teacher-primary-action, .portal-primary-action):hover { transform: none; border-color: var(--brand-accent); background: var(--brand-accent); box-shadow: none; filter: none; }
+:is(.student-secondary-action, .teacher-secondary-action, .portal-secondary-action):hover { transform: none; border-color: #cfccc6; background: var(--surface); }
+:is(.student-primary-action, .teacher-primary-action, .portal-primary-action, .student-secondary-action, .teacher-secondary-action, .portal-secondary-action):active { transform: scale(.98); box-shadow: none; }
+:is(.student-workspace, .teacher-workspace, .portal-workspace) :is(a, button) svg { stroke-width: 1.5; }
 
-.portal-group-number {
-  display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; padding: 0 .35rem;
-  border: 2px solid var(--outline); border-radius: 999px; background: var(--brand); color: var(--paper);
-  box-shadow: 0 2px 0 var(--outline); font-family: var(--font-ui); font-weight: 800;
+/* ---------- Kelompok layanan ---------- */
+:is(.student-service-group, .teacher-service-group, .portal-service-group) { min-width: 0; }
+:is(.student-service-group, .teacher-service-group, .portal-service-group) > header { display: block; margin: 0 0 12px; }
+:is(.student-service-group, .teacher-service-group, .portal-service-group) header h3 { margin: 0; color: var(--ink); font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+:is(.student-service-group, .teacher-service-group, .portal-service-group) header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 20px; }
+:is(.student-service-grid, .teacher-service-grid, .portal-service-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 8px; }
+
+/* ---------- Kartu layanan: satu tinggi, satu padding, ikon dalam satu kolom ---------- */
+:is(.student-service-card, .teacher-service-card, .portal-service-card) {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) 16px; align-items: center; gap: 12px; min-width: 0; min-height: 72px; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: none; color: var(--ink); text-decoration: none;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+:is(.student-service-card, .teacher-service-card, .portal-service-card):hover { transform: none; border-color: #cfccc6; background: #fbfaf8; box-shadow: none; }
+:is(.student-service-icon, .teacher-service-icon, .portal-service-icon) { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 8px; background: var(--surface); color: var(--ink-soft); transform: none; }
+:is(.student-service-copy, .teacher-service-copy, .portal-service-copy) { display: grid; gap: 2px; min-width: 0; }
+:is(.student-service-copy, .teacher-service-copy, .portal-service-copy) strong { font-family: var(--font-body); font-size: 15px; font-weight: 500; line-height: 20px; }
+:is(.student-service-copy, .teacher-service-copy, .portal-service-copy) small { color: var(--muted); font-family: var(--font-body); font-size: 13px; line-height: 18px; }
+:is(.student-service-card, .teacher-service-card, .portal-service-card) > svg:last-child { color: var(--muted); transition: color var(--motion-fast) var(--ease-standard); }
+:is(.student-service-card, .teacher-service-card, .portal-service-card):hover > svg:last-child { transform: none; color: var(--brand); }
+
+@media (max-width: 640px) {
+  :is(.student-welcome, .teacher-welcome, .portal-welcome) { padding: 20px 16px; }
+  :is(.student-service-grid, .teacher-service-grid, .portal-service-grid) { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.student-service-card, .teacher-service-card, .portal-service-card, .student-primary-action, .teacher-primary-action, .portal-primary-action, .student-secondary-action, .teacher-secondary-action, .portal-secondary-action) { transition: none; }
 }

@@ -1,6 +1,8 @@
 import type { TDocumentDefinitions, TableCell } from 'pdfmake/interfaces'
 import { labelKetuntasan } from '../../lib/kkm.ts'
 import { academicCells, reportLimit, type AcademicReportRow } from './academic-report-model.ts'
+import { SCHOOL_TIME_LABEL } from '../../utils/date.ts'
+import { SCHOOL } from '../../config/school.ts'
 
 export type AcademicPdfContext = {
   start: string; end: string; loaded: string; classLabel: string; subjectLabel: string; studentLabel: string; statusLabel: string
@@ -26,15 +28,15 @@ export function academicPdfDefinition(rows: AcademicReportRow[], context: Academ
   }
   return {
     pageSize: 'A4', pageOrientation: 'landscape', pageMargins: [32, 30, 32, 36],
-    info: { title: 'Rekap Akademik: SI STIR HEBAT', author: 'SI STIR HEBAT', subject: 'Hasil asesmen sesuai filter dan hak akses' },
+    info: { title: `Rekap Akademik: ${SCHOOL.appName}`, author: `${SCHOOL.appName} · ${SCHOOL.name}`, subject: 'Hasil asesmen sesuai filter dan hak akses' },
     defaultStyle: { font: 'Roboto', fontSize: 9, color: '#12383A' },
     content: [
-      { text: 'SI STIR HEBAT', fontSize: 11, bold: true, color: '#359FA0' },
+      { text: `${SCHOOL.appName} · ${SCHOOL.name}`, fontSize: 11, bold: true, color: SCHOOL.brandColor },
       { text: 'Rekap Akademik', fontSize: 20, bold: true, margin: [0, 3, 0, 7] },
       { text: `Periode ${context.start} sampai ${context.end} · ${rows.length} hasil`, bold: true },
       { text: `Kelas: ${context.classLabel} · Mata pelajaran: ${context.subjectLabel}`, margin: [0, 3, 0, 0] },
       { text: `Siswa: ${context.studentLabel} · Publikasi: ${context.statusLabel}`, margin: [0, 3, 0, 0] },
-      { text: `Data dimuat ${context.loaded} WIB.`, fontSize: 8, margin: [0, 3, 0, 8] },
+      { text: `Data dimuat ${context.loaded} ${SCHOOL_TIME_LABEL}.`, fontSize: 8, margin: [0, 3, 0, 8] },
       { text: 'Skema sementara: nilai maksimum per asesmen dan publikasi manual guru. Persentase adalah nilai dibagi maksimum, bukan nilai rapor. Nilai kosong berarti belum dinilai.',
         fontSize: 8, margin: [0, 0, 0, 12] },
       {
@@ -50,7 +52,7 @@ export function academicPdfDefinition(rows: AcademicReportRow[], context: Academ
     ],
     footer: (page, pages) => ({
       columns: [
-        { text: 'SI STIR HEBAT · Rekap sesuai filter dan hak akses', alignment: 'left' },
+        { text: `${SCHOOL.appName} · ${SCHOOL.name} · Rekap sesuai filter dan hak akses`, alignment: 'left' },
         { text: `Halaman ${page} / ${pages}`, alignment: 'right' },
       ], margin: [32, 10, 32, 0], fontSize: 8, color: '#456667',
     }),

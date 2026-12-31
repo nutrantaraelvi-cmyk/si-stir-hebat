@@ -7,13 +7,14 @@ import { supabase } from '../../lib/supabase'
 import { canReadAuditLog, canRevokeSessions } from '../../utils/permissions'
 import { auditModuleLabels, cabutSesi, daftarAudit, namaPelaku, securityActionLabels, type AuditEntry, type AuditModule } from './api'
 import '../../styles/features/audit/AuditLog.css'
+import { SCHOOL_TIME_LABEL, formatSchoolDateTime } from '../../utils/date'
 
 type PageState =
   | { state: 'loading' }
   | { state: 'error' }
   | { state: 'ready'; items: AuditEntry[]; hasMore: boolean; names: Record<string, string> }
 
-const formatTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
+const formatTime = (value: string) => formatSchoolDateTime(value, { dateStyle: 'medium', timeStyle: 'short' })
 const shortId = (value: string | null) => value ? `${value.slice(0, 8)}…` : '—'
 
 export function AuditLog() {
@@ -90,7 +91,7 @@ export function AuditLog() {
     {pageState.state === 'ready' && (pageState.items.length === 0
       ? <EmptyState>Belum ada catatan audit untuk pilihan ini.</EmptyState>
       : <table className="data-table">
-        <thead><tr><th scope="col">Waktu (WIB)</th><th scope="col">Modul</th><th scope="col">Kejadian</th><th scope="col">Pelaku</th><th scope="col">Objek</th>{canRevokeSessions(role) && <th scope="col">Tindakan</th>}</tr></thead>
+        <thead><tr><th scope="col">Waktu ({SCHOOL_TIME_LABEL})</th><th scope="col">Modul</th><th scope="col">Kejadian</th><th scope="col">Pelaku</th><th scope="col">Objek</th>{canRevokeSessions(role) && <th scope="col">Tindakan</th>}</tr></thead>
         <tbody>{pageState.items.map((item, index) => {
           const isSecurity = item.module === 'keamanan'
           const subject = isSecurity && item.action !== 'sessions_revoked' ? item.actor_id : item.record_id

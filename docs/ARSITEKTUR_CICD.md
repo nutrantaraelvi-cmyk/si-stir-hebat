@@ -99,7 +99,7 @@ Pertahankan `deploy-preview` yang ada, lalu tambah langkah `node scripts/smoke-p
 ### 4.5 Terjadwal
 
 - **`drift.yml` (harian):** `supabase migration list --remote` lalu `supabase db diff --remote=<ref> --schema public`. Bila ada baris SQL berbeda → buka/perbarui satu issue `drift-skema`; issue ditutup otomatis saat bersih. Karena repo publik, **isi diff tidak dipublikasikan**, hanya jumlah barisnya. Memakai environment `production-readonly` tanpa reviewer, supaya jadwal tidak menunggu persetujuan. Menutup G4.
-- **`smoke.yml` (per jam):** `smoke-production.mjs` ke domain produksi; gagal dua kali berturut-turut → issue + notifikasi email GitHub. Menutup G7.
+- **`smoke.yml` (tiap 10 menit di jam sekolah WITA, per jam di luar itu):** `smoke-production.mjs` ke domain produksi; gagal dua kali berturut-turut → issue + notifikasi email GitHub, komentar lanjutan maks. sekali per jam. Menutup G7. Alasan resolusi: [OBSERVABILITAS_PEMULIHAN_BIAYA.md](OBSERVABILITAS_PEMULIHAN_BIAYA.md) bagian 3.3.
 
 ## 5. Environment, secret, dan perlindungan
 

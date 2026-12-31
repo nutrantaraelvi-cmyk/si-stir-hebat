@@ -1,4 +1,5 @@
-import type { PesanKomunikasi, PenerimaKomunikasi } from './api'
+import { kunciPenerima, type PesanKomunikasi, type PenerimaKomunikasi } from './api'
+import { formatSchoolDateTime } from '../../utils/date'
 
 type Props = { teacher: boolean; messages: PesanKomunikasi[]; recipientIndex: Map<string, PenerimaKomunikasi> }
 
@@ -15,12 +16,12 @@ export function MessageHistoryTable({ teacher, messages: visibleMessages, recipi
           </thead>
           <tbody>
             {visibleMessages.map((message) => {
-              const meta = recipientIndex.get(`${message.assignment_id}:${message.student_id}:${message.parent_profile_id}`)
+              const meta = recipientIndex.get(kunciPenerima(message))
               return <tr key={message.id}>
                 <td>{teacher ? meta?.parent_name ?? 'Wali terhubung' : meta?.teacher_name ?? 'Guru terhubung'}</td>
                 <td>{meta?.student_name ?? 'Murid terhubung'}</td>
                 <td>{message.body}</td>
-                <td><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</time></td>
+                <td><time dateTime={message.created_at}>{formatSchoolDateTime(message.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</time></td>
               </tr>
             })}
           </tbody>

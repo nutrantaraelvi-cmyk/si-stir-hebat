@@ -28,6 +28,7 @@ type Report = {
   parent_profile_id: string
   report_date: string
   reason: string
+  absence_kind: 'sick' | 'excused'
   status: 'submitted' | 'confirmed' | 'rejected'
   teacher_id: string | null
   teacher_note: string
@@ -44,6 +45,7 @@ function makeReport(overrides: Partial<Report> = {}): Report {
     parent_profile_id: userId,
     report_date: '2026-11-19',
     reason: 'Data Contoh sakit demam',
+    absence_kind: 'sick',
     status: 'submitted',
     teacher_id: null,
     teacher_note: '',
@@ -65,6 +67,7 @@ async function installSession(page: Page) {
 async function setupParent(page: Page) {
   const reports: Report[] = []
   const requestIds: string[] = []
+  const kinds: string[] = []
   let posts = 0
 
   await installSession(page)
@@ -82,8 +85,9 @@ async function setupParent(page: Page) {
         posts += 1
         const payload = request.postDataJSON()
         requestIds.push(payload.request_id)
+        kinds.push(payload.absence_kind)
         if (posts === 1) return route.abort()
-        const saved = makeReport({ request_id: payload.request_id, student_id: payload.student_id, report_date: payload.report_date, reason: payload.reason })
+        const saved = makeReport({ request_id: payload.request_id, student_id: payload.student_id, report_date: payload.report_date, reason: payload.reason, absence_kind: payload.absence_kind })
         reports.unshift(saved)
         return json(saved, 201)
       }
@@ -99,11 +103,12 @@ async function setupParent(page: Page) {
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
-  return { reports, requestIds }
+  return { reports, requestIds, kinds }
 }
 
 async function setupTeacher(page: Page, report: Report, firstReviewError: string | null = '40001') {
   const revisions: number[] = []
+  const kinds: Array<string | undefined> = []
   let reviews = 0
 
   await installSession(page)
@@ -120,9 +125,11 @@ async function setupTeacher(page: Page, report: Report, firstReviewError: string
       reviews += 1
       const payload = request.postDataJSON()
       revisions.push(payload.expected_revision)
+      kinds.push(payload.absence_kind)
       if (reviews === 1 && firstReviewError) return json({ code: firstReviewError, message: 'Review rejected', details: null, hint: null }, 400)
       report.status = payload.decision === 'rejected' ? 'rejected' : 'confirmed'
       report.teacher_note = payload.note
+      if (payload.absence_kind) report.absence_kind = payload.absence_kind
       report.revision = payload.expected_revision + 1
       return json(report)
     }
@@ -140,7 +147,7 @@ async function setupTeacher(page: Page, report: Report, firstReviewError: string
     throw new Error(`Permintaan Supabase tidak dikenal: ${request.method()} ${url.pathname}`)
   })
 
-  return { revisions, reviewCount: () => reviews }
+  return { revisions, kinds, reviewCount: () => reviews }
 }
 
 test('guardian retries the same absence report ID after a lost response', async ({ page }) => {
@@ -149,10 +156,13 @@ test('guardian retries the same absence report ID after a lost response', async 
   await page.goto('/laporan-ketidakhadiran')
   await expect(page.getByRole('heading', { name: 'Laporan ketidakhadiran' })).toBeVisible()
   await page.getByLabel('Alasan').fill('Data Contoh sakit demam')
+  await expect(page.getByRole('button', { name: 'Kirim laporan' })).toBeDisabled()
+  await page.getByRole('radio', { name: 'Sakit' }).check()
   await page.getByRole('button', { name: 'Kirim laporan' }).click()
 
   await expect(page.getByText(/belum terkonfirmasi/)).toBeVisible()
   await expect(page.getByLabel('Alasan')).toHaveValue('Data Contoh sakit demam')
+  await expect(page.getByRole('radio', { name: 'Sakit' })).toBeChecked()
 
   await page.getByRole('button', { name: 'Kirim ulang laporan' }).click()
   await expect(page.getByText(/terkirim dan menunggu pemeriksaan guru/)).toBeVisible()
@@ -161,6 +171,8 @@ test('guardian retries the same absence report ID after a lost response', async 
 
   expect(state.requestIds).toHaveLength(2)
   expect(state.requestIds[0]).toBe(state.requestIds[1])
+  expect(state.kinds).toEqual(['sick', 'sick'])
+  await expect(page.getByRole('article').filter({ hasText: 'Data Contoh sakit demam' }).getByText('Sakit', { exact: true })).toBeVisible()
   expect(state.reports).toHaveLength(1)
 })
 
@@ -181,9 +193,12 @@ test('teacher reloads after a revision conflict and then confirms the report', a
 
   await page.getByRole('button', { name: 'Muat ulang daftar' }).click()
   await expect(page.getByText('Menunggu pemeriksaan guru', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Catat sebagai')).toHaveValue('sick')
+  await page.getByLabel('Catat sebagai').selectOption('excused')
   await page.getByRole('button', { name: 'Konfirmasi laporan' }).click()
 
-  await expect(page.getByText('Laporan dikonfirmasi.')).toBeVisible()
+  await expect(page.getByText('Laporan dikonfirmasi; absensi tercatat Izin.')).toBeVisible()
+  expect(state.kinds).toEqual(['sick', 'excused'])
   await expect(page.getByText('Dikonfirmasi', { exact: true })).toBeVisible()
   expect(state.reviewCount()).toBe(2)
   expect(state.revisions[0]).toBe(0)
@@ -205,6 +220,7 @@ test('teacher rejects a report without changing attendance', async ({ page }) =>
   await expect(page.getByText('Ditolak', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Konfirmasi laporan' })).toHaveCount(0)
   expect(state.reviewCount()).toBe(1)
+  expect(state.kinds).toEqual([undefined])
 })
 
 test('teacher sees an actionable error when no single attendance session matches', async ({ page }) => {

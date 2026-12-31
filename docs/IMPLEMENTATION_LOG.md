@@ -1,3 +1,190 @@
+## Halaman masuk dikosongkan setelah keluar dan saat ganti peran (Claude) - 31 Desember 2026
+
+- Email dan kata sandi tetap terlihat karena dua sebab terpisah. Setelah keluar, Chrome mengisi ulang akun tersimpan begitu halaman masuk terbuka. Saat ganti peran, aplikasi sendiri yang mempertahankan isian.
+- Kedua kolom kini `readOnly` sampai formulir disentuh, sehingga Chrome tidak mengisinya sendiri. Ganti peran mengosongkan email, kata sandi, dan pesan galat, lalu mengunci kolom lagi. Formulir juga dilepas selama ada sesi, supaya ketikan lama tidak muncul lagi setelah sesi dari tab lain ditutup.
+- Hanya `/login` yang berubah. Di `/daftar`, isian tetap dipertahankan saat peran diganti.
+- Tes Playwright yang mengisi `/login` harus mengeklik kolom Email dulu, karena `fill()` menunggu kolom yang bisa diedit.
+- Pengisian otomatis tidak aktif di Playwright, jadi diperiksa di Chrome 159 dengan profil sementara dan akun palsu: sebelum perbaikan kolom terisi, sesudahnya kosong saat dimuat, setelah keluar, dan saat ganti peran. **Belum dipastikan:** daftar akun tersimpan muncul saat kolom diklik di aplikasi (di formulir uji sederhana muncul). Edge, Firefox, dan Safari belum diperiksa.
+- Verifikasi di Node 24.24.0, langkah dijalankan terpisah: lint, tipe, **374/374** tes unit/database, build, dan pemeriksaan bundel OK. Tes browser yang terkait halaman masuk: 192 lulus, 4 dilewati. Rangkaian browser penuh tidak dijalankan.
+
+## Halaman masuk tetap terlihat saat peran diganti, dan panduan rilis (Claude) - 30 Desember 2026
+
+- Panel masuk dan daftar menjadi transparan setelah peran diganti, karena React menulis ulang `className` dan menghapus penanda animasi `is-in`. Penandanya sekarang atribut `data-am="in"`. Kode baru jangan memakai `is-in`.
+- Di layar sampai 860 px, hiasan halaman masuk disembunyikan dan pilihan peran dipadatkan supaya formulir cepat terlihat dan tidak bergeser. Tes baru: `tests/browser/login-role.spec.ts`.
+- [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) dan [DECISIONS.md](DECISIONS.md) mengikuti keputusan 28-30 Desember: Supabase tetap Free (D17) serta D37-D41. Ejaan tiga nama guru di PRD bagian 4.2 dibetulkan.
+- Data dasar sekolah sudah diisi di produksi pada 30 Desember. Pembersihan data UAT tidak boleh menghapusnya.
+
+## Izin skrip pembuatan akun melewati gerbang 2FA (Claude) - 27 Desember 2026
+
+- **Penghalang launch dari entri 26 Desember diperbaiki di kode.** Migration `20261226090000_service_role_gate_access` memberi `service_role` izin menjalankan `school_gate.check_request()`, ditambah hak tabel yang dipakai `scripts/buat-akun.mjs`. Aturan 2FA pengguna tidak berubah.
+- Tes baru `tests/service-role-accounts.test.mjs`: kelima tesnya gagal `42501` tanpa migration ini. Dengan izin gerbang saja, empat masih gagal karena hak tabel; dengan migration lengkap semuanya lulus. Stub di `scripts/lib/replay-migrations.mjs` dan `tests/database.test.mjs` kini memiliki peran `service_role` tanpa hak bawaan di tabel.
+- [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) langkah 6 memuat migration ini dan kueri pemeriksaan izinnya.
+- Verifikasi di Node 26.13.0, langkah dijalankan terpisah: 66 migration dan workflow OK, lint, tipe, **374/374** tes unit/database, build dan pemeriksaan bundel OK. Tes browser tidak dijalankan karena kode aplikasi tidak berubah.
+- **Belum diterapkan di hosted** dan belum diuji terhadap Supabase sungguhan. Branch `ai/claude-arsitektur-auth` harus masuk PR 1 sebelum `db push`.
+
+## Arsitektur autentikasi (Claude) - 26 Desember 2026
+
+- Dokumen baru [ARSITEKTUR_AUTH.md](ARSITEKTUR_AUTH.md): komponen, siklus hidup akun, alur masuk, usulan gerbang sesi tunggal di database, pengaturan Auth, tahapan, dan cara membatalkan.
+- **Penghalang launch ditemukan, belum diperbaiki.** Pre-request dari migration `20261224090000` tidak memberi izin kepada `service_role`, sehingga `npm run akun:buat` (juga `--sandi-baru`) akan ditolak `42501`. Diperagakan di PGlite dengan semua migration; belum diperiksa di hosted karena project dijeda. Usulan migration ada di bagian 2 dokumen itu dan perlu terpasang sebelum GO_LIVE langkah 9.
+- Tidak ada migration, perubahan kode, perubahan hosted, atau deploy. `npm run check` tidak dijalankan.
+
+## Perbaikan celah hasil audit seluruh kode (Claude) - 25 Desember 2026
+
+Setiap perbaikan punya tes yang gagal pada kode lama (`fda0c59`) atau saat perbaikan itu dicabut, dan lulus sesudahnya.
+
+- **Dokumen sekolah.** Unggah draf dan versi baru selalu ditolak database (`42501`): klien mengirim `id` dan `revision` tanpa hak kolom, dan policy SELECT belum bisa melihat baris yang sedang dibuat. Tes lama tidak menangkapnya karena API tiruan menerima kolom apa pun. Administrator juga dapat mengganti berkas dan catatan tinjauan dokumen yang sudah disetujui, dan berkas versi yang tercatat dapat dihapus atau ditimpa lewat Storage. Karena unggahan guru kini berfungsi, syaratnya disamakan dengan absensi: akun harus terhubung ke data guru aktif. Token unggah bertanda tangan ditolak, dokumen tanpa berkas tidak dapat diajukan, keputusan kepala sekolah tidak dapat ikut terbuang, dan sisa berkas yang gagal dibersihkan menghasilkan galat "hubungi operator". `pesanGalatDokumen` menyediakan kalimatnya; `SchoolDocuments.tsx` **belum** memakainya, jadi layar masih menampilkan pesan umum. Pemasangannya diminta ke pemegang berkas itu (`ai/claude-file-ringkas`) lewat Permintaan terbuka di [AI_COORDINATION.md](AI_COORDINATION.md). Migration `20261225090000_school_document_write_access`.
+- **Laporan ketidakhadiran.** Guru yang mengampu dua mapel atau lebih di satu kelas tidak bisa mengonfirmasi laporan wali (`55000`), karena satu catatan absensi terhitung sekali per mapel. Migration `20261225090100_absence_review_multi_subject`.
+- **Absensi guru.** Guru yang lupa absen keluar tidak bisa mengajukan jam keluar saja (`22023`). Migration `20261225090200_teacher_correction_check_out_only`; RPC kini membandingkan urutan jam dengan jam tercatat. Di halaman, kepala sekolah melihat nama guru, tanggal, dan jam tercatat sebelum memutuskan; absensi hari ini tidak hilang saat riwayat disaring; penolakan yang pasti, termasuk akun yang belum terhubung ke data guru, tidak lagi meminta guru mengirim ulang. "Terapkan rentang" dengan tanggal yang sama tidak lagi berhenti di layar memuat, dan isian koreksi yang diubah setelah jawaban server hilang tidak lagi dilaporkan tersimpan.
+- **Komunikasi.** Pilihan penerima berisi satu baris per mapel dan halaman hanya memuat 25 baris pertama. Guru kelas dengan 8 mapel dan 28 murid hanya bisa memilih 4 wali. Migration `20261225090300_communication_recipient_per_family` dan `semuaPenerima`. Kolom `assignment_ids` menjaga nama pada riwayat pesan lama.
+- **Antrean absensi luring.** Galat gateway, database sibuk, sesi berakhir, dan kode 2FA yang belum dimasukkan dicap "Ditolak server", padahal entri itu tidak pernah dikirim lagi. Kini entri tetap menunggu dan halaman menjelaskan sebabnya. Antrean juga tetap tampil bila data absensi gagal dimuat. Tiga jalur lain yang menghilangkan tanda guru ikut ditutup: tanda yang belum disimpan terhapus saat antrean terkirim; simpan luring kedua pada sesi yang sama selalu menjadi "Konflik"; dan 404 kosong dari gateway dihitung sebagai berhasil. Bila satu siswa diubah guru lain, siswa lain dalam kiriman yang sama tetap tersimpan; tanda yang belum disimpan untuk siswa itu dilepas dan namanya disebut, sehingga tidak menimpa perubahan yang lebih baru. Hal yang sama berlaku saat simpan daring bentrok (`40001`): daftar dimuat ulang tanpa membuang tanda siswa lain.
+- **Kata sandi akun 2FA.** `/kata-sandi` tidak meminta kode, sehingga Supabase menolak setiap penggantian kata sandi akun ber-2FA, termasuk dari tautan pemulihan. Formulir kini berada di balik `TwoFactorGate`, dan pesan galat menyebut sebabnya.
+- **Service worker dan CSP.** Cangkang disimpan dari `/index.html`, yang dialihkan Cloudflare (307); peramban menolak respons hasil pengalihan, sehingga kunjungan kedua gagal dibuka. Kini disimpan dari `/`. `connect-src` ditambah dua host font Google karena service worker mengambil font lewat `fetch`.
+- **Log audit.** Akun mana pun, termasuk pendaftar yang belum diverifikasi, dapat memanggil `record_auth_event` tanpa batas dan menimbun log audit sampai kuota database habis. Kejadian di atas 100 per jam per akun kini diabaikan; pencabutan sesi oleh administrator tidak ikut dihitung. Migration `20261225090400_auth_event_limit`.
+- Tes `deletion-requests.spec.ts` kadang gagal karena mencari satu elemen `status` saat pesan sukses dan "Memuat data" tampil bersamaan; pencariannya kini menyebut teksnya.
+- Urutan rilis: kelima migration harus sampai di hosted sebelum atau bersama frontend. Tidak ada perubahan hosted atau deploy.
+
+## Dua tes browser yang tidak stabil (Claude) - 25 Desember 2026
+
+- Impor Excel: `unzipit` dan `read-excel-file/universal` hanya diimpor web worker, jadi tidak ikut disiapkan server dev Vite. File Excel pertama memicu muat ulang halaman dan pilihan file hilang. Keduanya kini ada di `optimizeDeps.include`. Build produksi tidak terpengaruh. Bukti dengan cache Vite kosong: 0/2 lulus sebelum, 2/2 sesudah.
+- `deletion-requests.spec.ts` mencari satu elemen `status`, padahal pesan sukses dan "Memuat data…" bisa tampil bersamaan. Tes kini menyaring menurut teksnya.
+- Tes (Node 26, ponsel): lima tes terkait diulang lima kali, 25/25 lulus. Suite penuh diserahkan ke CI. Saat dua server uji dengan cache kosong dinyalakan bersamaan, 3 dari 28 tes gagal di pemuatan halaman pertama karena beban mesin.
+- CI `de85d3f` gagal di job browser ponsel, sedangkan `0ba14f1` dengan kode aplikasi yang sama lulus. Nama tes yang gagal di CI tidak terbaca tanpa login, jadi hubungannya dengan dua tes ini dugaan kuat, bukan bukti.
+- Tidak ada migration, perubahan hosted, atau deploy.
+
+## Muat ulang dashboard, lapisan dialog, dan target sentuh (Claude) - 25 Desember 2026
+
+- "Muat ulang" di dashboard mempertahankan layar sampai data baru siap. Layar langsung dikosongkan bila peran akun berubah, profil hilang, atau server menolak akses (401/403, termasuk `mfa_required`). Profil dan kabar kini satu state, sehingga angka satu peran tidak tampil di ruang peran lain. Galat lain (500, jaringan putus) mempertahankan data lama dengan keterangan bahwa itu hasil pemuatan sebelumnya.
+- `.am-page-enter` memakai `backwards`, karena transform yang tertahan di `<main>` membuat latar dialog setinggi halaman. Dua hal yang tadinya bergantung pada transform itu ikut diperbaiki: peringatan sesi kini di atas latar dialog (z-index 95), dan `<main>` memakai `position: relative` supaya label `sr-only` di tabel lebar tidak melebarkan halaman ponsel (tadinya 53 px di Identitas sekolah).
+- Halaman di belakang menu ponsel dan dialog konfirmasi tidak ikut tergulir. Kontrol pintasan dan saringan layanan administrator minimal 44 px.
+- Tes (Node 26 lokal): build terisolasi, tipe, lint, dan 310 tes unit/database lulus. Browser: 80 tes terkait (40 desktop, 40 ponsel) lulus pada isi final. Suite browser penuh sebelum perubahan terakhir: 564 lulus, 2 gagal (`xlsx import rejects duplicate pupils` dan `deletion-requests.spec.ts` di ponsel); keduanya lulus saat diulang. Suite penuh pada isi final dijalankan CI (Node 24).
+- Tidak ada migration, perubahan hosted, atau deploy.
+
+## Keputusan launch D16-D35 dan setel ulang kata sandi (Claude) - 24 Desember 2026
+
+- Pemilik mendelegasikan 36 pertanyaan launch. Jawabannya tercatat sebagai D16-D35 di [DECISIONS.md](DECISIONS.md). [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md) ditulis ulang menjadi dua fase: guru 5 Januari, wali menyusul. Yang baru di dalamnya: gerbang rilis Cloudflare, pendaftaran ditutup selama fase guru, uji restore yang sekaligus membersihkan data UAT, dan persetujuan orang tua sebelum data murid dimasukkan.
+- Dokumen baru: [BACKLOG_SETELAH_LAUNCH.md](BACKLOG_SETELAH_LAUNCH.md) dan [TEMPLAT_PERSETUJUAN_ORANG_TUA.md](TEMPLAT_PERSETUJUAN_ORANG_TUA.md). CHECKLIST_PEMILIK, PROJECT_STATUS, dan AI_COORDINATION disesuaikan.
+- `npm run akun:buat -- akun.csv --sandi-baru` menyetel ulang kata sandi akun yang sudah ada. Selama SMTP belum siap, pemulihan lewat email tidak berfungsi. Nama dan peran di CSV harus sama dengan akun, sehingga administrator dan email yang salah ketik dilewati. Tes: `tests/bulk-accounts.test.mjs`.
+- Kata sandi dari skrip akun ditulis ke file hasil per baris, dan file dibuka sebelum akun pertama diubah. Hasil setel ulang masuk ke `akun-sandi-baru-hasil.csv`, dan file hasil lama tidak pernah ditimpa. Sebelumnya semua kata sandi hilang bila file itu sedang terbuka di Excel. Tes: `tests/account-results.test.mjs`.
+- Templat CSV yang dirujuk panduan tidak pernah masuk repo karena nama `akun.csv` diabaikan git. Gantinya `docs/templates/contoh-akun.csv`.
+- UAT disiapkan untuk 31 Desember. [PANDUAN_UAT.md](PANDUAN_UAT.md) dan [UAT_CHECKLIST.md](UAT_CHECKLIST.md) memuat skenario 2FA dan absensi offline yang ditulis Codex (worktree `si-stir-uat-hasil`, belum pernah digabung). Target ujinya mengikuti D20, dan daftar skenario kritis sebelum 5 Januari sekarang tertulis.
+- [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md) menandai bagian yang hanya berlaku untuk project lama dan memakai Cloudflare. Sebutan Asia/Jakarta yang tertinggal di tujuh dokumen diganti WITA.
+- `npm run check:supabase` melewatkan empat tabel: `account_identity_verifications`, `security_audit_events`, `student_data_change_requests`, dan `student_data_change_events`. Daftarnya dipindah ke `scripts/lib/anon-denied-tables.mjs` dan dilengkapi. `tests/anon-table-check.test.mjs` gagal bila migration menambah tabel yang tidak tercatat di sana.
+- `ai/claude-peta-system-design` digabungkan (entri berikutnya). Urutan rilisnya diganti gerbang D21: migration diterapkan dari `main`, lalu versi baru dinaikkan. Deploy pertama aman walau mendahului migration karena alamatnya belum dibagikan.
+- Tidak ada perubahan hosted, pengaturan Auth, atau deploy.
+
+## Peta system design dan batas kegagalan per halaman (Claude) - 24 Desember 2026
+
+- Arsitektur dicocokkan dengan 40 topik system design. Hasilnya satu peta ringkas: [PETA_SYSTEM_DESIGN.md](PETA_SYSTEM_DESIGN.md).
+- `PageErrorBoundary` membungkus rute di dalam `<main>`: satu halaman yang gagal tidak lagi menghilangkan navigasi, dan pindah halaman memulihkannya. Tes: `tests/browser/page-error-boundary.spec.ts`. Tes itu lulus 4/4 (desktop dan ponsel) dan gagal 4/4 tanpa perubahan ini. Karena memori mesin habis saat Vite dan browser hidup bersamaan, tes browser dijalankan terhadap bundel esbuild dari `src/main.tsx`, bukan server dev Vite. Build produksi dan sebagian besar tes database juga berhenti karena memori, dan suite browser penuh belum dijalankan; CI yang harus membuktikannya.
+- Urutan go-live tidak diubah di branch ini. Versi terbarunya ada di branch `ai/claude-privasi-galat` (D19-D21); peta mengikuti keputusan itu.
+- Status dokumen yang basi dikoreksi: smoke/drift belum pernah berjalan, 2FA dan WITA selesai di kode tetapi belum di hosted, header Cloudflare, penanda versi, dan batas 200 akun menunggu.
+- Tidak ada migration baru, perubahan hosted, atau deploy.
+
+## Skill desain dan perbaikan dari tinjauannya (Claude) - 24 Desember 2026
+
+- Enam skill ditambahkan ke `.agents/skills/` dari commit yang dipatok, isinya dicocokkan dengan hash git sumber: `anti-slop-design`, `caveman`, `codebase-design`, `design-taste-frontend`, `micro-interactions`, `web-design-guidelines`. Semuanya hanya teks, tanpa hook atau skrip. Sumber, lisensi, dan aturan prioritas ada di `CLAUDE.md` bagian 6.
+- `design-taste-frontend` memakai edisi teks. Versi terbaru di hulu berisi 3.531 berkas dan hook `Stop` yang menjalankan skrip otomatis, jadi tidak dipasang.
+- Tailwind memindai semua berkas teks repo, sehingga dokumen skill menambah CSS utilitas dari 8,3 KB menjadi 27,5 KB (sebelum minify). `src/styles/tailwind.css` kini mengecualikan `.agents`, `.claude`, dan `.qoder`.
+- Tinjauan `web-design-guidelines` pada navigasi dan dashboard menemukan dua bug yang diperbaiki: menu ponsel "Perubahan data" tanpa ikon, dan jam di riwayat komunikasi, notifikasi, serta tanggal aktif 2FA yang mengikuti zona perangkat. Tanggal 7 Kebiasaan ikut memakai `formatSchoolDate`.
+- Tes: `tests/ui-guards.test.mjs` (baru) dan satu penjaga di `tests/school-time.test.mjs`; ketiganya gagal sebelum perbaikan.
+- Tidak ada perubahan gaya, migration, hosted, atau push.
+
+## Batas hari WITA di database (Claude) - 24 Desember 2026
+
+- Keputusan pemilik 24 Desember: semua batas "hari ini" memakai WITA. Migration `20261224100000_school_day_wita` mendefinisikan ulang 10 fungsi (2 RPC check-in/koreksi jam guru, 8 trigger/fungsi `school_private`: absensi, jurnal, tugas, pengumpulan tugas, penilaian, 7 Kebiasaan, ringkasan mingguan, laporan wali) dan 44 komentar skema. Isinya diambil dari definisi terbaru hasil replay semua migration, hanya `Asia/Jakarta` diganti `Asia/Makassar`; `create or replace` mempertahankan grant dan trigger.
+- `schoolToday()`/`schoolDateOffset()` memakai `SCHOOL_TIME_ZONE`; konstanta `DATABASE_DAY_ZONE` dihapus.
+- Tes: batas tengah malam WITA dan tahun baru (`school-time`, `attendance`), koreksi jam guru 00.30 WITA di PGlite (gagal tanpa migration), dan penjaga skema yang menolak `Asia/Jakarta` di fungsi atau komentar mana pun.
+- Urutan rilis: migration ke hosted sebelum atau bersama frontend. Tidak ada perubahan hosted atau push.
+
+## Persiapan launch dan personalisasi (Claude) - 24 Desember 2026
+
+- Identitas sekolah satu sumber di `src/config/school.ts` (header, beranda, login, daftar, akun, pengumuman, PDF rekap, nama di aplikasi autentikator 2FA). `index.html` mendapat favicon, manifest PWA (`public/manifest.webmanifest`, mulai di `/dashboard`), dan meta Open Graph untuk tautan WhatsApp. `tests/school-identity.test.mjs` menjaga config, HTML, manifest, dan token `--brand` tetap sama, serta menolak nama sekolah yang ditulis langsung di komponen.
+- Jam sekolah WITA: semua tampilan tanggal/jam lewat `src/utils/date.ts` (`Asia/Makassar`), termasuk check-in guru, audit, riwayat, rekap, dan PDF. "Hari ini" untuk penulisan data sengaja tetap memakai batas hari database (UTC+7) agar tidak bertentangan dengan trigger; migration WITA dicatat sebagai tindak lanjut.
+- Ruang per peran: sapaan sesuai jam WITA dengan nama akun (murid nama depan, orang dewasa nama lengkap) dan catatan hari sekolah/libur per persona. Tanpa pembacaan data baru.
+- Email Auth berbahasa Indonesia: 8 template dari `scripts/build-email-templates.mjs`, dirujuk `supabase/config.toml` lokal. Template tidak memakai `{{ .Data }}` (metadata pendaftaran dapat diisi siapa pun). Panduan pemasangan dan SMTP: [EMAIL_AUTH.md](EMAIL_AUTH.md).
+- Migration 2FA diberi versi `20261224090000` (sebelumnya `20261223090000`, bertabrakan dengan migration di `ai/claude-kepsek-f1-f3`), stub `auth.jwt`/`auth.mfa_factors` ditambahkan ke replay PGlite bersama, dan `tests/mfa-enforcement.test.mjs` menguji perilakunya (aal1 ditolak, aal2 dan akun tanpa faktor lolos, audit login tetap tercatat, policy ada di semua tabel).
+- Checklist pemilik: [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md).
+- Branch `ai/claude-cloudflare`, `ai/claude-laporan-wali-jenis`, dan `ai/claude-kepsek-f1-f3` digabung ke branch ini (konflik `vite.config.ts`, `.gitignore`, `AbsenceReportCard.tsx`, `PrincipalWorkspace.tsx`, dan dokumen diselesaikan), sehingga launch cukup satu PR. `ai/claude-zona-wita` digantikan; tes belum ter-commit di worktree `wt-zona-wita` bertentangan dengan keputusan batas hari database.
+- Perbaikan: halaman Akun di ponsel (kartu identitas 52 px, sudah ada di produksi sejak e832a1f) dan navigasi yang tidak membaca ulang peran setelah sesi naik ke aal2.
+- Tidak ada perubahan hosted, `config push`, atau deploy.
+
+## Timeout global klien Supabase dan dokumen ketahanan (Claude) - 23 Desember 2026
+
+- Celah: klien Supabase memakai `fetch` tanpa batas waktu, sehingga permintaan bisa menggantung selamanya di jaringan sekolah. `src/lib/supabase.ts` kini memakai `buatFetchDenganTimeout` (`src/lib/api/timeout.ts`): 15 dtk untuk REST/RPC/Auth, 120 dtk untuk Storage. Lewat batas menjadi `TimeoutError` dengan pesan Indonesia, termasuk di browser lama yang mengabaikan alasan abort.
+- `normalisasiError` memetakan `TimeoutError` ke `timeout` (dapat diulang). `isNetworkFailure` di antrean absensi offline mengenali `TimeoutError`, sehingga absensi yang kena timeout masuk antrean dan dicoba lagi, bukan ditandai ditolak.
+- Dokumen baru [KETAHANAN_SISTEM.md](KETAHANAN_SISTEM.md): pemetaan timeout, retry, backoff/jitter, circuit breaker, rate limit, bulkhead, load shedding, backpressure, graceful degradation, isolasi, redundansi; keputusan R1-R3 dan rencana bertahap.
+- Tes: `tests/api-timeout.test.mjs` (11 tes baru) dan tambahan di `tests/offline-queue.test.mjs`; lint berkas yang diubah dan typecheck lulus. Tidak ada perubahan migrasi, konfigurasi hosted, atau deploy.
+
+## Workflow terjadwal belum terdaftar karena branch default (Claude) - 6 Desember 2026
+
+- API Actions publik hanya mengenal `CI`, `Security`, dan `Verify application`. `smoke.yml`, `drift.yml`, dan `release.yml` belum pernah berjalan dan tidak bisa dipicu manual, karena branch default repo masih `ai/codex-foundation` (42 commit di belakang `main`, hanya berisi `verify.yml`). GitHub membaca jadwal dan `workflow_dispatch` dari branch default.
+- Tindakan pemilik dicatat di [CHECKLIST_PEMILIK.md](CHECKLIST_PEMILIK.md) bagian GitHub: ganti default ke `main`. Tidak ada dokumen atau skrip yang bergantung pada `ai/codex-foundation` (hanya catatan sejarah).
+- PR #4 (Copilot) ditinjau: hanya dokumen, CI dan Security hijau, `dependency-review` lulus. Isinya digabung ke `ai/claude-d14-persetujuan` dan konfliknya diselesaikan di sana. Smoke `scripts/smoke-production.mjs` lulus 4/4 terhadap `wrangler dev` lokal (REST dilewati karena konfigurasi sintetis).
+
+## Hosting Cloudflare Workers, tahap 1: berjalan berdampingan dengan Vercel (Claude) - 6 Desember 2026
+
+- Keputusan pemilik D15: hosting pindah ke Cloudflare. Proyek Workers Builds `si-stir-hebat` sudah terhubung ke repo sejak 30 November, tetapi setiap build gagal. Penyebab yang mungkin: tanpa `wrangler.jsonc`, `VITE_SUPABASE_*` belum disetel sebagai build variable (build sengaja berhenti), dan `public/_redirects` berisi `/* /index.html 200` yang ditolak Cloudflare sebagai loop. Log build Cloudflare tidak dapat dibaca dari sini.
+- Baru: `wrangler.jsonc` (aset `dist/`, SPA), `public/_headers` (header keamanan dan cache, disalin ke `dist/`), `worker/index.js`, dan `scripts/lib/headers-file.ts`. `public/_redirects` dihapus. `vite preview` kini membaca header dari `_headers`.
+- Worker dibutuhkan karena SPA bawaan Cloudflare membalas chunk `/assets/*` yang hilang dengan `index.html` 200 ber-cache `immutable`. Selain itu, rute dalam tanpa header `Sec-Fetch-Mode` (iOS < 16.4, skrip smoke) mendapat 404. Worker meniru rewrite Vercel: `/assets/*` → 404 `no-store`, rute lain → `index.html` dengan header `_headers`.
+- `vercel.json` dipertahankan selama transisi. `tests/security-headers.test.mjs` memastikan isinya sama persis dengan `_headers` dan menguji perilaku Worker.
+- Verifikasi pada Node 26: `wrangler deploy --dry-run` (wrangler 4.171.0) membaca 60 berkas. `wrangler dev` lokal memberi hasil `/`, `/login`, `/dashboard/murid` 200 HTML dengan CSP; chunk ada 200 `immutable`; chunk hilang 404 `no-store`; `sw.js` `no-cache`. Lint, typecheck, cek migrasi/CI, dan `build:isolated` lulus. Dari `npm test`, 130/133 lulus. Tiga yang gagal (`PGlite failed to initialize`, `spawn UNKNOWN`) lulus 13/13 saat dijalankan ulang terpisah; RAM bebas saat itu sekitar 1 GB.
+- Belum: pengaturan build dan variabel di dashboard Cloudflare (pemilik), deploy dan smoke di `*.workers.dev`, pemindahan URL Auth Supabase, serta pelepasan Vercel (`vercel.json`, job `deploy-preview`, `release.yml`).
+## Audit pemindahan pekerjaan lama Copilot - 6 Desember 2026
+
+- Branch kerja `ai/copilot-pindah-browser-alerts` dibuat dari `origin/main` di worktree Copilot.
+- `tests/demo-auth.test.mjs` dan `src/lib/demo-auth.ts` pada snapshot `_review_sixth/kandidat` ditinggalkan: main kanonis sudah memakai arsitektur demo-auth terpisah, tes produksi/demo, dan fixture terpusat yang lebih baru.
+- Papan koordinasi lama pada `_review_sixth/kandidat/docs/AI_COORDINATION.md` ditinggalkan karena sudah digantikan papan kanonis saat ini.
+- Intruksi `.github/copilot-instructions.md` lama ditinggalkan sebagai versi usang; main kanonis mempertahankan instruksi aktif yang lebih terkini.
+
+## D14 persetujuan tetap dan papan koordinasi empat agen (Claude) - 6 Desember 2026
+
+- `docs/DECISIONS.md`: D14 mencatat persetujuan tetap pemilik beserta tujuh pengecualian dan gerbang yang tetap berlaku. `AGENTS.md` *Rules of engagement* poin 2 dan 4 merujuk ke D14.
+- Keputusan hosting Cloudflare yang sebelumnya diberi nomor D14 di commit `53977e2` (belum masuk `main`) dinomori ulang menjadi **D15** di branch `ai/claude-cloudflare`, karena pemilik menetapkan nomor D14 untuk persetujuan tetap.
+- `docs/AI_COORDINATION.md`: tabel tim empat agen (Claude Code, Codex, Antigravity, Copilot), aturan 4 versi D14, dan tabel klaim yang disusun dari `git worktree list`. Klaim `ai/claude-roadmap-2-7` dilepas (PR #2 di-merge). Tujuh worktree Codex dengan perubahan belum di-commit ditandai *Belum dicatat Codex*.
+- `CLAUDE.md` baru: salinan master prompt pemilik dengan `@AGENTS.md` di atas, agar dimuat otomatis di setiap sesi Claude Code.
+- Fast-forward `main` ke `ai/claude-integrasi-6des` (CI `verify` + Security hijau, verdict Antigravity DITERIMA DENGAN CATATAN) **ditolak oleh pengaturan izin alat** di mesin ini, jadi dicatat sebagai tindakan pemilik.
+
+## Ruang kepala sekolah dan layar permintaan penghapusan data (Claude) - 23 Desember 2026
+
+- Tahap F1 dan F3 dari [alur kepala sekolah](desain-sistem/ALUR_KEPALA_SEKOLAH.md), branch `ai/claude-kepsek-f1-f3`.
+- F1: `PrincipalWorkspace` kini menautkan Jurnal mengajar, 7 Kebiasaan, Data sekolah, Audit log, dan Penghapusan data. Asesmen sengaja tidak ditautkan karena menu itu disembunyikan untuk kepala sekolah sejak temuan A-01.
+- F3: rute `/penghapusan-data` (`src/features/deletion-requests/`). Admin mencatat permintaan dan pelaksanaannya, kepala sekolah memutuskan dengan catatan wajib dan dialog konfirmasi. Tabel dan RPC sudah ada sejak `20261121090000`; sebelumnya tidak ada layar sama sekali.
+- Migrasi baru `20261223090000_deletion_request_notifications.sql`: notifikasi ke semua kepala sekolah saat permintaan dibuat dan ke admin pengaju saat diputuskan, `reference_type` `deletion_request`. **Belum diterapkan ke produksi**, perlu persetujuan pemilik dan job CI `db`.
+- Tes: PGlite (notifikasi dan cakupan baca), unit validasi, tautan notifikasi, dan Playwright alur admin, kepala sekolah, admin di desktop dan ponsel dengan API tiruan. Mesin lokal kehabisan memori virtual selama sesi karena banyak proses agen lain, sehingga beberapa run perlu diulang. Satu kegagalan Playwright desktop adalah batas waktu dan lulus saat diulang.
+
+## Verifikasi independen Materi dan Tugas Kelas (Antigravity) - 6 Desember 2026
+
+- Memeriksa branch `ai/codex-peran-materi` (commit `4a00228`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-materi`). Verdict: **DITERIMA DENGAN CATATAN**.
+- `npm run check` komponennya lulus pada Node `v26.13.0`: migrasi (55), CI workflow (5), lint, typecheck, `build:isolated` (konfigurasi sintetis, 37 berkas JS tanpa akun demo), dan **210/210** tes unit/database (`--test-concurrency=2` di sandbox + `smoke-production.test.mjs` di luar sandbox). Playwright Materi & Tugas pada `PLAYWRIGHT_PORT=5471` lulus **42/42** (`30/30` `app.spec.ts` + `12/12` `audit-responsive.spec.ts`, cocok dengan laporan Codex).
+- Verifikasi browser pada `127.0.0.1:5470` (API tiruan, `Data Contoh`) di viewport `1280`, `390`, dan `360` px lulus untuk kelima peran dan akun `pending`: menu sesuai `canReadLearning`, URL langsung sesuai `canReadLearningData`, `pending` ditolak dengan `0` query `class_materials`, pagination tanpa refetch peran, simpan draf tugas mempertahankan peran guru, pemulihan galat profil, serta `overflow: 0` dan target sentuh `>= 44 px`. Catatan P2: navigasi lintas-rute `/materi → /tugas → /materi` memicu `1` refetch `profiles?select=role` per mount ulang karena `useOwnRole` belum berbagi cache. Laporan lengkap di [AUDIT_QA_materi-tugas_2026-12-06.md](qa-logs/AUDIT_QA_materi-tugas_2026-12-06.md).
+
+## Pembacaan peran Materi dan Tugas Kelas (Codex) - 6 Desember 2026
+
+- `ClassMaterials` memakai `useOwnRole` di `/materi` dan `/tugas`. Memindah halaman memakai hasil pembacaan peran yang sama. Tombol **Coba lagi** memuat ulang peran dan data, mengikuti perilaku muat ulang setelah penyimpanan.
+- Pemeriksaan peran di UI tetap memakai `canReadLearningData` dan `isTeacher`. Kontrak Data API dan kebijakan RLS tetap berlaku.
+- Skenario Playwright mencakup pemulihan galat profil, perpindahan halaman tanpa pembacaan ulang peran, keadaan kosong bagi administrator/kepala sekolah/wali, dan penolakan akun pending pada kedua URL.
+- `npm run check` lulus pada Node 24.22.3 setelah membatasi paralelisme proses. Tes Playwright terpilih lulus pada desktop dan ponsel dengan API tiruan, Chromium headless, dan server Vite lokal yang dikelola terpisah untuk mengatasi kendala runner Windows. Tes regresi perpindahan halaman gagal pada versi awal dengan satu permintaan peran tambahan. Angka verifikasi ada di [status proyek](PROJECT_STATUS.md).
+## Verifikasi independen Modul Ajar (Antigravity) - 6 Desember 2026
+
+- Memeriksa branch `ai/codex-peran-modul` (commit `19a696e`) di worktree `.worktrees/si-stir-antigravity` (`ai/antigravity-qa-modul`). Verdict: **DITERIMA DENGAN CATATAN**.
+- `npm run check` komponennya lulus pada Node `v26.13.0`: migrasi (56), CI workflow (5), lint, typecheck, `build:isolated` (konfigurasi sintetis, 37 berkas JS tanpa akun demo), dan **219/219** tes unit/database (`--test-concurrency=2` untuk menghindari OOM PGlite, plus `smoke-production.test.mjs` di luar sandbox). Playwright Modul Ajar dan audit responsif pada `PLAYWRIGHT_PORT=5471` lulus **24/24** (cocok dengan laporan Codex).
+- Verifikasi browser pada `127.0.0.1:5470` (API tiruan, data `Data Contoh`) di viewport `1280`, `390`, dan `360` px lulus untuk administrator, kepala sekolah, guru, murid, wali, dan akun `pending` (menu, URL langsung, penyimpanan modul, pemulihan galat profil/jaringan, state kosong, `overflow: 0`, target sentuh `>= 44 px`, drawer `aria-expanded`/`Escape`/fokus, dan label formulir). Temuan: P2 catatan arsitektur `useOwnRole` (pagination tidak refetch peran, tetapi navigasi lintas-rute memicu 1 refetch saat mount ulang) dan P3 titik pemisah `·` menggantung di daftar modul `360`/`390` px. Laporan lengkap di [AUDIT_QA_modul-ajar_2026-12-06.md](qa-logs/AUDIT_QA_modul-ajar_2026-12-06.md).
+
+## Pembacaan peran Modul Ajar (Codex) - 6 Desember 2026
+
+- `/modul-ajar` memakai `useOwnRole`. Perpindahan halaman memakai peran yang sudah dimuat, sementara percobaan ulang dan penyegaran setelah penyimpanan memeriksa peran kembali.
+- Skenario browser mencakup pemulihan galat profil, pagination tanpa pembacaan ulang peran, daftar kosong administrator, serta penolakan URL langsung bagi murid, wali, dan akun pending.
+- `npm run check` lulus pada Node 24.22.3 dengan paralelisme proses dibatasi. Playwright Modul Ajar dan audit responsif lulus di desktop dan ponsel dengan API tiruan. Dengan server Vite baru, tes regresi gagal pada versi awal karena satu permintaan profil tambahan saat berpindah halaman. Angka verifikasi ada di [status proyek](PROJECT_STATUS.md).
+
+## Laporan wali tercatat Sakit/Izin, bukan Alpa (Claude) - 22 Desember 2026
+
+- Masalah: `review_guardian_absence_report` selalu menulis status `absent` (Alpa) saat guru mengonfirmasi laporan wali, sehingga murid yang sakit dengan pemberitahuan wali terhitung Alpa di rekap.
+- Migrasi ke-57 `20261222090000_guardian_absence_kind.sql` (lokal, **belum diterapkan ke produksi**): kolom `guardian_absence_reports.absence_kind` (`sick`/`excused`, bawaan `excused` untuk klien lama; baris lama dibiarkan NULL karena jenisnya tidak diketahui dan laporan terkonfirmasi lama tercatat Alpa; constraint NOT VALID mewajibkan jenis pada baris baru), grant insert kolom itu, dan RPC diganti ke 5 argumen dengan `absence_kind` opsional. Panggilan lama 4 argumen tetap berjalan. Konfirmasi menulis status sesuai jenis akhir dan menyimpannya di laporan; penolakan tidak mengubah jenis maupun absensi.
+- Urutan rilis: terapkan migrasi ke produksi **sebelum** deploy frontend, karena frontend baru selalu mengirim `absence_kind`. Absensi lama hasil laporan wali yang tercatat Alpa tidak diubah otomatis; perbaikannya lewat koreksi guru bila diperlukan.
+- UI: wali wajib memilih Sakit atau Izin (tanpa nilai bawaan); kartu laporan menampilkan jenis; guru dapat mengganti jenis lewat "Catat sebagai" sebelum konfirmasi.
+- Tes: `tests/database.test.mjs` menguji jenis tidak sah ditolak (`23514`, `22023`), penggantian jenis oleh guru, status absensi `sick`, bawaan `excused`, dan wali tidak bisa mengubah jenis setelah kirim. Versi sebelum migrasi gagal (`42703`). Unit `absence-reports.test.mjs` dan Playwright `absence-reports.spec.ts` diperbarui.
+- Verifikasi Node 26 di worktree `ai/claude-laporan-wali-jenis`: migrasi 57 berkas OK, CI workflow OK, lint, typecheck, **221/221** tes unit/database, `build:isolated` dengan konfigurasi sintetis OK. Playwright API tiruan: `absence-reports.spec.ts` **14/14** dan `audit-responsive.spec.ts` terpilih **48/48** (desktop + ponsel).
+
 ## Migrasi WITH CHECK diterapkan ke produksi dan TOTP dicocokkan (Claude) - 6 Desember 2026
 
 - `20261206090000_explicit_update_with_check.sql` diterapkan ke `rsvoodhdxyrrprqogwop` lewat `supabase db push --remote` setelah job CI `db` (Supabase asli, termasuk `rls_invariants.sql`) lulus pada commit `bbf09c2`. Sesudahnya `db push --dry-run --remote` menyatakan *up to date*, dan kueri katalog tidak lagi menemukan policy UPDATE/ALL tanpa `WITH CHECK`. Advisor keamanan hanya menampilkan 21 RPC `SECURITY DEFINER` yang memang disengaja (sudah diaudit), tanpa temuan baru.

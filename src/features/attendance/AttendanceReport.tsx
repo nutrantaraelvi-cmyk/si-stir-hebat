@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { EmptyState, ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { createCsv, downloadCsv } from '../../utils/csv'
-import { schoolToday } from '../../utils/date'
+import { SCHOOL_TIME_LABEL, formatSchoolDateTime, schoolToday } from '../../utils/date'
+import { catatanRekapSesi, sesiRekapAbsensi } from './api/student-attendance'
 import { summarizeReport, validateReportRange, type ReportRecord } from './report-model'
 import '../../styles/features/attendance/AttendanceReport.css'
 
@@ -38,19 +39,13 @@ export function AttendanceReport({ classes }: { classes: Choice[] }) {
     const abort = new AbortController(); controller.current = abort
     setLoading(true)
     try {
-      const sessions = await client.from('attendance_sessions').select('id,held_on').eq('class_id',classId).gte('held_on',start).lte('held_on',end).order('held_on').order('id').limit(32).abortSignal(abort.signal)
-      if (sessions.error || (sessions.data?.length ?? 0)>31) throw new Error('sessions')
+      const list = await sesiRekapAbsensi(client,classId,start,end,abort.signal)
       const records: ReportRecord[] = []
-      const list = sessions.data ?? []
-      // One bounded request per roster avoids the Data API's default 1,000-row cap.
       for (let index=0; index<list.length; index+=4) {
-        const batches = await Promise.all(list.slice(index,index+4).map(item=>client.from('attendance_records').select('student_id,student_code,student_name,status').eq('session_id',item.id).order('id').limit(101).abortSignal(abort.signal)))
-        for (const batch of batches) {
-          if (batch.error || (batch.data?.length ?? 0)>100) throw new Error('records')
-          records.push(...(batch.data ?? []) as ReportRecord[])
-        }
+        const batches = await Promise.all(list.slice(index,index+4).map(item=>catatanRekapSesi(client,item.id,abort.signal)))
+        records.push(...batches.flat())
       }
-      if (!abort.signal.aborted) setResult({label:choice.label,start,end,sessions:list.length,rows:summarizeReport(records),loaded:new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})})
+      if (!abort.signal.aborted) setResult({label:choice.label,start,end,sessions:list.length,rows:summarizeReport(records),loaded:formatSchoolDateTime(new Date())})
     } catch { if (!abort.signal.aborted) setError('Rekap belum dapat dimuat lengkap. Periksa koneksi dan izin, lalu tampilkan kembali. Tidak ada hasil parsial yang diekspor.') }
     finally { if (!abort.signal.aborted) setLoading(false) }
   }
@@ -81,7 +76,7 @@ export function AttendanceReport({ classes }: { classes: Choice[] }) {
       <button className="button" disabled={!classId} type="submit">Tampilkan rekap</button>
     </fieldset></form>
     {loading && <LoadingState>Memuat rekap lengkap…</LoadingState>}{error && <ErrorNotice>{error}</ErrorNotice>}
-    {result && <><p role="status">{result.label} · {result.start} sampai {result.end} · {result.sessions} sesi terlihat. Dimuat {result.loaded} (Asia/Jakarta).</p><p className="help">Nama/kode mengikuti snapshot terakhir pada rentang ini. Rekap bukan persentase kehadiran atau bukti tidak adanya sesi yang tidak dapat diakses. Perubahan selama pemuatan dapat terlihat pada waktu berbeda; tampilkan kembali untuk memperbarui.</p>
+    {result && <><p role="status">{result.label} · {result.start} sampai {result.end} · {result.sessions} sesi terlihat. Dimuat {result.loaded} {SCHOOL_TIME_LABEL}.</p><p className="help">Nama/kode mengikuti snapshot terakhir pada rentang ini. Rekap bukan persentase kehadiran atau bukti tidak adanya sesi yang tidak dapat diakses. Perubahan selama pemuatan dapat terlihat pada waktu berbeda; tampilkan kembali untuk memperbarui.</p>
       {!result.rows.length ? <EmptyState>Tidak ada catatan absensi yang dapat Anda akses pada rentang ini.</EmptyState> : <>
         <div className="actions">
           <button className="refresh-button" type="button" onClick={exportReport}>Ekspor rekap (CSV)</button>

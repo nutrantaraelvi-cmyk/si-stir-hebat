@@ -16,3 +16,11 @@ dist-check
 /test-results-*.log
 /check-*.log
 /.arsip-lokal/
+
+# Hasil buat-akun berisi kata sandi awal
+*-hasil.csv
+akun.csv
+.wrangler
+
+# Tautan lokal ke .agents/skills agar terbaca Claude Code
+/.claude/skills/

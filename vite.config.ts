@@ -4,20 +4,20 @@ import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { getPublicSupabaseConfig } from './src/lib/config'
+import { APP_VERSION_META, resolveBuildVersion } from './scripts/lib/build-version'
+import { parseHeadersFile } from './scripts/lib/headers-file.ts'
 
 const require = createRequire(import.meta.url)
 
-// Header keamanan produksi berasal dari vercel.json. `vite preview` memakai header
-// yang sama agar pelanggaran CSP terlihat secara lokal. HSTS dan
+// Header keamanan produksi berasal dari public/_headers (Cloudflare). `vite preview`
+// memakai header yang sama agar pelanggaran CSP terlihat secara lokal. HSTS dan
 // upgrade-insecure-requests dilepas karena preview berjalan di http://127.0.0.1.
 function productionSecurityHeaders(): Record<string, string> {
-  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
-    headers: { source: string; headers: { key: string; value: string }[] }[]
-  }
-  const entries = config.headers.find(rule => rule.source === '/(.*)')?.headers ?? []
+  const rules = parseHeadersFile(readFileSync(new URL('./public/_headers', import.meta.url), 'utf8'))
+  const entries = Object.entries(rules.find(rule => rule.path === '/*')?.headers ?? {})
   return Object.fromEntries(entries
-    .filter(header => header.key !== 'Strict-Transport-Security')
-    .map(header => [header.key, header.value.replace(/;\s*upgrade-insecure-requests/, '')]))
+    .filter(([key]) => key !== 'Strict-Transport-Security')
+    .map(([key, value]) => [key, value.replace(/;\s*upgrade-insecure-requests/, '')]))
 }
 
 // The academic report uses only normal and bold Roboto. Keep its lazy font
@@ -36,13 +36,28 @@ function academicPdfFonts() {
     },
   }
 }
+
+// Bakar SHA commit ke index.html saat build. Bila SHA tidak bisa ditentukan
+// (mis. build dari arsip zip), tag tidak dipasang dan smoke rilis akan gagal
+// dengan pesan yang jelas, bukan diam-diam lulus.
+function appVersionMeta(env: Record<string, string | undefined>) {
+  return {
+    name: 'app-version-meta',
+    apply: 'build' as const,
+    transformIndexHtml() {
+      const version = resolveBuildVersion({ env })
+      return version ? [{ tag: 'meta', attrs: { name: APP_VERSION_META, content: version }, injectTo: 'head' as const }] : []
+    },
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
   if (command === 'build' && !getPublicSupabaseConfig(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
     throw new Error('Build dihentikan: konfigurasi Supabase belum valid. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY pada hosting sebelum build.')
   }
   return {
-  plugins: [academicPdfFonts(), react(), tailwindcss()],
+  plugins: [academicPdfFonts(), react(), tailwindcss(), appVersionMeta(env)],
   server: {
     host: '127.0.0.1',
     port: 5173,
@@ -52,6 +67,9 @@ export default defineConfig(({ command, mode }) => {
     // need HMR, so Playwright disables the watcher for a stable web server.
     watch: process.env.VITE_TEST_NO_WATCH === '1' ? null : undefined,
   },
+  // Paket yang hanya diimpor web worker tidak ditemukan Vite saat mulai. Tanpa daftar
+  // ini, file Excel pertama memicu muat ulang halaman dan pilihan file hilang (hanya di dev).
+  optimizeDeps: { include: ['unzipit', 'read-excel-file/universal'] },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true, headers: productionSecurityHeaders() },
   build: {
     rollupOptions: {

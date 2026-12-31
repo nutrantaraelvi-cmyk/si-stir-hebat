@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import type { TeacherAttendance } from './api/teacher-attendance'
-import { emptyDraft, formatDate, type CorrectionDraft } from './teacher-attendance-format'
+import { emptyDraft, formatDate, formatTime, type CorrectionDraft } from './teacher-attendance-format'
 
 type Props = {
   items: TeacherAttendance[]
@@ -14,6 +14,7 @@ type Field = Exclude<keyof CorrectionDraft, 'request_id'>
 
 export function TeacherCorrectionForm({ items, draft, busy, onChange, onSubmit }: Props) {
   const disabled = Boolean(busy)
+  const recorded = items.find(row => row.attendance_on === draft?.attendance_on)
   const patch = (field: Field) => (event: { target: { value: string } }) => {
     const value = event.target.value
     onChange(current => ({ ...(current ?? emptyDraft()), [field]: value }))
@@ -26,10 +27,11 @@ export function TeacherCorrectionForm({ items, draft, busy, onChange, onSubmit }
       <option value="">Pilih tanggal</option>
       {items.map(row => <option key={row.id} value={row.attendance_on}>{formatDate(row.attendance_on)}</option>)}
     </select>
+    <p className="help" id="correction-recorded">{recorded && `Tercatat masuk ${formatTime(recorded.check_in_at)}, keluar ${formatTime(recorded.check_out_at)}. `}Kosongkan jam yang tidak perlu diubah.</p>
     <label htmlFor="correction-in">Usulan jam masuk</label>
-    <input id="correction-in" type="datetime-local" value={draft?.proposed_check_in_at ?? ''} disabled={disabled} onChange={patch('proposed_check_in_at')} />
+    <input id="correction-in" type="time" aria-describedby="correction-recorded" value={draft?.check_in ?? ''} disabled={disabled} onChange={patch('check_in')} />
     <label htmlFor="correction-out">Usulan jam keluar</label>
-    <input id="correction-out" type="datetime-local" value={draft?.proposed_check_out_at ?? ''} disabled={disabled} onChange={patch('proposed_check_out_at')} />
+    <input id="correction-out" type="time" aria-describedby="correction-recorded" value={draft?.check_out ?? ''} disabled={disabled} onChange={patch('check_out')} />
     <label htmlFor="correction-reason">Alasan koreksi</label>
     <textarea id="correction-reason" rows={3} maxLength={1000} value={draft?.reason ?? ''} disabled={disabled} onChange={patch('reason')} placeholder="Contoh: lupa mencatat jam keluar setelah rapat." />
     <div className="button-row">

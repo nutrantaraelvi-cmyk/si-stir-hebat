@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Smartphone } from 'lucide-react'
 import './two-factor.css'
+import { formatSchoolDate } from '../../utils/date'
 import { CODE_PATTERN, friendlyMfaError, listVerifiedTotp, normalizeCode, removeFactor, startEnrollment, verifyCode, type Enrollment, type TotpFactor } from './api'
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; factor: TotpFactor | null }
@@ -76,7 +77,7 @@ export function TwoFactorCard({ client }: { client: SupabaseClient }) {
       {load.state === 'error' && <p className="error" role="alert">Status verifikasi dua langkah belum dapat dimuat. <button className="text-button" type="button" onClick={() => { setLoad({ state: 'loading' }); void refresh() }}>Coba lagi</button></p>}
 
       {load.state === 'ready' && !enrollment && (active ? <>
-        <p className="two-factor-status two-factor-on">Aktif sejak {new Date(load.factor!.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p className="two-factor-status two-factor-on">Aktif sejak {formatSchoolDate(load.factor!.createdAt)}</p>
         {confirmRemove ? <div className="two-factor-confirm" role="group" aria-label="Konfirmasi mematikan verifikasi dua langkah">
           <p>Matikan verifikasi dua langkah? Akun jadi lebih mudah dibobol bila kata sandi bocor.</p>
           <button className="button" type="button" disabled={busy} onClick={() => void remove(load.factor!.id)}>{busy ? 'Memproses…' : 'Ya, matikan'}</button>

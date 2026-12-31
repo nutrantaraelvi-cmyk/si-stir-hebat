@@ -11,6 +11,7 @@ import { schoolRoleLabels } from '../lib/school'
 import { recordAuthEvent } from '../lib/session-security'
 import { TwoFactorCard } from '../features/two-factor/TwoFactorCard'
 import '../styles/app/Account.css'
+import { SCHOOL } from '../config/school'
 
 export { Login } from './Login'
 export { Register } from './Register'
@@ -48,7 +49,7 @@ export function Account() {
           <h1 id="account-title">{profile?.full_name.trim() || 'Akun sekolah'}</h1>
           <p>{profile?.role === 'student'
             ? 'Lihat data dirimu dan atur keamanan akunmu di sini.'
-            : 'Kelola identitas, data peran, dan keamanan akun yang digunakan di SI STIR HEBAT.'}</p>
+            : `Kelola identitas, data peran, dan keamanan akun yang digunakan di ${SCHOOL.appName}.`}</p>
           {persona && PersonaIcon && <p className="account-persona">
             <span className="account-persona-badge"><PersonaIcon aria-hidden="true" />{persona.character}</span>
             <span className="sr-only">Sifat ruang: </span>

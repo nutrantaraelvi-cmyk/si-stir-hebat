@@ -12,3 +12,9 @@
 .confirm-dialog {
   border: 2.5px solid var(--outline); border-radius: var(--radius-pop); box-shadow: var(--pop-2);
 }
+
+/* Halaman di belakang dialog tidak ikut tergulir (alasan yang sama dengan menu ponsel di Header.css). */
+.confirm-dialog-backdrop { overflow: auto; overscroll-behavior: contain; }
+@media (pointer: coarse) {
+  html:has(.confirm-dialog-backdrop) { overflow: hidden; }
+}

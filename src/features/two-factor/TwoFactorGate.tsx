@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import './two-factor.css'
 import { CODE_PATTERN, friendlyMfaError, listVerifiedTotp, needsSecondStep, normalizeCode, verifyCode } from './api'
+import { SCHOOL } from '../../config/school'
 
 type Check = 'checking' | 'required' | 'passed'
 
@@ -47,7 +48,7 @@ export function TwoFactorGate({ client, token, children }: { client: SupabaseCli
 
   return <section className="login two-factor-gate" aria-labelledby="two-factor-gate-title">
     <h1 id="two-factor-gate-title">Verifikasi dua langkah</h1>
-    <p>Akun ini dilindungi verifikasi dua langkah. Buka aplikasi autentikator dan masukkan kode 6 angka untuk SI STIR HEBAT.</p>
+    <p>Akun ini dilindungi verifikasi dua langkah. Buka aplikasi autentikator dan masukkan kode 6 angka untuk {SCHOOL.appName}.</p>
     <form onSubmit={event => void submit(event)}>
       <label htmlFor="two-factor-code">Kode 6 angka</label>
       <input id="two-factor-code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus value={code} disabled={busy} onChange={event => setCode(normalizeCode(event.target.value))} />

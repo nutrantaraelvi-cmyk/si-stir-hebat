@@ -18,10 +18,17 @@ export const roleLabels: Record<AssignableRole, string> = {
   principal: 'Kepala Sekolah',
 }
 
-export async function daftarAkunMenunggu(client: SupabaseClient): Promise<PendingAccount[]> {
+// Sama dengan `limit 200` di RPC list_pending_school_accounts (migrasi 20261126100000).
+export const PENDING_ACCOUNTS_LIMIT = 200
+
+export type PendingAccountsPage = { accounts: PendingAccount[]; hasMore: boolean }
+
+export async function daftarAkunMenunggu(client: SupabaseClient): Promise<PendingAccountsPage> {
   const { data, error } = await client.rpc('list_pending_school_accounts')
   if (error) throw error
-  return (data ?? []) as PendingAccount[]
+  const accounts = (data ?? []) as PendingAccount[]
+  // RPC mengembalikan akun terlama lebih dulu dan berhenti di batas; hasil penuh berarti mungkin ada akun lain.
+  return { accounts, hasMore: accounts.length >= PENDING_ACCOUNTS_LIMIT }
 }
 
 export async function verifikasiIdentitas(client: SupabaseClient, profileId: string, role: AssignableRole) {

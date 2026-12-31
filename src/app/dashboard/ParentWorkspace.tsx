@@ -1,14 +1,11 @@
 import { SchoolWhatsAppLink } from '../../components/school/SchoolWhatsAppLink'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, HeartHandshake as HeartHandshakeIcon, KeyRound, MessageSquare, Sparkles, UserCheck, UserRound } from 'lucide-react'
+import { ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, HeartHandshake as HeartHandshakeIcon, KeyRound, Megaphone, MessageSquare, UserCheck, UserRound } from 'lucide-react'
 import { canReadAnnouncements } from '../../lib/announcements'
 import { canAccessCommunication, canReadAbsenceReports, canReadGuardianPortal, canReadHabits, canReadLearning, canReadNotifications, canReadSchedules } from '../../utils/permissions'
 import { type ServiceLink, PortalServiceGroups, type PortalServiceGroup } from './services'
 import { PersonalizedShortcuts } from './PersonalizedShortcuts'
-import { rolePersonas } from './role-persona'
 import '../../styles/app/dashboard/ParentWorkspace.css'
-
-const persona = rolePersonas.parent
 
 export function ParentWorkspace() {
   const child: ServiceLink[] = [
@@ -26,7 +23,7 @@ export function ParentWorkspace() {
   ]
   const connection: ServiceLink[] = [
     ...(canAccessCommunication('parent') ? [{ to: '/komunikasi', icon: MessageSquare, title: 'Komunikasi dengan guru', detail: 'Hubungi guru kelas sesuai tautan keluarga.' }] : []),
-    ...(canReadAnnouncements('parent') ? [{ to: '/pengumuman', icon: Sparkles, title: 'Kabar sekolah', detail: 'Baca informasi terbaru dari sekolah.' }] : []),
+    ...(canReadAnnouncements('parent') ? [{ to: '/pengumuman', icon: Megaphone, title: 'Kabar sekolah', detail: 'Baca informasi terbaru dari sekolah.' }] : []),
     ...(canReadNotifications('parent') ? [{ to: '/notifikasi', icon: Bell, title: 'Notifikasi', detail: 'Periksa pembaruan untuk akun keluarga.' }] : []),
   ]
   const account: ServiceLink[] = [
@@ -41,11 +38,11 @@ export function ParentWorkspace() {
   ]
   return <div className="portal-workspace portal-workspace--parent">
     <section className="portal-welcome portal-welcome--parent" data-reveal aria-labelledby="parent-welcome-title">
-      <div className="portal-welcome-copy"><p className="portal-kicker"><persona.icon size={16} aria-hidden="true"/> {persona.character}</p><h2 id="parent-welcome-title">Belajar ananda, kita dampingi bersama.</h2><p>Bapak/Ibu dapat memantau ananda yang terhubung dan tetap dekat dengan kegiatan sekolah.</p><div className="portal-welcome-actions">
+      <div className="portal-welcome-copy"><h2 id="parent-welcome-title">Dampingi belajar ananda</h2><p>Bapak/Ibu dapat memantau ananda yang terhubung dan tetap dekat dengan kegiatan sekolah.</p><div className="portal-welcome-actions">
         {canReadGuardianPortal('parent') && <Link className="portal-primary-action" to="/ruang-orang-tua"><UserCheck size={18} aria-hidden="true"/> Kehadiran anak</Link>}
         {canReadAbsenceReports('parent') && <Link className="portal-secondary-action" to="/laporan-ketidakhadiran">Kirim laporan izin <ArrowUpRight size={16} aria-hidden="true"/></Link>}
         <SchoolWhatsAppLink className="portal-secondary-action"/>
-      </div></div><div className="portal-welcome-art" aria-hidden="true"><span className="portal-art-orbit"/><span className="portal-art-icon"><persona.icon size={38}/></span><span className="portal-art-spark">✿</span><span className="portal-art-note">{persona.motto}</span></div>
+      </div></div>
     </section>
     <PersonalizedShortcuts services={groups.flatMap(group => group.services)} defaults={['/ruang-orang-tua', '/laporan-ketidakhadiran', '/tugas', '/komunikasi']}/>
     <PortalServiceGroups groups={groups} audience="parent"/>

@@ -8,13 +8,25 @@ import { ActiveSessionNotice } from './ActiveSessionNotice'
 import '../styles/app/Account.css'
 import { initialRole, loginRoles, RolePicker } from './login-roles'
 import { clearThrottle, formatWait, isRateLimitError, readThrottle, registerFailure, registerServerLimit, remainingLockMs, writeThrottle, type ThrottleState } from '../lib/login-throttle'
+import { SCHOOL } from '../config/school'
 
 export function Login() {
+  const { session, loading } = useAuth()
+  if (loading) return <section className="login" role="status">Memuat sesi…</section>
+  // Formulir dilepas selama ada sesi, jadi isian lama tidak muncul lagi setelah keluar.
+  if (session) return <ActiveSessionNotice destination="login" />
+  return <LoginPanel />
+}
+
+function LoginPanel() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { session, loading, error: sessionError } = useAuth()
+  const { error: sessionError } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Peramban mengisi akun tersimpan begitu halaman terbuka, termasuk sesudah keluar.
+  // Kolom readOnly dilewati, lalu dibuka saat formulir disentuh agar akun tersimpan tetap bisa dipilih.
+  const [fieldsOpen, setFieldsOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
@@ -23,7 +35,7 @@ export function Login() {
   const activeRole = loginRoles.find(role => role.id === selectedRole) ?? loginRoles[0]
   const RoleIcon = activeRole.icon
   const [idleNotice] = useState(() => searchParams.get('sesi') === 'berakhir' || hasIdleLogoutReason())
-  useEffect(() => { if (!session) clearIdleLogoutReason() }, [session])
+  useEffect(() => { clearIdleLogoutReason() }, [])
   const [throttle, setThrottle] = useState<ThrottleState>(readThrottle)
   const [now, setNow] = useState(() => Date.now())
   const lockMs = remainingLockMs(throttle, now)
@@ -34,6 +46,16 @@ export function Login() {
     return () => clearInterval(timer)
   }, [locked])
   function saveThrottle(next: ThrottleState) { writeThrottle(next); setThrottle(next); setNow(Date.now()) }
+  function openFields() { setFieldsOpen(true) }
+  function selectRole(id: string) {
+    if (id === selectedRole) return
+    setSelectedRole(id)
+    setSearchParams({ ruang: id }, { replace: true })
+    setEmail('')
+    setPassword('')
+    setError('')
+    setFieldsOpen(false)
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -67,11 +89,9 @@ export function Login() {
     } catch { setError('Koneksi bermasalah. Silakan coba lagi.') }
     finally { setBusy(false); captcha.current?.reset() }
   }
-  if (loading) return <section className="login" role="status">Memuat sesi…</section>
-  if (session) return <ActiveSessionNotice destination="login" />
   return <section className={`login login-page login-role-${activeRole.id}`} aria-labelledby="login-title" data-role={activeRole.id}>
     <div className="login-intro">
-      <p className="login-kicker">SDN 03 Wonosari</p>
+      <p className="login-kicker">{SCHOOL.name}</p>
       <h1 id="login-title">{activeRole.title}</h1>
       <p>{activeRole.detail}</p>
       <div className="login-role-art" aria-hidden="true">
@@ -79,15 +99,15 @@ export function Login() {
         <span className="login-art-icon"><RoleIcon /></span>
         {activeRole.id === 'student' && <><span className="login-art-spark login-art-spark-one">✦</span><span className="login-art-spark login-art-spark-two">✿</span><span className="login-art-doodle">Ayo belajar!</span></>}
       </div>
-      <RolePicker legend="Masuk sebagai" selected={selectedRole} onSelect={id => { setSelectedRole(id); setSearchParams({ ruang: id }, { replace: true }) }} />
+      <RolePicker legend="Masuk sebagai" selected={selectedRole} onSelect={selectRole} />
       <p className="login-role-note">Pilihan ini mengubah tampilan saja. Layanan dan hak akses mengikuti peran pada akun sekolah Anda.</p>
     </div>
     <div className="login-panel">
     <h2>Masuk sebagai {activeRole.label}</h2><p>Gunakan email dan kata sandi akun sekolah Anda.</p>
     {idleNotice && <p className="status" role="status">Sesi berakhir karena tidak ada aktivitas selama 30 menit. Silakan masuk kembali.</p>}
-    <form onSubmit={submit}>
-      <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
-      <label htmlFor="password">Kata sandi</label><input id="password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
+    <form onSubmit={submit} onPointerDownCapture={openFields} onFocusCapture={openFields}>
+      <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" required readOnly={!fieldsOpen} value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
+      <label htmlFor="password">Kata sandi</label><input id="password" type="password" autoComplete="current-password" required readOnly={!fieldsOpen} value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
       <Captcha ref={captcha} action="login" onToken={setCaptchaToken} />
       {lockMs > 0
         ? <p className="error" role="alert">Terlalu banyak percobaan masuk. Tunggu {formatWait(lockMs)} sebelum mencoba lagi, atau gunakan "Lupa kata sandi?".</p>

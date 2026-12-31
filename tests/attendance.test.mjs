@@ -15,5 +15,6 @@ test('attendance requires a valid correction reason and preserves expected revis
 })
 test('school date uses the same timezone as attendance validation',()=>{
   assert.equal(schoolToday(new Date('2026-11-09T18:00:00Z')),'2026-11-10')
-  assert.equal(schoolToday(new Date('2026-11-10T16:59:00Z')),'2026-11-10')
+  assert.equal(schoolToday(new Date('2026-11-10T15:59:00Z')),'2026-11-10') // 23.59 WITA
+  assert.equal(schoolToday(new Date('2026-11-10T16:30:00Z')),'2026-11-11') // 00.30 WITA (UTC+7 masih 10 Nov)
 })

@@ -1,12 +1,22 @@
 import { readFile } from 'node:fs/promises'
 import { getPublicSupabaseConfig } from '../src/lib/config.ts'
 import { isDatabasePermissionDenied } from './database-denial.mjs'
+import { normalizeSha, versionFromHtml } from './lib/build-version.ts'
 
 const baseUrl = (process.argv[2] ?? process.env.SMOKE_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 if (!baseUrl) {
   console.error('Pemakaian: node scripts/smoke-production.mjs <url-produksi>')
   console.error('Contoh: node scripts/smoke-production.mjs https://si-stir-hebat-blue.vercel.app')
+  console.error('Opsional: SMOKE_EXPECTED_SHA=<sha 40 karakter> untuk memastikan commit yang tayang.')
+  process.exit(2)
+}
+
+// Bila disetel (jalur rilis dan Preview), commit yang tayang wajib sama persis.
+const expectedShaInput = (process.env.SMOKE_EXPECTED_SHA ?? '').trim()
+const expectedSha = normalizeSha(expectedShaInput)
+if (expectedShaInput && !expectedSha) {
+  console.error('SMOKE_EXPECTED_SHA harus berupa SHA commit lengkap 40 karakter heksadesimal.')
   process.exit(2)
 }
 
@@ -37,6 +47,13 @@ try {
 }
 
 if (page) {
+  const deployedSha = versionFromHtml(page)
+  console.log(`INFO Versi tayang: ${deployedSha ?? 'tidak ada penanda app-version'}`)
+  if (expectedSha) {
+    record('Versi tayang sesuai SHA rilis', deployedSha === expectedSha,
+      deployedSha === expectedSha ? expectedSha : `diharapkan ${expectedSha}, tayang ${deployedSha ?? 'tanpa penanda'}`)
+  }
+
   try {
     const response = await get('/login')
     const html = response.ok ? await response.text() : ''

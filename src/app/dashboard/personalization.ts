@@ -1,3 +1,4 @@
+import { SCHOOL_TIME_ZONE, formatSchoolDate } from '../../utils/date.ts'
 // Personalisasi ruang peran: pintasan yang disematkan dan layanan terakhir dibuka.
 // Disimpan di perangkat per akun dan per peran. Ini hanya preferensi tampilan:
 // daftar yang ditampilkan selalu disaring ulang terhadap layanan yang diizinkan
@@ -59,15 +60,29 @@ export function pickAllowed<T extends { to: string }>(order: string[], services:
 }
 
 export function greetingFor(date: Date): string {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Jakarta' }).format(date))
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: SCHOOL_TIME_ZONE }).format(date))
   if (hour >= 4 && hour < 11) return 'Selamat pagi'
   if (hour >= 11 && hour < 15) return 'Selamat siang'
   if (hour >= 15 && hour < 18) return 'Selamat sore'
   return 'Selamat malam'
 }
 
+// Panggilan di sapaan dashboard. Murid SD cukup nama depan; orang dewasa nama
+// lengkap karena sapaan Bapak/Ibu tidak bisa ditebak dari nama.
+export function callName(role: string | null | undefined, fullName: string | null | undefined): string | null {
+  const words = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return null
+  return role === 'student' ? words[0] : words.join(' ')
+}
+
+// Sekolah berjalan Senin-Sabtu. Libur nasional dan semester belum tercatat di
+// aplikasi, jadi hanya Minggu (jam WITA) yang dianggap libur.
+export function isSchoolHoliday(date: Date): boolean {
+  return new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: SCHOOL_TIME_ZONE }).format(date) === 'Sun'
+}
+
 export function todayLabel(date: Date): string {
-  return date.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  return formatSchoolDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function storage(): Storage | undefined {

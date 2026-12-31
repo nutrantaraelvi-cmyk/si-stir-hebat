@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { validateNewPassword } from '../lib/password'
+import { passwordChangeError, validateNewPassword } from '../lib/password'
 import { useAuth } from '../components/auth/auth-context'
 import { Captcha, captchaEnabled, type CaptchaHandle } from '../components/auth/Captcha'
+import { TwoFactorGate } from '../features/two-factor/TwoFactorGate'
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -78,7 +79,7 @@ export function ChangePassword() {
     }
     try {
       const { error: failure } = await client.auth.updateUser({ password })
-      if (failure) setError('Kata sandi belum dapat diubah. Gunakan kata sandi baru yang memenuhi kebijakan sekolah. Jika sesi kedaluwarsa, minta tautan pemulihan baru.')
+      if (failure) setError(passwordChangeError(failure))
       else { setPassword(''); setConfirmation(''); setSaved(true) }
     } catch { setError('Koneksi bermasalah. Silakan coba lagi.') }
     finally { setBusy(false) }
@@ -86,7 +87,7 @@ export function ChangePassword() {
 
   if (loading) return <section className="login" role="status">Memuat sesi…</section>
   if (invalidLink || sessionError || !session) return <section className="login"><h1>Ubah kata sandi</h1><p role="alert">{sessionError || 'Buka tautan pemulihan yang masih berlaku atau masuk ke akun terlebih dahulu.'}</p><p><Link to="/lupa-kata-sandi">Minta tautan pemulihan baru</Link></p><Link to="/login">Kembali ke login</Link></section>
-  return <section className="login"><h1>Ubah kata sandi</h1>
+  const page = <section className="login"><h1>Ubah kata sandi</h1>
     {saved ? <div className="status" role="status">Kata sandi berhasil diubah. Gunakan kata sandi baru untuk login berikutnya.</div> : <>
       <p>Tetapkan kata sandi baru untuk <strong>{session.user.email}</strong>.</p>
       <form onSubmit={submit}>
@@ -101,4 +102,7 @@ export function ChangePassword() {
     </>}
     <Link to="/akun">Kembali ke akun</Link>
   </section>
+  // Supabase menolak ganti kata sandi akun ber-2FA selama sesinya belum aal2,
+  // termasuk sesi dari tautan pemulihan, jadi kode diminta sebelum formulir.
+  return supabase ? <TwoFactorGate key={session.user.id} client={supabase} token={session.access_token}>{page}</TwoFactorGate> : page
 }

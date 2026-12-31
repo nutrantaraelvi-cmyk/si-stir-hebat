@@ -33,7 +33,7 @@ Lambang ruang sengaja berbeda dari ikon layanan (misalnya `HeartHandshake` tetap
 - Bahasa Indonesia baku yang sederhana dan sopan (UI/UX Blueprint §12), huruf kapital hanya di awal kalimat. Label tidak ditulis kapital semua.
 - Satu tindakan memakai nama yang sama di seluruh alur, misalnya tombol "Kirim laporan" menghasilkan pesan "Laporan terkirim".
 - Pesan galat menjelaskan apa yang terjadi dan langkah perbaikannya, tanpa kode teknis mentah.
-- Sapaan waktu ("Selamat pagi") memakai zona Asia/Jakarta (`personalization.ts`).
+- Sapaan waktu ("Selamat pagi") memakai WITA (`personalization.ts`).
 - Warna bukan satu-satunya pembeda ruang: lambang dan nama karakter selalu tampil bersama warnanya.
 
 ## Referensi

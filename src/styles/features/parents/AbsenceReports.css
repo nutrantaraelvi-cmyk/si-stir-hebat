@@ -4,3 +4,6 @@
 .absence-report-page > section[aria-labelledby="absence-list"] > h2 { margin-top: 0; color: var(--brand); }
 .absence-report-page .announcement-list > .announcement { border-left: 3px solid var(--pink); }
 .absence-report-page .announcement > h3 { color: var(--ink); }
+.absence-report-page .absence-kind { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 8px; padding: 0; border: 0; }
+.absence-report-page .absence-kind > legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.absence-report-page .absence-kind > label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; }

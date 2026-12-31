@@ -23,6 +23,9 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 | Percakapan guru–wali | — | — | B/T pada penugasan | — | B/T pada relasi anak |
 | Notifikasi dalam aplikasi | B/tandai milik sendiri | Sama | Sama | Sama | Sama |
 | Ringkasan sekolah `dashboard_overview` | B agregat | B agregat | — | — | — |
+| Antrean keputusan `principal_queue` | — | B hitungan | — | — | — |
+| Pekerjaan hari ini `teacher_today_summary` | — | — | B hitungan, sesuai RLS guru | — | — |
+| Ringkasan ananda `guardian_overview` | — | — | — | — | B anak yang tertaut |
 | Kebijakan retensi | B/U | B | — | — | — |
 | Permintaan penghapusan | B/T, catat pelaksanaan sesudah disetujui | B/A dengan catatan | — | — | — |
 
@@ -40,7 +43,7 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 | Materi / tugas | B selain draf | B selain draf | B/T/U/P/arsip milik sendiri | B terbit kelas | B terbit kelas anak |
 | Pengumpulan tugas | — | — | B tugas yang diampu | T/B sendiri, sekali sebelum tenggat | — |
 | Umpan balik tugas | B terbit | B terbit | B/T/U/P untuk tugas sendiri | B terbit diri | B terbit anak |
-| Asesmen dan hasil | B termasuk draf | B termasuk draf | B/T/U/P/koreksi penugasan | B terbit diri | B terbit anak |
+| Asesmen dan hasil | B terbit | B terbit | B/T/U/P/koreksi penugasan | B terbit diri | B terbit anak |
 | Tujuh kebiasaan | B | B | B/validasi kelas | B diri | B/T/U anak |
 | Supervisi akademik | — | B/T/U/P/X | B hasil sendiri setelah terbit | — | — |
 | Bukti supervisi privat | — | B tahap 4, unggah/hapus sebelum terbit | B tahap 4 sendiri setelah terbit | — | — |
@@ -57,4 +60,4 @@ Rekonsiliasi lokal 24 November 2026. Matriks ini menghubungkan operasi pengguna 
 
 Akun pending dapat melihat/mengubah nama sendiri, membaca notifikasi miliknya bila ada, serta membaca kategori dokumen aktif melalui policy katalog. Anonim dapat membuka halaman publik dan memakai alur Auth. Operasi data sekolah dan objek privat mensyaratkan sesi serta otorisasi yang tercantum di atas.
 
-Verifikasi lokal memutar migrasi di PGlite dan menguji peran berbeda terhadap sumber yang sama, termasuk pencabutan relasi, perubahan penugasan, publikasi dan kunci revisi. Hak produksi bergantung pada skema target aktual. Keputusan produk yang masih terbuka mencakup pengesahan hak baca draf asesmen oleh admin/kepala sekolah. Keputusan D2 sudah mengatur draf umpan balik. [Tes database](../tests/database.test.mjs) · [Bukti hosted terakhir](HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md)
+Verifikasi lokal memutar migrasi di PGlite dan menguji peran berbeda terhadap sumber yang sama, termasuk pencabutan relasi, perubahan penugasan, publikasi dan kunci revisi. Hak produksi bergantung pada skema target aktual. Draf asesmen hanya terbaca guru penulisnya (D31 no. 22), sama seperti draf umpan balik (D2). Aturan asesmen, alasan penolakan koreksi, dan tiga ringkasan di atas berlaku di produksi setelah migration `20261231100000` sampai `20261231100500` diterapkan. [Tes database](../tests/database.test.mjs) · [Bukti hosted terakhir](HOSTED_MIGRATION_RECONCILIATION_2026-11-22.md)

@@ -90,7 +90,7 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 
 ## Batas transaksi dan akses
 
-- **Pembacaan.** Browser memakai kunci publik dan JWT pengguna. Grant tabel/kolom membatasi operasi, RLS membatasi baris, dan fungsi di `school_private` mengevaluasi profil serta relasi. Kontrak lintas beberapa tabel diberikan melalui RPC terpilih seperti `guardian_attendance`, `dashboard_overview`, dan `habit_students`.
+- **Pembacaan.** Browser memakai kunci publik dan JWT pengguna. Grant tabel/kolom membatasi operasi, RLS membatasi baris, dan fungsi di `school_private` mengevaluasi profil serta relasi. Kontrak lintas beberapa tabel diberikan melalui RPC terpilih seperti `guardian_attendance`, `guardian_overview`, `dashboard_overview`, dan `habit_students`. `principal_queue` dan `teacher_today_summary` berjalan dengan hak pemanggil, dan bagian definer `guardian_overview` ada di `school_private`, jadi ketiganya tidak menambah WARN 0029.
 - **Satu kebijakan permissive per tabel/aksi/peran.** Sejak migrasi ke-53 dan ke-54 tidak ada lagi kebijakan permissive ganda (Performance Advisor 0006). Contoh: `students.people_read` menggabungkan admin/kepsek, siswa pemilik, dan guru penugasan aktif; `habit_records.habits_update` menggabungkan pengisi (wali) dan validator (guru), sedangkan pembatasan kolom per peran ada di trigger `habits_guard`.
 - **RPC SECURITY DEFINER.** Security Advisor 0029 mencatat 21 RPC di `public` yang dapat dipanggil `authenticated`. Ini disengaja: setiap fungsi memeriksa peran/relasi pemanggil di badan fungsi (mis. `require_administrator()`, cek `role = 'principal'`, `can_review_guardian_absence`), memakai `search_path = ''`, dan `anon` tidak memiliki EXECUTE. Peran yang diizinkan untuk tiap RPC tertulis di `COMMENT ON FUNCTION`. Saat menambah RPC baru, ikuti pola yang sama dan tambahkan tes penolakan di `tests/database.test.mjs`.
 
@@ -117,7 +117,7 @@ Seseorang di registri boleh belum memiliki akun. Pendaftaran mandiri membuat pro
 | `reset_school_account_verification` | administrator | `require_administrator()`; hanya akun `pending` |
 | `review_guardian_absence_report` | guru yang ditugaskan | `school_private.can_review_guardian_absence()` (42501); revisi dicek |
 | `review_student_data_change` | administrator | Peran `administrator`; revisi dicek |
-| `review_teacher_attendance_correction` | kepala sekolah | Peran `principal`; revisi dicek |
+| `review_teacher_attendance_correction` | kepala sekolah | Peran `principal`; revisi dicek; menolak wajib beralasan minimal 5 karakter (22023) |
 | `submit_student_data_change` | murid aktif | Data murid aktif milik `auth.uid()` wajib ada (42501); kolom dibatasi `name`/`class`/`other` |
 | `verify_school_account_identity` | administrator | `require_administrator()`; hanya akun `pending` berstatus email terverifikasi |
 

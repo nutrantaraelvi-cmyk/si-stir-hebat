@@ -165,7 +165,7 @@ sequenceDiagram
 | Wali hanya bisa menulis kolom ananda, tanggal, alasan | Grant kolom insert | **Ada** |
 | Tidak ada ubah atau hapus setelah dikirim | Tidak ada grant update/delete untuk wali | **Ada** (sengaja, W-09) |
 | Tanggal maksimal hari ini | Atribut `max` di input tanggal (UI saja) | **Ada**, lihat C-3 |
-| Jenis Sakit/Izin ikut tercatat di absensi | Branch `ai/claude-laporan-wali-jenis` | **Diperbaiki, belum di produksi** (W-08b, S-10) |
+| Jenis Sakit/Izin ikut tercatat di absensi | `absence_kind` (`20261222090000_guardian_absence_kind.sql`) | **Ada** (W-08b, S-10) |
 
 ### 5.3 7 Kebiasaan
 
@@ -217,7 +217,7 @@ Wali tidak mengumpulkan tugas atas nama ananda; pengumpulan hanya dari akun muri
 | Keputusan laporan ketidakhadiran | Ya |
 | Kebiasaan divalidasi guru | Ya |
 | Pesan baru dari guru | Ya |
-| Koreksi nilai setelah terbit | Tidak (G-15) |
+| Koreksi nilai setelah terbit | Ya, setelah `20261231100500` dari `ai/claude-desain-sistem-db` diterapkan (G-15) |
 | Ananda tercatat Alpa | Tidak (lihat C-5) |
 
 Isi notifikasi sengaja umum (tanpa judul tugas, alasan, atau catatan), dan halaman tujuan memeriksa izin lagi. Notifikasi hanya di dalam aplikasi; belum ada email, push, atau WhatsApp.
@@ -261,13 +261,13 @@ Diurutkan dari dampak terbesar bagi wali.
 
 | Kode | Celah | Usulan | Perubahan |
 | --- | --- | --- | --- |
-| C-1 | Dashboard tidak menjawab "ananda hari ini bagaimana?" tanpa membuka beberapa halaman | **Usulan**: kartu *Ringkasan ananda* per anak di atas dashboard: status hadir hari ini, tugas yang tenggatnya 3 hari ke depan, laporan yang masih menunggu, kebiasaan hari ini sudah diisi atau belum. Satu RPC `guardian_overview()` baca-saja yang menggabungkan cakupan yang sudah ada | Migrasi RPC + komponen; tes PGlite untuk relasi dicabut dan murid nonaktif |
+| C-1 | Dashboard tidak menjawab "ananda hari ini bagaimana?" tanpa membuka beberapa halaman | **Usulan**: kartu *Ringkasan ananda* per anak di atas dashboard: status hadir hari ini, tugas yang tenggatnya 3 hari ke depan, laporan yang masih menunggu, kebiasaan hari ini sudah diisi atau belum. RPC `guardian_overview()` **siap** di `ai/claude-desain-sistem-db` (`20261231100400`), belum di produksi | Tinggal komponen kartu |
 | C-2 | Pemilih ananda berulang di setiap halaman | **Usulan**: pemilih ananda global di header wali, disimpan di state sesi (bukan di localStorage agar tidak terbawa ke akun lain di perangkat yang sama) | Frontend saja |
 | C-3 | Izin untuk hari mendatang tidak bisa dikirim | **Keputusan**: izinkan tanggal sampai N hari ke depan. Laporan menunggu sampai sesi absensi tanggal itu dibuka, lalu ditandai di daftar sesi guru (G-12) | UI + validasi tanggal di CHECK/RPC |
 | C-4 | Laporan yang tidak pernah ditindaklanjuti | **Usulan**: pengingat ke guru setelah 2 hari sekolah; laporan menunggu tampil di dashboard kepala sekolah | Job terjadwal atau pemeriksaan saat dashboard dimuat |
 | C-5 | Wali tidak tahu ananda tercatat Alpa | **Keputusan**: kirim notifikasi saat status `absent` disimpan tanpa laporan wali. Perlu persetujuan sekolah karena menambah beban komunikasi | Trigger fanout baru |
 | C-6 | Kehadiran hanya 30 catatan | **Keputusan**: rekap per bulan (jumlah H/S/I/A) dengan pemilih bulan | Parameter bulan di RPC |
-| C-7 | Koreksi nilai tidak diberitahukan | **Usulan**: notifikasi umum "Hasil asesmen ananda diperbarui" saat `assessment_result_events` mencatat koreksi | Trigger fanout |
+| C-7 | Koreksi nilai tidak diberitahukan | Notifikasi umum "Hasil asesmen diperbarui" saat nilai pada asesmen terbit dikoreksi. **Siap** di `ai/claude-desain-sistem-db`, belum di produksi | Trigger `20261231100500` |
 | C-8 | Notifikasi hanya di aplikasi | **Keputusan**: email ringkasan harian atau WhatsApp. WhatsApp butuh penyedia berbayar dan persetujuan data anak | Infrastruktur baru |
 | C-9 | Status penautan tidak jelas bagi wali baru | **Usulan**: kartu langkah di dashboard pending/belum tertaut: (1) email terverifikasi, (2) peran ditetapkan, (3) ananda ditautkan, dengan daftar dokumen yang dibawa ke sekolah | Frontend; status dibaca dari profil sendiri |
 | C-10 | Komunikasi tanpa jam layanan | **Usulan**: jam layanan di profil sekolah; pesan di luar jam tetap terkirim, guru diberi tahu pada jam berikutnya | Kolom profil sekolah + logika fanout |
@@ -285,6 +285,8 @@ Rancangan kartu *Ringkasan ananda* (C-1):
 +--------------------------------------------------+
 ```
 
+`guardian_overview()` mengembalikan satu baris per ananda aktif yang tertaut. `attendance_today` kosong berarti sesi belum dibuka, sedangkan `status` kosong berarti sesi ada tetapi belum diisi. RPC ini tidak memuat apakah tugas sudah dikumpulkan, karena RBAC tidak memberi wali akses ke pengumpulan tugas.
+
 Prinsip yang tetap berlaku untuk semua usulan: data dari RPC yang memeriksa relasi setiap permintaan, isi notifikasi tetap umum, tanpa perbandingan antarmurid, dan keadaan kosong dibedakan dari nol.
 
 ## 9. Keputusan yang perlu pemilik
@@ -301,10 +303,10 @@ Prinsip yang tetap berlaku untuk semua usulan: data dari RPC yang memeriksa rela
 
 ## 10. Urutan penerapan yang disarankan
 
-1. **Rilis perbaikan jenis laporan** (W-08b): review dan merge branch `ai/claude-laporan-wali-jenis`, lalu `db push` setelah persetujuan pemilik. Dampak terbesar pada rekap absensi.
+1. **Rilis perbaikan jenis laporan** (W-08b): selesai, sudah di produksi.
 2. **Kartu langkah penautan** (C-9) dan **pemilih ananda global** (C-2): frontend saja, tanpa migrasi.
-3. **RPC `guardian_overview()` dan kartu Ringkasan ananda** (C-1): satu migrasi baca-saja, tes PGlite untuk wali tanpa relasi, relasi dicabut, murid nonaktif, dan dua ananda di kelas berbeda.
-4. **Pengingat laporan menunggu** (C-4) dan **notifikasi koreksi nilai** (C-7).
+3. **Kartu Ringkasan ananda** (C-1): RPC `guardian_overview()` sudah siap di `ai/claude-desain-sistem-db`; tinggal kartunya.
+4. **Pengingat laporan menunggu** (C-4). Notifikasi koreksi nilai (C-7) sudah siap di `ai/claude-desain-sistem-db`.
 5. Setelah K-3 sampai K-6 diputuskan: batas tanggal, izin hari mendatang, notifikasi Alpa, rekap bulanan.
 6. Kanal di luar aplikasi (C-8) dan login non-email (K-1) paling akhir karena butuh layanan pihak ketiga dan kajian data anak.
 

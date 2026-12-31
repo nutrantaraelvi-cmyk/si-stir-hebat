@@ -2,19 +2,21 @@
 
 Satu-satunya sumber angka dan status terkini. Riwayat lengkap 10–25 November 2026 ada di [archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md](archive/PROJECT_STATUS_RIWAYAT_2026-11-10_sd_2026-11-25.md). Perbarui bagian di bawah ini; jangan menambah entri bertanggal panjang. Rincian perubahan masuk ke [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
-Diperbarui: 27 Desember 2026 (WITA).
+Diperbarui: 31 Desember 2026 (WITA).
 
 **Launch bertahap: guru 5 Januari 2027, wali menyusul (D19).** Urutan langkahnya ada di [GO_LIVE_2027-01.md](GO_LIVE_2027-01.md), keputusannya D16-D35 di [DECISIONS.md](DECISIONS.md).
 
 - **PR 1** `ai/claude-unslop-dashboard` ke `main`: seluruh pekerjaan launch. **PR 2** `ai/claude-privasi-galat`, di atas PR 1: Kebijakan Privasi, persetujuan saat daftar, dan catatan galat; digabung setelah pemilik membaca teksnya.
-- **Yang menahan fase guru:** project produksi dijeda sejak sekitar 23 Desember, pengaturan build Cloudflare, branch default GitHub, UAT lima peran, dan uji restore.
+- **Yang menahan fase guru:** pengaturan build Cloudflare, branch default GitHub, UAT lima peran, cadangan produksi pertama (belum ada), dan uji restore.
 - **Yang hanya menahan fase wali:** domain, SMTP, PR 2, dan CAPTCHA Turnstile.
-- Migration yang belum diterapkan di produksi: `20261222090000`, `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000` dari PR 2, lima migration perbaikan celah (`20261225090000` sampai `20261225090400`), dan izin skrip pembuatan akun (`20261226090000`). Yang terakhir wajib menyertai `20261224090000`; tanpa itu akun guru tidak bisa dibuat. Migration WITA (`20261224100000`) harus terpasang sebelum aplikasi dipakai.
+- Produksi berisi 66 migration, terakhir `20261226090000` (dicek 31 Desember), dan skemanya identik dengan repo. Yang belum diterapkan dan sudah siap: `20261230090000` sampai `20261230090300` (penghambat rilis) dan `20261231100000` sampai `20261231100500` (desain sistem). `20261227090000` dan `20261228090000` ada di branch lain dan bernomor lebih kecil, jadi diterapkan lebih dulu atau diberi nomor baru.
+- **Leaked password protection tidak aktif, dan itu mengikuti paket Free.** Security Advisor produksi 31 Desember melaporkannya kembali. Fitur ini hanya ada di paket Pro ([dokumentasi](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)), sedangkan D17 menetapkan Free, jadi WARN ini diterima. Yang masih bisa diatur di Free: panjang minimal dan jenis karakter kata sandi, serta 2FA. Sisanya 21 WARN 0029 yang disengaja.
 
 ## Verifikasi lokal terakhir
 
 | Pemeriksaan | Hasil |
 | --- | --- |
+| Database disesuaikan dengan desain sistem (31 Desember, Claude) | Branch `ai/claude-desain-sistem-db` di atas `ai/claude-penghambat-rilis`. Node 24.23.0: **418/418** tes unit/database (dua bagian). Node 26: 76 migration dan 5 workflow OK, lint, tipe, build dan bundel OK. Playwright API tiruan untuk halaman yang berubah **64/64** di desktop dan ponsel. Belum diterapkan di produksi. |
 | Izin skrip pembuatan akun (27 Desember, Claude) | Branch `ai/claude-arsitektur-auth` di atas `c00a456`, Node 26.13.0, langkah dijalankan terpisah: 66 migration dan workflow OK, lint, tipe, **374/374** tes unit/database, build dan bundel OK. Tes browser tidak dijalankan karena kode aplikasi tidak berubah. Belum diuji terhadap Supabase sungguhan. |
 | Perbaikan celah digabung dengan branch launch `503afd6` (25 Desember, Claude) | Node 24.23.0, langkah dijalankan satu per satu: 65 migration dan 5 workflow OK, lint, tipe, build dan bundel OK, **369/369** tes unit/database di 56 berkas. Playwright API tiruan penuh, 606 tes di desktop dan ponsel: 605 lulus pada putaran pertama. Satu tes ponsel `deletion-requests` melewati batas 30 detik saat memori tersisa 250 MB; diulang 10/10 lulus, dan seluruh bagiannya 67/67 lulus. Belum diuji terhadap Supabase sungguhan. |
 | Perbaikan celah hasil audit (25 Desember, Claude) | Branch `ai/claude-celah-keamanan`, Node 24.23.0, langkah `npm run check` dijalankan satu per satu karena memori mesin: 65 migration dan 5 workflow OK, lint, tipe, **360/360** tes unit/database di 54 berkas (tes PGlite dengan `--liftoff-only --wasm-num-compilation-tasks=1`), build dan pemeriksaan bundel OK. Playwright API tiruan penuh **602/602** di desktop dan ponsel. Tes browser baru gagal 22 dari 36 pada kode lama. Belum diuji terhadap Supabase sungguhan. |
@@ -59,7 +61,7 @@ Rincian struktur: [ARSITEKTUR_DATABASE.md](ARSITEKTUR_DATABASE.md).
 
 ## Gate sebelum produksi (urut)
 
-1. Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih. **Selesai 6 Des 2026:** Advisor keamanan produksi tidak lagi melaporkan leaked password protection; yang tersisa hanya 21 WARN 0029 yang disengaja dan masing-masing dijaga di badan fungsi ([daftar per fungsi](ARSITEKTUR_DATABASE.md)). Migrasi `20261206090000` (WITH CHECK eksplisit) sudah diterapkan; kueri katalog tidak menemukan policy UPDATE/ALL tanpa `WITH CHECK`.
+1. Aktifkan leaked password protection, lalu jalankan Security Advisor sampai bersih. **Selesai 6 Des 2026, leaked password protection tidak aktif lagi per 31 Desember karena paket Free (lihat atas):** Advisor keamanan produksi tidak lagi melaporkan leaked password protection; yang tersisa hanya 21 WARN 0029 yang disengaja dan masing-masing dijaga di badan fungsi ([daftar per fungsi](ARSITEKTUR_DATABASE.md)). Migrasi `20261206090000` (WITH CHECK eksplisit) sudah diterapkan; kueri katalog tidak menemukan policy UPDATE/ALL tanpa `WITH CHECK`.
 2. Paket Pro dengan backup harian (D17), lalu **uji restore** setelah UAT dan sebelum data asli masuk (D33). **Terbuka.**
 3. Staging: dilonggarkan selama produksi belum berisi data nyata (D20). Dibuat sebagai pekerjaan pertama sesudah launch ([backlog](BACKLOG_SETELAH_LAUNCH.md)), karena wajib lagi untuk setiap migration sesudah data nyata masuk.
 4. UAT lima peran dengan akun Data Contoh ([PANDUAN_UAT.md](PANDUAN_UAT.md)), 31 Desember-2 Januari di produksi yang masih kosong. **Terbuka.**

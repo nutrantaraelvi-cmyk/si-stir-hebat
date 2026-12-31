@@ -17,8 +17,8 @@ Ukuran: **S** satu migration atau satu layar. **M** migration, layar, dan tes li
 | 1 | **Project staging** | Pemilik membuat project Supabase kedua. Agen menerapkan semua migration dan data contoh sesuai [RUNBOOK_STAGING_DAN_MIGRASI.md](RUNBOOK_STAGING_DAN_MIGRASI.md) bagian 3-4. Baris lain di bawah menunggu ini. | M |
 | 2 | **Dokumen pelindungan data (13)** | Draf penilaian dampak dan catatan kegiatan pemrosesan untuk ditinjau sekolah dan petugas PDP. Tanpa kode. | S |
 | 3 | **Huruf dilayani sendiri** | Berkas huruf dipindah ke `public/`, lalu Google Fonts dihapus dari `index.html`, `public/_headers`, `vercel.json`, `public/sw.js`, dan Kebijakan Privasi. IP pengunjung tidak lagi dikirim ke Google. | S |
-| 4 | **Draf asesmen tertutup bagi admin dan kepala sekolah (22)** | Policy `assessments_read`, `assessment_results_read`, dan `assessment_result_events_read` mensyaratkan `status = 'published'` untuk kedua peran itu. | S |
-| 5 | **Catatan wajib saat menolak koreksi absensi guru (31)** | `review_teacher_attendance_correction` menolak catatan kosong saat `decision = 'rejected'`; form kepala sekolah mewajibkannya. | S |
+| 4 | **Draf asesmen tertutup bagi admin dan kepala sekolah (22)** | Selesai di `ai/claude-desain-sistem-db`. Terapkan migration `20261231100000`. | S |
+| 5 | **Catatan wajib saat menolak koreksi absensi guru (31)** | Selesai di `ai/claude-desain-sistem-db`. Terapkan migration `20261231100100`. | S |
 
 ## Setelah fase guru stabil
 

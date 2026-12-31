@@ -79,7 +79,7 @@ sequenceDiagram
 
 | Kemungkinan | Hasil |
 | --- | --- |
-| Wali melaporkan ananda sakit atau izin | **Diperbaiki di branch `ai/claude-laporan-wali-jenis` (22 Desember), belum di produksi:** wali memilih Sakit/Izin, guru boleh mengganti saat konfirmasi, absensi tercatat sesuai jenis. Keadaan sebelumnya: Laporan hanya berisi alasan teks bebas, tanpa jenis. Persetujuan guru selalu menulis status `absent` (tampil "Alpa") dengan alasan "Verifikasi laporan wali: ...", di `review_guardian_absence_report` ([migrasi](../../supabase/migrations/20261120050000_guardian_absence_attendance.sql)). Murid yang sakit dengan surat dari wali tercatat Alpa di rekap. **Usulan:** tambah kolom jenis (`sick` / `excused`) pada laporan, wali memilihnya, guru boleh mengubahnya saat menyetujui, dan RPC menulis status sesuai jenis itu. Perlu migrasi baru dan tes PGlite |
+| Wali melaporkan ananda sakit atau izin | **Ada:** wali memilih Sakit/Izin, guru boleh mengganti saat konfirmasi, absensi tercatat sesuai jenis (`20261222090000_guardian_absence_kind.sql`). Laporan wali tidak pernah tercatat Alpa |
 | Guru sudah mengisi status sebelum laporan disetujui | Persetujuan menimpa status dengan `absent` lewat `save_attendance` dan tercatat di audit beserta alasan otomatis |
 | Wali yang sama mengirim dua laporan untuk murid dan tanggal sama | Ditolak oleh indeks unik selama laporan pertama masih `submitted` | 
 | Ayah dan ibu masing-masing mengirim laporan untuk tanggal sama | Keduanya masuk karena keunikan per akun wali; guru menyetujui satu dan menolak yang lain |
@@ -132,7 +132,7 @@ Ringkasan semua sel **Keputusan** dan **Celah** prioritas tinggi dari empat berk
 
 | Prioritas | Kode | Pertanyaan | Mengapa penting |
 | --- | --- | --- | --- |
-| Tinggi | S-10 | Laporan wali yang disetujui harus tercatat Sakit/Izin, bukan Alpa | Diperbaiki di branch; tinggal review, merge, dan `db push` ke produksi |
+| Selesai | S-10 | Laporan wali yang disetujui harus tercatat Sakit/Izin, bukan Alpa | Sudah di produksi |
 | Tinggi | A-01, K-06 | Bagaimana mengganti peran yang salah atau saat kepala sekolah berganti? | Saat ini tidak ada jalur di aplikasi |
 | Tinggi | P-05 | Wali tanpa email login dengan apa? | Menentukan berapa wali yang bisa ikut |
 | Tinggi | S-01 | Alur kenaikan kelas massal | Pekerjaan admin terbesar setiap Juli |

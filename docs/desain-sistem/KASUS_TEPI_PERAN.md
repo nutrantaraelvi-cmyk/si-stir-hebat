@@ -37,7 +37,7 @@ Bagian dari [desain sistem](README.md). Label status: **Ada**, **Celah**, **Kepu
 | --- | --- | --- | --- |
 | K-01 | Ingin mengembalikan supervisi ke tahap sebelumnya | Trigger menolak mundur tahap atau loncat lebih dari satu tahap | **Ada** (sengaja). Salah isi diperbaiki di tahap yang sama sebelum lanjut |
 | K-02 | Salah menerbitkan hasil supervisi | Setelah terbit, baris terkunci | **Celah**: tidak ada pembatalan terbit. Usulan: catatan koreksi sebagai event tambahan, bukan ubah baris |
-| K-03 | Membaca draf asesmen guru sebelum terbit | Diizinkan oleh policy saat ini | **Keputusan** (PD-06 di [RBAC draf](../RBAC_RESMI_DRAFT.md)) |
+| K-03 | Membaca draf asesmen guru sebelum terbit | Ditolak RLS untuk administrator dan kepala sekolah (D31 no. 22) | **Siap** di `ai/claude-desain-sistem-db` (`20261231100000`); di produksi draf masih terbaca |
 | K-04 | Membaca draf umpan balik tugas | Ditolak; hanya penulis (D2) | **Ada** |
 | K-05 | Memantau percakapan guru–wali karena ada keluhan | Tidak ada akses | **Keputusan** (PD-04): moderasi baca-saja dengan alasan tercatat, atau tetap tertutup |
 | K-06 | Kepala sekolah berganti (mutasi) | Akun lama tetap `principal`; akun baru perlu peran `principal`. Tidak ada batas satu kepala sekolah | **Celah** terkait A-01. Usulan: prosedur serah terima, nonaktifkan akun lama |
@@ -63,7 +63,7 @@ Bagian dari [desain sistem](README.md). Label status: **Ada**, **Celah**, **Kepu
 | G-12 | Laporan wali untuk tanggal di masa depan (izin acara keluarga) | Belum bisa disetujui sampai sesi tanggal itu dibuat | **Usulan**: biarkan menunggu, beri penanda di daftar sesi saat sesi dibuat |
 | G-13 | Lupa check-in atau check-out | Ajukan koreksi; berlaku setelah kepala sekolah setuju | **Ada** |
 | G-14 | Menekan check-in dua kali karena sinyal lambat | `request_id` sama menghasilkan satu tindakan | **Ada** |
-| G-15 | Salah nilai setelah asesmen terbit | Koreksi wajib alasan, tercatat di `assessment_result_events` | **Ada**. Wali yang sudah melihat nilai lama tidak diberi tahu otomatis; **Usulan** notifikasi koreksi nilai |
+| G-15 | Salah nilai setelah asesmen terbit | Koreksi wajib alasan, tercatat di `assessment_result_events` | **Ada**. Notifikasi koreksi ke murid dan wali **siap** di `ai/claude-desain-sistem-db`, belum di produksi |
 | G-16 | Nilai 0 dan nilai belum diisi | Dibedakan di layar dan ekspor | **Ada** |
 | G-17 | Penugasan dicabut di tengah semester | Guru kehilangan akses kelas itu; materi, nilai, dan jurnal tetap ada | **Ada**. Draf yang belum terbit tidak bisa dibuka lagi oleh guru itu; **Keputusan** siapa pemilik barunya |
 | G-18 | Modul ajar dikembalikan berkali-kali | Setiap transisi tercatat di `teaching_module_events` | **Ada** |
@@ -95,7 +95,7 @@ Bagian dari [desain sistem](README.md). Label status: **Ada**, **Celah**, **Kepu
 | W-06 | Ayah dan ibu mengisi kebiasaan hari yang sama bersamaan | Revisi kedua ditolak `40001` | **Ada** |
 | W-07 | Mengubah kebiasaan yang sudah divalidasi guru | Status kembali ke menunggu, jejak lama tersimpan | **Ada** |
 | W-08 | Laporan ketidakhadiran ditolak guru | Laporan tertutup; wali mendapat notifikasi | **Ada**. Wali mengirim laporan baru bila perlu |
-| W-08b | Laporan "ananda sakit" disetujui guru | Kini tercatat sesuai jenis pilihan wali (Sakit/Izin), dapat diganti guru | **Diperbaiki** di branch `ai/claude-laporan-wali-jenis`, belum di produksi, lihat [S-10](SKENARIO_LINTAS_PERAN.md#s-10-laporan-ketidakhadiran-dari-wali-sampai-rekap) |
+| W-08b | Laporan "ananda sakit" disetujui guru | Tercatat sesuai jenis pilihan wali (Sakit/Izin), dapat diganti guru | **Ada**, lihat [S-10](SKENARIO_LINTAS_PERAN.md#s-10-laporan-ketidakhadiran-dari-wali-sampai-rekap) |
 | W-09 | Wali ingin mengoreksi laporan yang sudah dikirim | Tidak ada ubah atau hapus | **Ada** (sengaja). Hubungi guru lewat komunikasi |
 | W-10 | Kehadiran lebih dari 30 catatan terakhir | Portal hanya mengembalikan 30 catatan per anak | **Keputusan**: cukup, atau tambah rekap bulanan |
 | W-11 | Ingin membaca dokumen sekolah (misalnya kalender, RKT) | Tidak ada akses | **Keputusan** (PD-10) |

@@ -258,7 +258,7 @@ flowchart TD
 | Pembuatan tahun, kelas, keanggotaan baru | **Ada** (manual per murid) |
 | Kenaikan kelas massal | **Celah**. Usulan: RPC "salin kelas ke tahun berikutnya" dengan pratinjau dan pengecualian murid tinggal kelas |
 | Tabel `deletion_requests` dan `retention_policies` dengan CHECK konsistensi status | **Ada** di database |
-| Layar untuk mengajukan, memutuskan, dan mencatat pelaksanaan penghapusan | **Celah**: belum ada komponen di `src` yang memakai tabel ini (dicek 22 Desember) |
+| Layar untuk mengajukan, memutuskan, dan mencatat pelaksanaan penghapusan | **Ada**: `/penghapusan-data`, dengan notifikasi ke kepala sekolah |
 | Masa retensi data anak | **Keputusan** sementara, lihat [draf retensi](../DRAFT_RETENSI_DATA_ANAK.md) dan [prosedur operator](../PROSEDUR_RETENSI_OPERATOR.md) |
 
 ## 12. Desain sistem
@@ -357,7 +357,7 @@ erDiagram
 | --- | --- | --- | --- |
 | Tinggi | A-01 | Peran salah tidak bisa diubah | RPC `change_school_role(target, next_role, reason)`: khusus admin, wajib alasan, mencabut semua tautan aktif dan sesi akun, menulis `profile_role_changes`, menolak target administrator |
 | Tinggi | A-06 | Admin tunggal jadi titik gagal | Keputusan pemilik: minimal dua admin, prosedur operator tertulis di [runbook](../RUNBOOK_OPERASIONAL.md) |
-| Tinggi | — | Belum ada layar penghapusan data | Halaman `/penghapusan-data`: admin ajukan, kepala sekolah putuskan, admin catat pelaksanaan; status mengikuti CHECK tabel |
+| Selesai | — | Layar penghapusan data | `/penghapusan-data`: admin ajukan, kepala sekolah putuskan, admin catat pelaksanaan |
 | Sedang | P-03 | Pendaftar spam menumpuk | RPC `archive_pending_account(target, reason)`; akun diarsipkan, tidak dihapus, hilang dari antrean |
 | Sedang | A-10 | Antrean terpotong 200 | Paginasi kursor `created_at, profile_id` dan pencarian nama/email di RPC |
 | Sedang | A-07 | Reset 2FA hanya lewat dashboard Supabase | Edge Function admin reset faktor TOTP dengan audit, atau prosedur operator tertulis |

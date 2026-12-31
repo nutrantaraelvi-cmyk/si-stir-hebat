@@ -1,3 +1,30 @@
+## Database disesuaikan dengan desain sistem (Claude) - 31 Desember 2026
+
+Branch `ai/claude-desain-sistem-db`, di atas `ai/claude-penghambat-rilis`. Enam migration, **belum diterapkan di produksi**.
+
+Sebelum menulis apa pun, skema produksi dibandingkan dengan putar ulang 66 migration di PGlite: kolom, constraint, fungsi, indeks, policy, trigger, dan grant kolom identik. Jadi yang dokumen sebut "Ada" memang ada di produksi.
+
+- **Draf asesmen** (`20261231100000`). Administrator dan kepala sekolah hanya membaca asesmen, nilai, dan riwayat yang sudah terbit (D31 no. 22, K-03). Penyaring "Draf" di rekap akademik kini hanya tampil untuk guru.
+- **Alasan penolakan** (`20261231100100`). Menolak koreksi absensi guru wajib beralasan minimal 5 karakter, di RPC dan di formulir (D31 no. 31, K-12).
+- **Ringkasan per peran** (`20261231100200` sampai `20261231100400`). `principal_queue()`, `teacher_today_summary()`, dan `guardian_overview()`. Kontraknya di [API_CONTRACT.md](API_CONTRACT.md#ringkasan-per-peran). Halaman yang memakainya belum dibuat.
+- **Kabar koreksi nilai** (`20261231100500`). Murid dan walinya dikabari saat nilai pada asesmen terbit berubah, tanpa memuat nilai (C-7, G-15).
+- **Dokumen desain.** Label yang basi diperbaiki: jenis Sakit/Izin, layar dan notifikasi permintaan penghapusan sudah di produksi.
+
+Keputusan teknis:
+
+- `principal_queue()` memakai hak pemanggil, bukan `security definer` seperti usul awal, karena kepala sekolah sudah boleh membaca semua tabelnya. Tidak ada WARN 0029 baru.
+- `guardian_overview()` tidak memuat apakah tugas sudah dikumpulkan, karena RBAC tidak memberi wali akses ke pengumpulan.
+- Yang sengaja tidak dikerjakan: usulan yang belum diputuskan pemilik atau dijadwalkan sesudah fase guru (perubahan jurnal, kenaikan kelas, izin hari mendatang, notifikasi Alpa, wali kelas, supervisi dua tahap).
+
+Temuan di branch lain: `20261223100000_scheduled_reminders.sql` di `ai/claude-pengingat-terjadwal` menghapus `deletion_request` dari CHECK notifikasi. Rinciannya di "Permintaan terbuka" [AI_COORDINATION.md](AI_COORDINATION.md).
+
+Verifikasi:
+
+- Node 24.23.0: **418/418** tes unit/database, dijalankan dalam dua bagian. Node 26: 76 migration dan 5 workflow OK, lint, tipe, build terisolasi dengan nilai sintetis CI, dan pemeriksaan bundel OK.
+- Playwright (API tiruan), desktop dan ponsel: absensi guru **32/32**, asesmen dan rekap akademik **32/32**. Suite penuh tidak dijalankan di mesin pemilik.
+- Putar ulang gabungan dengan migration `20261227090000`, `20261228090000`, dan `20261231090000` dari branch lain: tes RLS dan database **138/138**.
+- Belum diuji dengan akun sungguhan.
+
 ## Enam penghambat rilis hasil audit (Claude) - 30 Desember 2026
 
 Pemilik memilih cakupan ini serta aturan susulan dan "tidak ikut"; lihat [DECISIONS.md](DECISIONS.md).

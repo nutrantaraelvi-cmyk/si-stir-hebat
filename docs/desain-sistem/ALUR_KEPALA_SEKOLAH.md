@@ -101,7 +101,7 @@ stateDiagram-v2
 | Penegakan | RPC `review_teacher_attendance_correction(target_id, expected_revision, decision, note)` menolak selain `principal` (`42501`) | **Ada** |
 | Atomik | Penggantian jam, perubahan status koreksi, dan event `correction_approved`/`correction_rejected` dalam satu transaksi | **Ada** |
 | Konflik | `expected_revision` basi atau koreksi sudah diputuskan: `40001` | **Ada** |
-| Catatan | Opsional (0 sampai 1000 karakter), juga saat menolak | **Usulan**: wajibkan catatan minimal 5 karakter saat menolak, selaras dengan modul dan dokumen. Perlu migrasi |
+| Catatan | Saat menolak wajib minimal 5 karakter (`22023`), saat menyetujui opsional; paling banyak 1000 | **Siap** di `ai/claude-desain-sistem-db` (`20261231100100`), belum di produksi |
 | Notifikasi | Kepala sekolah saat diajukan, guru saat diputuskan | **Ada** |
 
 ### 3.4 Permintaan penghapusan data
@@ -112,17 +112,17 @@ sequenceDiagram
   participant DB as PostgreSQL
   actor K as Kepala sekolah
   A->>DB: Insert deletion_requests (pending)<br/>subjek, deskripsi, alasan
-  Note over DB,K: Belum ada notifikasi ke kepala sekolah
+  DB-->>K: notifikasi penting "Permintaan penghapusan"
   K->>DB: decide_deletion_request(id, setuju?, catatan 3..2000)
-  DB-->>A: (tanpa notifikasi)
+  DB-->>A: notifikasi keputusan
   A->>DB: execute_deletion_request(id, catatan) bila approved
 ```
 
 | Aspek | Perilaku | Status |
 | --- | --- | --- |
 | Database | Tabel, RLS baca admin dan kepala sekolah, RPC putuskan dan laksanakan, CHECK konsistensi status | **Ada** (`20261121090000_school_configuration.sql`) |
-| Layar | Tidak ada komponen di `src/` yang memanggil `deletion_requests` atau `decide_deletion_request` | **Celah**: alur ini belum bisa dijalankan dari aplikasi |
-| Notifikasi | Tidak ada trigger notifikasi untuk tabel ini | **Celah** |
+| Layar | `/penghapusan-data`: admin mengajukan dan mencatat pelaksanaan, kepala sekolah memutuskan | **Ada** |
+| Notifikasi | Trigger pada `deletion_requests` (`20261223090000_deletion_request_notifications.sql`) | **Ada** |
 | Pelaksanaan | `executed` hanya catatan; penghapusan sebenarnya dilakukan manual sesuai [prosedur retensi](../PROSEDUR_RETENSI_OPERATOR.md) | **Ada** (sengaja) |
 
 ## 4. Supervisi akademik
@@ -177,7 +177,7 @@ K-02 (salah terbit, tidak bisa dibatalkan) tetap berlaku. Usulan sebelumnya: cat
 | Kehadiran murid | `/absensi` | Baca semua kelas | **Ada** |
 | Kehadiran guru | `/absensi-guru` | Baca semua guru + antrean koreksi | **Ada** |
 | Jurnal mengajar | `/jurnal` | Baca | **Ada**, belum ditautkan dari ruang kepala sekolah |
-| Asesmen | `/asesmen` | Baca, termasuk draf (PD-06) | **Ada**, belum ditautkan; draf masih **Keputusan** |
+| Asesmen | `/asesmen` | Baca yang sudah terbit (D31 no. 22) | **Ada**, belum ditautkan. Di produksi draf masih terbaca sampai `20261231100000` dari `ai/claude-desain-sistem-db` diterapkan |
 | 7 Kebiasaan | `/kebiasaan` | Baca rekap tanpa peringkat (D6) | **Ada**, belum ditautkan |
 | Laporan ketidakhadiran wali | `/laporan-ketidakhadiran` | Baca; keputusan tetap di guru kelas | **Ada** |
 | Audit log | `/audit` | View `audit_log` gabungan | **Ada**, belum ditautkan dari ruang kepala sekolah |
@@ -218,9 +218,9 @@ Aturan tampilan:
 4. Setiap baris membuka halaman tujuan dengan filter status yang sesuai; halaman tujuan tetap memeriksa izin sendiri.
 5. Sapaan *Bapak/Ibu* ([panduan persona](../PANDUAN_PERSONA_RUANG.md)).
 
-### 6.3 Kontrak data yang diusulkan
+### 6.3 Kontrak data
 
-Perluas `dashboard_overview()` (atau buat `principal_queue()` khusus `principal`) dengan bentuk:
+**Siap** di `ai/claude-desain-sistem-db` (`20261231100200`), belum di produksi: RPC `principal_queue()` khusus `principal`, dengan bentuk:
 
 ```json
 {
@@ -237,7 +237,7 @@ Perluas `dashboard_overview()` (atau buat `principal_queue()` khusus `principal`
 }
 ```
 
-Hanya angka dan waktu, tanpa nama guru atau isi pengajuan, sama seperti ringkasan sekarang. Fungsi `security definer` dengan `search_path = ''` dan pemeriksaan peran di awal, mengikuti pola `dashboard_overview`. Admin tidak menerima blok `queue` karena admin bukan penyetuju.
+Hanya angka dan waktu, tanpa nama guru atau isi pengajuan, sama seperti ringkasan sekarang. Fungsinya `security invoker`: kepala sekolah sudah boleh membaca semua tabel ini lewat RLS, jadi tidak perlu hak pemilik. Peran lain, termasuk admin, ditolak `42501` karena bukan penyetuju. `oldest_at` modul dan dokumen diambil dari riwayat pengajuan, bukan `updated_at`, supaya tidak bergeser saat admin merapikan metadata. `stages` hanya menghitung supervisi yang belum terbit.
 
 ## 7. Notifikasi untuk kepala sekolah
 
@@ -247,7 +247,7 @@ Hanya angka dan waktu, tanpa nama guru atau isi pengajuan, sama seperti ringkasa
 | Dokumen diajukan | Semua `principal` | important | **Ada** |
 | Koreksi absensi guru diajukan | Semua `principal` kecuali pengaju | important | **Ada** |
 | Pengumuman terbit | Semua peran kecuali penulis | normal | **Ada** |
-| Permintaan penghapusan dibuat | Semua `principal` | important | **Celah** |
+| Permintaan penghapusan dibuat | Semua `principal` | important | **Ada** |
 | Pengajuan menunggu lebih dari 7 hari | Semua `principal` | normal, sekali per pengajuan | **Usulan** (butuh `pg_cron` atau dihitung saat dashboard dibuka) |
 | Target tindak lanjut supervisi terlewat | Kepala sekolah pembuat sesi | normal | **Usulan** |
 
@@ -260,8 +260,8 @@ Melengkapi K-01 sampai K-09 di [KASUS_TEPI_PERAN](KASUS_TEPI_PERAN.md#kepala-sek
 | Kode | Situasi | Perilaku sistem | Status |
 | --- | --- | --- | --- |
 | K-10 | Guru perlu membaca umpan balik supervisi selama masa tindak lanjut | Tidak bisa sampai terbit | **Keputusan**, lihat bagian 4 |
-| K-11 | Admin mengajukan penghapusan data, kepala sekolah tidak tahu | Tidak ada layar dan notifikasi | **Celah**, lihat 3.4 |
-| K-12 | Kepala sekolah menolak koreksi absensi tanpa alasan | Diizinkan (catatan opsional) | **Usulan**: wajibkan catatan saat menolak |
+| K-11 | Admin mengajukan penghapusan data, kepala sekolah tidak tahu | Layar `/penghapusan-data` dan notifikasi ke semua `principal` | **Ada**, lihat 3.4 |
+| K-12 | Kepala sekolah menolak koreksi absensi tanpa alasan | Ditolak `22023`; formulir meminta alasan minimal 5 karakter | **Siap** di `ai/claude-desain-sistem-db`, belum di produksi |
 | K-13 | Guru yang disupervisi dinonaktifkan sebelum terbit | Sesi tetap bisa dilanjutkan; setelah terbit guru tidak bisa membaca karena policy mensyaratkan `t.is_active` | **Ada**. **Usulan**: tampilkan peringatan di sesi bila guru sudah nonaktif |
 | K-14 | Ada dua akun `principal` (wakil atau kepala lama) | Keduanya menerima semua notifikasi dan bisa memutuskan; konflik ditangani `40001` | **Ada**. Terkait K-06: tetapkan siapa yang aktif |
 | K-15 | Kepala sekolah membuka `/audit` | Bisa membaca, tetapi tidak ada tautan dari ruangnya | **Usulan**: tautkan, dan tinjau aksi admin tiap bulan (S-35) |
@@ -273,10 +273,10 @@ Setiap tahap bisa dirilis sendiri dan mengikuti alur TDD repo (tes PGlite untuk 
 
 | Tahap | Isi | Perubahan | Perlu keputusan? |
 | --- | --- | --- | --- |
-| F1 | Tautkan `/audit`, `/jurnal`, `/kebiasaan`, `/sekolah` dari `PrincipalWorkspace`. `/asesmen` tidak ditautkan karena menu itu sengaja disembunyikan untuk kepala sekolah (temuan A-01) | Frontend saja | **Selesai** di branch `ai/claude-kepsek-f1-f3`, belum di-merge |
-| F2 | Meja keputusan: RPC antrean (6.3) + blok di dashboard | Migrasi + frontend | Ambang hari (usul 7) |
-| F3 | Layar permintaan penghapusan: admin membuat dan mencatat pelaksanaan, kepala sekolah memutuskan; trigger notifikasi | Frontend + migrasi `20261223090000` | **Selesai** di branch `ai/claude-kepsek-f1-f3`; migrasi belum diterapkan ke produksi |
-| F4 | Catatan wajib saat menolak koreksi absensi | Migrasi | Ya, konfirmasi aturan |
+| F1 | Tautkan `/audit`, `/jurnal`, `/kebiasaan`, `/sekolah` dari `PrincipalWorkspace`. `/asesmen` tidak ditautkan karena menu itu sengaja disembunyikan untuk kepala sekolah (temuan A-01) | Frontend saja | **Selesai** |
+| F2 | Meja keputusan: RPC antrean (6.3) + blok di dashboard | Migrasi + frontend | RPC **siap** di `ai/claude-desain-sistem-db`. Blok di dashboard belum dibuat; ambang lama 7 hari (D31 no. 31) |
+| F3 | Layar permintaan penghapusan: admin membuat dan mencatat pelaksanaan, kepala sekolah memutuskan; trigger notifikasi | Frontend + migrasi `20261223090000` | **Selesai**, migrasi sudah di produksi |
+| F4 | Catatan wajib saat menolak koreksi absensi | Migrasi + formulir | **Selesai** di `ai/claude-desain-sistem-db`, belum di produksi (D31 no. 31) |
 | F5 | Supervisi terbit dua tahap (opsi B) | Migrasi + frontend + notifikasi | Ya, pilih opsi A/B/C |
 | F6 | Pengingat pengajuan lama dan target tindak lanjut terlewat | Migrasi, mungkin `pg_cron` | Ya, cara penjadwalan |
 | F7 | Wajib 2FA dan prosedur serah terima kepala sekolah (K-06, K-16) | Auth + dokumen operasional | Ya |
@@ -286,8 +286,8 @@ Urutan yang disarankan: F1 dan F3 dulu (tanpa keputusan, menutup celah nyata), l
 ## 10. Keputusan yang diminta dari pemilik
 
 1. **Supervisi (K-10):** opsi A, B, atau C di bagian 4.
-2. **Ambang pengajuan lama:** 7 hari kalender, 5 hari sekolah, atau lainnya.
-3. **Catatan wajib saat menolak koreksi absensi (K-12):** ya atau tidak.
-4. **Draf asesmen (PD-06):** kepala sekolah tetap boleh membaca draf atau hanya yang terbit.
+2. **Ambang pengajuan lama:** diputuskan 7 hari (D31 no. 31).
+3. **Catatan wajib saat menolak koreksi absensi (K-12):** diputuskan ya (D31 no. 31).
+4. **Draf asesmen (PD-06):** diputuskan hanya yang terbit (D31 no. 22).
 5. **Jumlah akun kepala sekolah (K-06, K-14):** satu aktif saja, atau boleh ada wakil dengan hak yang sama.
 6. **2FA wajib untuk kepala sekolah (K-16).**

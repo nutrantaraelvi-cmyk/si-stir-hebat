@@ -153,7 +153,7 @@ stateDiagram-v2
 
 - Yang boleh memutuskan: guru dengan penugasan aktif di kelas murid itu. Selain itu RPC menolak dengan `Teacher assignment required`.
 - Tanggal tanpa sesi ditolak (G-10), tanggal dengan dua sesi ditolak sebagai ambigu (G-11).
-- Pemetaan jenis laporan ke status absensi (Sakit/Izin) ada di branch `ai/claude-laporan-wali-jenis`, belum di produksi. Di produksi, persetujuan masih menulis Alpa ([S-10](SKENARIO_LINTAS_PERAN.md#s-10-laporan-ketidakhadiran-dari-wali-sampai-rekap)).
+- Status absensi mengikuti jenis laporan (Sakit/Izin), yang boleh diganti guru saat konfirmasi. Sudah di produksi ([S-10](SKENARIO_LINTAS_PERAN.md#s-10-laporan-ketidakhadiran-dari-wali-sampai-rekap)).
 
 ### 5.3 Kehadiran guru dan koreksi
 
@@ -215,7 +215,7 @@ stateDiagram-v2
 
 KKM dan pengaturan nilai datang dari `grading_settings` yang diisi admin di `/sekolah`.
 
-**Usulan:** beri tahu wali bila nilai yang sudah mereka lihat dikoreksi (G-15).
+Koreksi nilai pada asesmen terbit dikabarkan ke murid dan walinya tanpa memuat nilai (G-15). **Siap** di `ai/claude-desain-sistem-db` (`20261231100500`), belum di produksi.
 
 ### 5.7 Modul ajar dan dokumen sekolah
 
@@ -298,12 +298,12 @@ Prinsip: guru membuka aplikasi di sela mengajar, sering dari ponsel. Layar perta
 | Bagian | Sumber data | Status |
 | --- | --- | --- |
 | Sapaan + tombol check-in/out | `teacher_attendance` hari ini | **Usulan** (kini hanya kartu menu ke `/absensi-guru`) |
-| Perlu tindakan hari ini | Hitungan sesi belum dibuka, laporan `submitted`, pengumpulan tanpa umpan balik terbit, modul/dokumen `returned`/`needs_revision`, kebiasaan `pending` | **Usulan** |
+| Perlu tindakan hari ini | Hitungan sesi belum dibuka, laporan `submitted`, pengumpulan tanpa umpan balik terbit, modul/dokumen `returned`/`needs_revision`, kebiasaan `pending` | RPC **siap**, tampilan **Usulan** |
 | Jadwal hari ini dengan tanda absensi dan jurnal | `lesson_schedules` + sesi + jurnal tanggal itu | **Usulan** |
 | Pintasan yang bisa diatur | `PersonalizedShortcuts` | **Ada** |
 | Empat kelompok layanan | `TeacherWorkspace` | **Ada** |
 
-Agar "Perlu tindakan" murah dan konsisten dengan RLS, **usulan** satu RPC baca `teacher_today_summary()` yang mengembalikan hitungan saja (tanpa data murid), dijalankan dengan hak pemanggil (`security invoker`) sehingga cakupannya otomatis sama dengan RLS guru.
+RPC baca `teacher_today_summary()` mengembalikan hitungan saja (tanpa data murid) dan dijalankan dengan hak pemanggil (`security invoker`), sehingga cakupannya otomatis sama dengan RLS guru. **Siap** di `ai/claude-desain-sistem-db` (`20261231100300`), belum di produksi. Pada hari libur sekolah absensi dan jurnal tidak ditagih; `lessons_today` 0 berarti tidak ada jadwal, bukan semua sudah beres.
 
 Panduan tulisan mengikuti [persona](../PANDUAN_PERSONA_RUANG.md): sapaan *Anda*, kata kerja di tombol ("Buka absensi", bukan "Absensi"), dan pesan galat database diterjemahkan, misalnya `An attendance session and roster are required` menjadi "Buka sesi absensi tanggal ini dulu, lalu setujui laporan."
 
@@ -318,8 +318,8 @@ Panduan tulisan mengikuti [persona](../PANDUAN_PERSONA_RUANG.md): sapaan *Anda*,
 | Sedang | J-02 | Jurnal lama tidak terbaca setelah penugasan berakhir | Hak baca berdasarkan `created_by` | Migrasi, tes RLS |
 | Sedang | - | Tidak ada konsep wali kelas: semua guru di kelas setara untuk laporan wali dan kebiasaan | Tandai satu penugasan per kelas sebagai wali kelas, antrean laporan dan kebiasaan diarahkan ke sana | **Keputusan**, migrasi |
 | Sedang | G-17, S-04 | Draf guru yang berhenti menjadi yatim | Serah terima draf oleh admin ke guru pengganti, tercatat | **Keputusan** |
-| Sedang | - | Dashboard tidak menunjukkan pekerjaan yang menunggu | Bagian "Perlu tindakan" + `teacher_today_summary()` | Migrasi kecil, kode klien |
-| Rendah | G-15 | Wali tidak tahu nilai dikoreksi | Notifikasi koreksi nilai | Trigger notifikasi |
+| Sedang | - | Dashboard tidak menunjukkan pekerjaan yang menunggu | Bagian "Perlu tindakan" yang membaca `teacher_today_summary()` | RPC siap; tinggal kode klien |
+| Rendah | G-15 | Wali tidak tahu nilai dikoreksi | Notifikasi koreksi nilai | Selesai di `ai/claude-desain-sistem-db`, belum di produksi |
 | Rendah | G-20 | Pesan wali tengah malam | Jam layanan komunikasi di profil sekolah | **Keputusan** |
 | Rendah | - | Guru tidak bisa menanggapi hasil supervisi | Kolom tanggapan guru setelah terbit | Migrasi |
 

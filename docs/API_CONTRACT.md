@@ -118,6 +118,8 @@ function tautanNotifikasi(item): { to: string; label: string } | null // assessm
 
 **Asesmen terbit** (migration `20261129090000`): transisi `draft -> published` tetap lewat `UPDATE assessments set status='published'` dengan kunci `revision`. Trigger `assessment_published_notification` (AFTER UPDATE OF status, satu transaksi dengan publikasi) memberi tahu `distinct` penerima dari snapshot `assessment_results` x `student_audience` saat terbit: murid aktif berakun `student` dan wali terverifikasi berperan `parent`. Akun pending, siswa nonaktif, relasi yang dicabut, murid di luar snapshot, dan guru penulis tidak diberi tahu. `event_key = assessment:<id>:published`; constraint unik `(recipient_profile_id, event_key)` + `ON CONFLICT DO NOTHING` menjamin paling banyak satu notifikasi per penerima. Simpan draf, publikasi gagal, dan koreksi nilai setelah terbit tidak membuat notifikasi. Judul/isi umum: "Hasil asesmen diterbitkan".
 
+**Nilai dikoreksi** (migration `20261231100500`): bila `score` atau `not_participating` berubah pada asesmen yang sudah terbit, murid dan walinya menerima notifikasi kategori `assessment` dengan referensi asesmen itu. Setiap koreksi satu notifikasi per penerima. Perubahan umpan balik saja tidak mengirim apa pun.
+
 Penerima hanya membaca notifikasinya sendiri. Notifikasi bersifat in-app dan tidak boleh berisi nama lengkap, nilai, alasan absen, isi komunikasi, atau konten sensitif lain; gunakan kategori, pesan umum, dan tautan ke halaman berotorisasi. Trigger sumber: pengumuman terbit, perubahan status dokumen/modul ajar/supervisi, laporan absen wali, pesan baru, materi/tugas, umpan balik tugas, koreksi absensi guru, usulan jadwal, akun, dan asesmen terbit.
 
 ## Pengajuan perubahan data murid
@@ -206,7 +208,7 @@ function daftarKoreksiAbsensiGuru(client: SupabaseClient,
 function namaGuruAbsensi(client: SupabaseClient, profileIds: readonly string[]): Promise<Record<string, string>>
 ```
 
-Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti WITA (`Asia/Makassar`).
+Check-in/out menggunakan `requestId` idempoten. Guru aktif mengajukan koreksi dengan `request_id` stabil untuk retry; hanya kepala sekolah yang menyetujui/menolak. Administrator tidak menyetujui koreksi. Siswa, wali, pending, dan anonim tidak dapat mencatat atau meninjau. Semua batas peran, tanggal, dan transisi status ditegakkan RPC/RLS. Tanggal operasional mengikuti WITA (`Asia/Makassar`). Menolak koreksi wajib beralasan minimal 5 karakter (`22023`); menyetujui tidak.
 
 Koreksi boleh mengusulkan jam masuk saja, jam keluar saja, atau keduanya; `null` berarti jam tercatat tidak diubah. RPC menolak `22023` bila tanggal usulan berbeda dari `attendance_on` atau bila hasil akhirnya membuat jam keluar lebih awal dari jam masuk. Hari tanpa catatan juga boleh dikoreksi, asalkan jam masuk diusulkan (`P0002` bila tidak); catatannya baru dibuat saat kepala sekolah menyetujui (migration `20261230090000`). `namaGuruAbsensi` dipakai kepala sekolah dan administrator agar catatan dan koreksi tampil dengan nama guru.
 
@@ -263,6 +265,36 @@ function getDashboardOverview(client: SupabaseClient): Promise<DashboardOverview
 ```
 
 `getDashboardOverview` memanggil RPC tunggal `dashboard_overview()` untuk administrator/kepala sekolah. Peran lain/pending tidak memanggil RPC ini. RLS dan RPC membatasi hasil; UI hanya merender ringkasan yang diterima.
+
+## Ringkasan per peran
+
+Tiga RPC baca, tanpa parameter. Belum ada halaman yang memanggilnya. Migration `20261231100200` sampai `20261231100400`, belum diterapkan di produksi.
+
+```ts
+type Antrean = { pending: number; oldest_at: string | null }
+// principal_queue(): hanya kepala sekolah, peran lain 42501
+type PrincipalQueue = {
+  queue: { teaching_modules: Antrean; school_documents: Antrean; teacher_attendance_corrections: Antrean; deletion_requests: Antrean }
+  supervision: { stages: Record<'1' | '2' | '3' | '4', number>; follow_up_overdue: number } // hanya yang belum terbit
+}
+// teacher_today_summary(): hanya guru dengan data guru aktif, selain itu 42501
+type TeacherTodaySummary = {
+  day: string; is_holiday: boolean; lessons_today: number
+  attendance: { classes_today: number; unopened: number }; journals_missing: number
+  absence_reports_submitted: number; submissions_without_feedback: number
+  teaching_modules_returned: number; school_documents_needs_revision: number; habits_pending: number
+}
+// guardian_overview(): satu baris per anak aktif yang tertaut; peran lain menerima []
+type GuardianOverview = {
+  id: string; name: string; class_name: string | null
+  attendance_today: { status: string | null; updated_at: string | null } | null // null: sesi belum dibuka
+  tasks_due: { count: number; nearest_due_on: string | null } // hari ini sampai 3 hari ke depan
+  pending_reports: number // laporan milik wali itu sendiri
+  habit_today: 'pending' | 'validated' | null // null: belum diisi
+}[]
+```
+
+"Hari ini" memakai WITA. Pada hari libur sekolah `lessons_today`, `attendance`, dan `journals_missing` bernilai 0 dan `is_holiday` bernilai `true`. Bedakan `lessons_today: 0` (tidak ada jadwal) dari `unopened: 0` (semua sesi sudah dibuka).
 
 ## Status kontrak
 

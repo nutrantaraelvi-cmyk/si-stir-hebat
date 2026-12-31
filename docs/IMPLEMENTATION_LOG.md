@@ -1,3 +1,10 @@
+## Dokumen acuan edisi proyek (Claude) - 31 Desember 2026
+
+- Folder baru [acuan-disesuaikan/](acuan-disesuaikan/README.md): PRD, UI/UX, database, RBAC, API, arsitektur sistem, dan ringkasan beserta prompt desain dari pemilik, dicocokkan dengan DECISIONS sampai D41 dan kode `8f7ea75`. Teks asli di `references/` tidak diubah.
+- Tiap kebutuhan diberi status Ada, Berubah, Belum ada, Tidak dikerjakan, atau Menunggu sekolah.
+- Fakta di dokumen lain yang sudah usang dan belum dibetulkan: PROJECT_STATUS menulis 58 tabel (hitungan dari migration 57) dan produksi masih dijeda; GO_LIVE menulis 65 migration sedangkan repo berisi 66; DESIGN_READ masih memakai palet lama; SHA-256 PRD di `references/README.md` berasal dari sebelum ejaan nama dibetulkan.
+- Diperiksa dengan skrip: tautan dan jangkar, rute, nama tabel, RPC, bucket, dan warna cocok dengan kode; tidak ada nama orang, email, atau nomor telepon. Tes aplikasi tidak dijalankan karena kode tidak berubah.
+
 ## Halaman masuk tetap terlihat saat peran diganti, dan panduan rilis (Claude) - 30 Desember 2026
 
 - Panel masuk dan daftar menjadi transparan setelah peran diganti, karena React menulis ulang `className` dan menghapus penanda animasi `is-in`. Penandanya sekarang atribut `data-am="in"`. Kode baru jangan memakai `is-in`.

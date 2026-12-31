@@ -14,6 +14,7 @@ Mulai dari tiga berkas pertama. Dokumen bertanggal yang sudah tidak berlaku ada 
 ## Produk dan acuan
 
 - [references/](references/README.md): tujuh dokumen acuan (PRD, RBAC, Database, API, UI/UX, Implementasi, SAD) beserta hierarki otoritas.
+- [acuan-disesuaikan/](acuan-disesuaikan/README.md): tujuh dokumen rancangan yang sudah dicocokkan dengan keputusan pemilik dan kode, dengan status tiap kebutuhan.
 - [PRD_OPERASIONAL.md](PRD_OPERASIONAL.md), [RBAC_MATRIX.md](RBAC_MATRIX.md) (dari policy RLS aktual), [RBAC_RESMI_DRAFT.md](RBAC_RESMI_DRAFT.md).
 - [API_CONTRACT.md](API_CONTRACT.md): kontrak API per modul.
 - [MANUAL_PENGGUNA.md](MANUAL_PENGGUNA.md).

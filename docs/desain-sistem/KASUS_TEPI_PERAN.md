@@ -39,7 +39,7 @@ Bagian dari [desain sistem](README.md). Label status: **Ada**, **Celah**, **Kepu
 | K-02 | Salah menerbitkan hasil supervisi | Setelah terbit, baris terkunci | **Celah**: tidak ada pembatalan terbit. Usulan: catatan koreksi sebagai event tambahan, bukan ubah baris |
 | K-03 | Membaca draf asesmen guru sebelum terbit | Ditolak RLS untuk administrator dan kepala sekolah (D31 no. 22) | **Siap** di `ai/claude-desain-sistem-db` (`20261231100000`); di produksi draf masih terbaca |
 | K-04 | Membaca draf umpan balik tugas | Ditolak; hanya penulis (D2) | **Ada** |
-| K-05 | Memantau percakapan guru–wali karena ada keluhan | Tidak ada akses | **Keputusan** (PD-04): moderasi baca-saja dengan alasan tercatat, atau tetap tertutup |
+| K-05 | Memantau percakapan guru–wali karena ada keluhan | Tidak ada akses | **Diputuskan** (PD-04, D31 no. 23): tetap tertutup |
 | K-06 | Kepala sekolah berganti (mutasi) | Akun lama tetap `principal`; akun baru perlu peran `principal`. Tidak ada batas satu kepala sekolah | **Celah** terkait A-01. Usulan: prosedur serah terima, nonaktifkan akun lama |
 | K-07 | Kepala sekolah merangkap mengajar | Satu akun satu peran | **Keputusan**, lihat [S-03](SKENARIO_LINTAS_PERAN.md#s-03-satu-orang-dua-peran) |
 | K-08 | Banyak pengajuan menumpuk | Dashboard mendahulukan yang menunggu keputusan | **Ada**. **Usulan**: tenggat atau pengingat untuk pengajuan lebih dari 7 hari |
@@ -97,7 +97,7 @@ Bagian dari [desain sistem](README.md). Label status: **Ada**, **Celah**, **Kepu
 | W-08 | Laporan ketidakhadiran ditolak guru | Laporan tertutup; wali mendapat notifikasi | **Ada**. Wali mengirim laporan baru bila perlu |
 | W-08b | Laporan "ananda sakit" disetujui guru | Tercatat sesuai jenis pilihan wali (Sakit/Izin), dapat diganti guru | **Ada**, lihat [S-10](SKENARIO_LINTAS_PERAN.md#s-10-laporan-ketidakhadiran-dari-wali-sampai-rekap) |
 | W-09 | Wali ingin mengoreksi laporan yang sudah dikirim | Tidak ada ubah atau hapus | **Ada** (sengaja). Hubungi guru lewat komunikasi |
-| W-10 | Kehadiran lebih dari 30 catatan terakhir | Portal hanya mengembalikan 30 catatan per anak | **Keputusan**: cukup, atau tambah rekap bulanan |
-| W-11 | Ingin membaca dokumen sekolah (misalnya kalender, RKT) | Tidak ada akses | **Keputusan** (PD-10) |
+| W-10 | Kehadiran lebih dari 30 catatan terakhir | Portal hanya mengembalikan 30 catatan per anak | **Diputuskan** (D31 no. 30): tambah rekap bulanan. Belum dikerjakan |
+| W-11 | Ingin membaca dokumen sekolah (misalnya kalender, RKT) | Tidak ada akses | **Diputuskan** (PD-10, D31 no. 23): tetap tertutup |
 | W-12 | Membandingkan kebiasaan ananda dengan teman | Tidak ada peringkat atau perbandingan (D6) | **Ada** (sengaja) |
 | W-13 | Anak pindah sekolah | Admin menonaktifkan registri dan melepas tautan | **Ada** sebagai prosedur operator, bukan otomatis |

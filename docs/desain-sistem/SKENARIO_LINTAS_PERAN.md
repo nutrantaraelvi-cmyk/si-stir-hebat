@@ -128,19 +128,21 @@ Contoh: wali mendapat notifikasi tugas, lalu relasinya dicabut. Notifikasi masih
 
 ## E. Daftar keputusan yang terkumpul
 
-Ringkasan semua sel **Keputusan** dan **Celah** prioritas tinggi dari empat berkas desain sistem. Urutan menurut dampak bagi operasi sekolah.
+Ringkasan semua sel **Keputusan** dan **Celah** prioritas tinggi dari empat berkas desain sistem. Urutan menurut dampak bagi operasi sekolah. Baris bertanda **Diputuskan** sudah dijawab di [DECISIONS.md](../DECISIONS.md) tanggal 24 Desember 2026, tetapi belum tentu sudah dikerjakan.
 
 | Prioritas | Kode | Pertanyaan | Mengapa penting |
 | --- | --- | --- | --- |
 | Selesai | S-10 | Laporan wali yang disetujui harus tercatat Sakit/Izin, bukan Alpa | Sudah di produksi |
-| Tinggi | A-01, K-06 | Bagaimana mengganti peran yang salah atau saat kepala sekolah berganti? | Saat ini tidak ada jalur di aplikasi |
-| Tinggi | P-05 | Wali tanpa email login dengan apa? | Menentukan berapa wali yang bisa ikut |
+| Tinggi | A-01, K-06 | Bagaimana mengganti peran yang salah atau saat kepala sekolah berganti? | **Diputuskan** D29: menyusul sesudah launch. Saat ini tidak ada jalur di aplikasi |
+| Tinggi | P-05 | Wali tanpa email login dengan apa? | **Diputuskan** D25: email keluarga |
 | Tinggi | S-01 | Alur kenaikan kelas massal | Pekerjaan admin terbesar setiap Juli |
 | Tinggi | A-06, A-07 | Prosedur darurat admin dan reset 2FA | Tanpa ini, satu HP hilang bisa mengunci sekolah |
-| Tinggi | S-28 | Jadwal uji restore backup | Gate produksi yang belum dilalui |
-| Sedang | G-02 | Guru pengganti | Terjadi hampir setiap minggu |
-| Sedang | S-03 | Guru yang juga wali | Umum di sekolah desa |
-| Sedang | M-01, M-02 | Kirim ulang dan terlambat mengumpulkan tugas | Menentukan beban guru dan rasa adil murid |
+| Tinggi | S-28 | Jadwal uji restore backup | **Diputuskan** D33: setelah UAT dan sebelum data asli, lalu tiap semester. Uji pertama belum dilakukan |
+| Sedang | G-02 | Guru pengganti | **Diputuskan** D31 no. 24: penugasan sementara dari administrator |
+| Sedang | S-03 | Guru yang juga wali | **Diputuskan** D31 no. 26: satu akun dengan relasi anak; sampai dikerjakan, dua akun |
+| Sedang | M-01, M-02 | Kirim ulang dan terlambat mengumpulkan tugas | **Diputuskan** D31 no. 28: boleh, dengan tanda terlambat dan versi lama disimpan |
 | Sedang | P-03 | Menolak pendaftar spam | Antrean admin tetap bersih |
 | Sedang | S-22 | Isian hilang saat sesi habis | Guru menulis jurnal dan modul panjang |
-| Rendah | K-03, K-05, W-10, W-11 | PD-04, PD-06, PD-10, batas portal 30 catatan | Kebijakan privasi, bukan pemblokir operasi |
+| Rendah | K-05, W-11 | PD-04, PD-10 | **Diputuskan** D31 no. 23: akses tetap seperti [RBAC_MATRIX.md](../RBAC_MATRIX.md) |
+| Rendah | W-10 | Batas portal 30 catatan | **Diputuskan** D31 no. 30: ada rekap bulanan |
+| Siap di branch | K-03 | Draf asesmen tertutup bagi administrator dan kepala sekolah | **Diputuskan** D31 no. 22; `20261231100000`, belum di produksi |

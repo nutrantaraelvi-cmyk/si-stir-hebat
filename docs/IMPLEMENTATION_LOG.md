@@ -22,8 +22,11 @@ Verifikasi:
 
 - Node 24.23.0: **418/418** tes unit/database, dijalankan dalam dua bagian. Node 26: 76 migration dan 5 workflow OK, lint, tipe, build terisolasi dengan nilai sintetis CI, dan pemeriksaan bundel OK.
 - Playwright (API tiruan), desktop dan ponsel: absensi guru **32/32**, asesmen dan rekap akademik **32/32**. Suite penuh tidak dijalankan di mesin pemilik.
-- Putar ulang gabungan dengan migration `20261227090000`, `20261228090000`, dan `20261231090000` dari branch lain: tes RLS dan database **138/138**.
-- Belum diuji dengan akun sungguhan.
+- CI pada `000b5d2` hijau, termasuk suite browser penuh di desktop dan ponsel serta Supabase lokal (`db`). `Workers Builds` gagal karena variabel build Cloudflare belum diisi, sama seperti di `main`.
+- Putar ulang gabungan dengan migration `20261227090000`, `20261228090000`, dan `20261231090000` (versi `468e574`) dari branch lain, Node 24: 10 berkas tes RLS dan database, **162/162**.
+- Belum diuji dengan akun sungguhan. Cakupan tes tidak diukur.
+
+Urutan rilis: satukan branch yang memuat migration bernomor lebih kecil, buat cadangan, terapkan migration menurut nomornya, baru naikkan frontend. Daftarnya di [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Enam penghambat rilis hasil audit (Claude) - 30 Desember 2026
 

@@ -264,7 +264,7 @@ Melengkapi K-01 sampai K-09 di [KASUS_TEPI_PERAN](KASUS_TEPI_PERAN.md#kepala-sek
 | K-12 | Kepala sekolah menolak koreksi absensi tanpa alasan | Ditolak `22023`; formulir meminta alasan minimal 5 karakter | **Siap** di `ai/claude-desain-sistem-db`, belum di produksi |
 | K-13 | Guru yang disupervisi dinonaktifkan sebelum terbit | Sesi tetap bisa dilanjutkan; setelah terbit guru tidak bisa membaca karena policy mensyaratkan `t.is_active` | **Ada**. **Usulan**: tampilkan peringatan di sesi bila guru sudah nonaktif |
 | K-14 | Ada dua akun `principal` (wakil atau kepala lama) | Keduanya menerima semua notifikasi dan bisa memutuskan; konflik ditangani `40001` | **Ada**. Terkait K-06: tetapkan siapa yang aktif |
-| K-15 | Kepala sekolah membuka `/audit` | Bisa membaca, tetapi tidak ada tautan dari ruangnya | **Usulan**: tautkan, dan tinjau aksi admin tiap bulan (S-35) |
+| K-15 | Kepala sekolah membuka `/audit` | Bisa membaca, dan tautannya ada di ruang kepala sekolah | **Ada**. **Usulan**: tinjau aksi admin tiap bulan (S-35) |
 | K-16 | Akun kepala sekolah dibobol | Bisa menyetujui semua pengajuan | **Keputusan** S-32: wajibkan 2FA untuk `principal` |
 
 ## 9. Rencana implementasi bertahap
@@ -281,7 +281,7 @@ Setiap tahap bisa dirilis sendiri dan mengikuti alur TDD repo (tes PGlite untuk 
 | F6 | Pengingat pengajuan lama dan target tindak lanjut terlewat | Migrasi, mungkin `pg_cron` | Ya, cara penjadwalan |
 | F7 | Wajib 2FA dan prosedur serah terima kepala sekolah (K-06, K-16) | Auth + dokumen operasional | Ya |
 
-Urutan yang disarankan: F1 dan F3 dulu (tanpa keputusan, menutup celah nyata), lalu F2, lalu sisanya setelah pemilik memutuskan.
+F1 dan F3 sudah selesai, dan F4 selesai di branch. Berikutnya blok meja keputusan di dashboard (F2), setelah migrationnya diterapkan.
 
 ## 10. Keputusan yang diminta dari pemilik
 

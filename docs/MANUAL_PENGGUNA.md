@@ -50,6 +50,8 @@ Aturan praktis:
   lingkungan produksi.
 - Jangan mengubah peran akun untuk sekadar menonaktifkan akses. Ikuti prosedur siswa keluar di
   `docs/PROSEDUR_RETENSI_OPERATOR.md`.
+- Asesmen tidak ada di menu administrator. Bila `/asesmen` dibuka langsung, yang tampil hanya asesmen
+  yang sudah diterbitkan guru.
 - Daftar panjang dapat terpotong; gunakan penanda "dipotong" dan pencarian/paginasi yang tersedia,
   bukan menyimpulkan bahwa data hilang.
 
@@ -58,7 +60,10 @@ Aturan praktis:
 - Dashboard menampilkan ringkasan sekolah dan status layanan.
 - Supervisi (`/supervisi`): menetapkan dan meninjau tahapan supervisi serta bukti.
 - Pengumuman, jadwal, jurnal, absensi, dan modul ajar tersedia untuk pemantauan.
-- Kepala sekolah tidak menyusun materi, tugas, atau asesmen.
+- Kepala sekolah tidak menyusun materi, tugas, atau asesmen, dan menu Asesmen tidak tampil.
+  Bila `/asesmen` dibuka langsung, yang tampil hanya asesmen yang sudah terbit.
+- **Absensi guru** (`/absensi-guru`): setujui atau tolak koreksi yang diajukan guru. Menolak wajib
+  disertai alasan minimal 5 karakter, supaya guru tahu apa yang perlu diperbaiki.
 
 ## 5. Guru
 
@@ -68,7 +73,8 @@ Aturan praktis:
 - **Modul ajar** (`/modul-ajar`): buat draf, ajukan untuk diperiksa, perbaiki bila dikembalikan.
 - **Materi dan tugas** (`/materi`, `/tugas`): terbitkan materi dan tugas; nilai dan beri umpan balik.
   Draf umpan balik hanya terlihat oleh penulisnya sampai diterbitkan.
-- **Asesmen** (`/asesmen`): susun asesmen, publikasikan nilai, ekspor rekap.
+- **Asesmen** (`/asesmen`): susun asesmen, publikasikan nilai, ekspor rekap. Draf hanya terlihat oleh
+  penulisnya. Bila nilai yang sudah terbit dikoreksi, murid dan walinya mendapat notifikasi tanpa angka nilai.
 - **Jadwal** (`/jadwal`): lihat jadwal kelas dan ajukan perubahan bila diizinkan.
 - **Supervisi** (`/supervisi`): lihat jadwal dan unggah bukti supervisi milik sendiri.
 - **Komunikasi** (`/komunikasi`): pesan internal sekolah; kirim ulang memakai ID yang sama jika

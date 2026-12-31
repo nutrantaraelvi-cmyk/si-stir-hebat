@@ -82,7 +82,7 @@ Catat ID kandidat, alias akun, perangkat, dan hasil tiap tahap. Jangan simpan QR
 | AD-09 | `/jadwal`: tambah jadwal; ubah satu jadwal. | Jadwal tersimpan dan tampil untuk peran pembaca; konflik validasi ditolak. | |
 | AD-10 | Minta G mengusulkan perubahan jadwal, lalu buka `/jadwal` sebagai A. | Satu usulan menunggu per jadwal; A dapat menyetujui/menerapkan atau menolak dengan alasan; G tidak dapat mengubah langsung. | |
 | AD-11 | `/absensi`: buka sesi dan rekap; periksa tombol isi/simpan. | A hanya membaca; rekap/CSV mengikuti data tersimpan; tidak ada tombol mengisi status. | |
-| AD-12 | `/jurnal`, `/modul-ajar`, `/materi`, `/tugas`, `/asesmen`. | A dapat membaca data yang diizinkan RLS; tidak ada tombol membuat/menyetujui kecuali yang memang tersedia; tidak dapat menulis absensi. | |
+| AD-12 | `/jurnal`, `/modul-ajar`, `/materi`, `/tugas`, `/asesmen`. | A dapat membaca data yang diizinkan RLS; asesmen draf milik G tidak tampil; tidak ada tombol membuat/menyetujui kecuali yang memang tersedia; tidak dapat menulis absensi. | |
 | AD-13 | Buka `/supervisi` dan `/ruang-orang-tua`. | Menu tidak tampil untuk A; akses URL langsung ditolak. | |
 | AD-14 | Dari lonceng administrator atau `/akun-sekolah`, buka **Verifikasi** untuk P-AKT. Pilih Kepala Sekolah, centang pemeriksaan identitas, dan pilih **Identitas cocok, lanjut ke langkah 2**. Periksa status P-AKT sebelum melanjutkan. Centang persetujuan aktivasi dan pilih **Aktifkan akun**. Masuk kembali sebagai P-AKT. | Setelah pencocokan, P-AKT masih berstatus menunggu. Setelah aktivasi, pesan berhasil tampil, akun keluar dari daftar tunggu, dan P-AKT masuk dengan peran Kepala Sekolah tanpa penautan registri. Akun P tetap tersedia untuk skenario akun menunggu. | |
 

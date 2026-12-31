@@ -11,6 +11,7 @@ import {
   daftarAbsensiGuru,
   daftarKoreksiAbsensiGuru,
   namaGuruAbsensi,
+  isRejectionNoteValid,
   tinjauKoreksiAbsensiGuru,
   type TeacherAttendance,
   type TeacherAttendanceCorrection,
@@ -197,6 +198,12 @@ export function TeacherAttendance() {
     const client = supabase
     if (!client || pageState.state !== 'ready' || !canReviewTeacherAttendance(pageState.role) || busy) return
     const note = (notes[item.id] ?? '').trim()
+    if (decision === 'rejected' && !isRejectionNoteValid(note)) {
+      setSuccess('')
+      setError('Alasan penolakan wajib diisi minimal 5 karakter.')
+      document.getElementById(`correction-note-${item.id}`)?.focus()
+      return
+    }
 
     setBusy(`review:${item.id}`)
     setError('')

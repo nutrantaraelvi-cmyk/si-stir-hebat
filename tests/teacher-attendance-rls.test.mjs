@@ -133,8 +133,24 @@ test('koreksi untuk hari tanpa catatan yang ditolak tidak meninggalkan catatan',
   await as('teacher')
   const correction = await propose('07:10', null)
   await as('principal')
-  await tinjauKoreksiAbsensiGuru(client, correction.id, correction.revision, 'rejected')
+  await tinjauKoreksiAbsensiGuru(client, correction.id, correction.revision, 'rejected', 'Data Contoh jam tidak cocok')
   assert.deepEqual(await rows('select 1 from public.teacher_attendance'), [])
+}))
+
+test('menolak koreksi wajib menyertakan alasan, menyetujui tidak', isolated(async () => {
+  await as('teacher')
+  const correction = await propose('07:10', null)
+  const review = (decision, note) => rows('select status,review_note from public.review_teacher_attendance_correction($1,$2,$3,$4)', [correction.id, correction.revision, decision, note])
+  await as('principal')
+  for (const note of [null, '', '1234', '  1234  ', '\n\t1234\n\t', '         ']) {
+    await db.exec('savepoint tolak')
+    await assert.rejects(review('rejected', note), invalid, JSON.stringify(note))
+    await db.exec('rollback to savepoint tolak')
+  }
+  await db.exec('savepoint tolak')
+  assert.deepEqual(await review('rejected', ' 12345 '), [{ status: 'rejected', review_note: '12345' }])
+  await db.exec('rollback to savepoint tolak')
+  assert.deepEqual(await review('approved', ''), [{ status: 'approved', review_note: '' }])
 }))
 
 test('dua koreksi untuk hari tanpa catatan dan absen yang menyusul menghasilkan satu catatan', isolated(async () => {

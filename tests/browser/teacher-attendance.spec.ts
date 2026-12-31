@@ -222,6 +222,24 @@ test('principal reviews a teacher correction', async ({ page }) => {
   expect(state.reviewIds).toEqual(['correction-one'])
 })
 
+test('kepala sekolah wajib menulis alasan sebelum menolak koreksi', async ({ page }) => {
+  const state = await mockSupabase(page, 'principal', [], [makeCorrection()])
+  await page.goto('/absensi-guru')
+  const note = page.getByLabel('Catatan keputusan untuk koreksi ini')
+  await expect(note).toHaveAccessibleDescription('Wajib diisi minimal 5 karakter bila koreksi ditolak.')
+  await note.fill('  1234  ')
+  await page.getByRole('button', { name: 'Tolak koreksi' }).click()
+  await expect(page.getByRole('alert')).toContainText('Alasan penolakan wajib diisi minimal 5 karakter.')
+  await expect(note).toBeFocused()
+  expect(state.reviewIds).toEqual([])
+
+  await note.fill('Data Contoh jam tidak sesuai')
+  await page.getByRole('button', { name: 'Tolak koreksi' }).click()
+  await expect(page.getByText('Koreksi absensi ditolak; absensi tidak berubah.')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(state.reviewIds).toEqual(['correction-one'])
+})
+
 for (const role of ['parent', 'student', 'pending'] as const) {
   test(`${role} cannot open teacher attendance`, async ({ page }) => {
     const state = await mockSupabase(page, role, [], [])

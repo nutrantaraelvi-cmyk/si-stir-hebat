@@ -76,8 +76,12 @@ export async function ajukanKoreksiAbsensiGuru(client: SupabaseClient, input: {
   return data as TeacherAttendanceCorrection
 }
 
+/** Sama dengan syarat RPC: menolak koreksi tanpa alasan dijawab 22023. */
+export const isRejectionNoteValid = (note: string) => Array.from(note.trim()).length >= 5
+
 export async function tinjauKoreksiAbsensiGuru(client: SupabaseClient, id: string, revision: number, decision: 'approved' | 'rejected', note = ''): Promise<TeacherAttendanceCorrection> {
   if (!id.trim() || !Number.isSafeInteger(revision) || revision < 0 || Array.from(note.trim()).length > 1000) throw new Error('Identitas atau revisi koreksi tidak valid.')
+  if (decision === 'rejected' && !isRejectionNoteValid(note)) throw new Error('Alasan penolakan wajib diisi minimal 5 karakter.')
   const { data, error } = await client.rpc('review_teacher_attendance_correction', {
     target_id: id,
     expected_revision: revision,

@@ -21,6 +21,8 @@ test('teacher correction API checks payload and forwards optimistic revision', a
   await ajukanKoreksiAbsensiGuru(client, {
     request_id: 'req', attendance_on: '2026-11-20', proposed_check_in_at: '2026-11-20T08:00:00+07:00', proposed_check_out_at: null, reason: 'Alasan koreksi',
   })
+  await assert.rejects(tinjauKoreksiAbsensiGuru(client, 'correction-1', 3, 'rejected', ' 1234 '), /minimal 5 karakter/)
+  assert.equal(calls.length, 1)
   await tinjauKoreksiAbsensiGuru(client, 'correction-1', 3, 'approved', 'Sesuai bukti')
   assert.equal(calls[0][0], 'request_teacher_attendance_correction')
   assert.equal(calls[0][1].requested_reason, 'Alasan koreksi')

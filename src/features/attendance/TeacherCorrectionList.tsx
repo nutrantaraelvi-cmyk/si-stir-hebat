@@ -42,7 +42,8 @@ export function TeacherCorrectionList({ role, corrections, names, hasMore, statu
         <p className="help">Usulan masuk {item.proposed_check_in_at ? formatTime(item.proposed_check_in_at) : 'tetap'}, keluar {item.proposed_check_out_at ? formatTime(item.proposed_check_out_at) : item.attendance_id ? 'tetap' : 'kosong'}. Diajukan {formatMoment(item.created_at)}.{item.review_note ? ` Catatan kepala sekolah: ${item.review_note}` : ''}</p>
         {isPrincipal(role) && item.status === 'pending' && <div className="announcement-editor">
           <label htmlFor={`correction-note-${item.id}`}>Catatan keputusan untuk koreksi ini</label>
-          <textarea id={`correction-note-${item.id}`} rows={2} maxLength={1000} value={notes[item.id] ?? ''} disabled={disabled} onChange={event => onNote(item.id, event.target.value)} />
+          <p className="help" id={`correction-note-help-${item.id}`}>Wajib diisi minimal 5 karakter bila koreksi ditolak.</p>
+          <textarea id={`correction-note-${item.id}`} aria-describedby={`correction-note-help-${item.id}`} rows={2} maxLength={1000} value={notes[item.id] ?? ''} disabled={disabled} onChange={event => onNote(item.id, event.target.value)} />
           <div className="button-row">
             <button className="button" type="button" disabled={disabled} onClick={() => onReview(item, 'approved')}>{busy === `review:${item.id}` ? 'Menyimpan…' : 'Setujui koreksi'}</button>
             <button className="button secondary" type="button" disabled={disabled} onClick={() => onReview(item, 'rejected')}>Tolak koreksi</button>

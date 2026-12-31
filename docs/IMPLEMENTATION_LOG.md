@@ -8,6 +8,15 @@ Branch `ai/claude-alasan-susulan`, di atas `ai/claude-penghambat-rilis` dan bran
 - Jurnal tidak berubah karena murid memang tidak bisa membacanya.
 - **Belum diterapkan di hosted.** Terapkan bersama empat migration `ai/claude-penghambat-rilis`, sebelum frontend-nya.
 
+## Halaman masuk dikosongkan setelah keluar dan saat ganti peran (Claude) - 31 Desember 2026
+
+- Email dan kata sandi tetap terlihat karena dua sebab terpisah. Setelah keluar, Chrome mengisi ulang akun tersimpan begitu halaman masuk terbuka. Saat ganti peran, aplikasi sendiri yang mempertahankan isian.
+- Kedua kolom kini `readOnly` sampai formulir disentuh, sehingga Chrome tidak mengisinya sendiri. Ganti peran mengosongkan email, kata sandi, dan pesan galat, lalu mengunci kolom lagi. Formulir juga dilepas selama ada sesi, supaya ketikan lama tidak muncul lagi setelah sesi dari tab lain ditutup.
+- Hanya `/login` yang berubah. Di `/daftar`, isian tetap dipertahankan saat peran diganti.
+- Tes Playwright yang mengisi `/login` harus mengeklik kolom Email dulu, karena `fill()` menunggu kolom yang bisa diedit.
+- Pengisian otomatis tidak aktif di Playwright, jadi diperiksa di Chrome 159 dengan profil sementara dan akun palsu: sebelum perbaikan kolom terisi, sesudahnya kosong saat dimuat, setelah keluar, dan saat ganti peran. **Belum dipastikan:** daftar akun tersimpan muncul saat kolom diklik di aplikasi (di formulir uji sederhana muncul). Edge, Firefox, dan Safari belum diperiksa.
+- Verifikasi di Node 24.24.0, langkah dijalankan terpisah: lint, tipe, **374/374** tes unit/database, build, dan pemeriksaan bundel OK. Tes browser yang terkait halaman masuk: 192 lulus, 4 dilewati. Rangkaian browser penuh tidak dijalankan.
+
 ## Enam penghambat rilis hasil audit (Claude) - 30 Desember 2026
 
 Pemilik memilih cakupan ini serta aturan susulan dan "tidak ikut"; lihat [DECISIONS.md](DECISIONS.md).
@@ -35,15 +44,6 @@ Verifikasi di Node 24.24.0, langkah dijalankan terpisah karena memori terbatas:
 - CI GitHub pada `e886e36`: `verify`, tes browser desktop dan ponsel, serta pemeriksaan keamanan hijau. `Workers Builds` (Cloudflare) gagal, sama seperti di `main`.
 - Setelah `8f7ea75` dari `ai/claude-unslop-dashboard` digabungkan: lint, tipe, **398/398** tes unit/database, dan build OK. Tes browser kode gabungan dijalankan di CI, bukan di mesin pemilik, karena memori habis.
 - Belum diuji dengan akun sungguhan.
-
-## Halaman masuk dikosongkan setelah keluar dan saat ganti peran (Claude) - 31 Desember 2026
-
-- Email dan kata sandi tetap terlihat karena dua sebab terpisah. Setelah keluar, Chrome mengisi ulang akun tersimpan begitu halaman masuk terbuka. Saat ganti peran, aplikasi sendiri yang mempertahankan isian.
-- Kedua kolom kini `readOnly` sampai formulir disentuh, sehingga Chrome tidak mengisinya sendiri. Ganti peran mengosongkan email, kata sandi, dan pesan galat, lalu mengunci kolom lagi. Formulir juga dilepas selama ada sesi, supaya ketikan lama tidak muncul lagi setelah sesi dari tab lain ditutup.
-- Hanya `/login` yang berubah. Di `/daftar`, isian tetap dipertahankan saat peran diganti.
-- Tes Playwright yang mengisi `/login` harus mengeklik kolom Email dulu, karena `fill()` menunggu kolom yang bisa diedit.
-- Pengisian otomatis tidak aktif di Playwright, jadi diperiksa di Chrome 159 dengan profil sementara dan akun palsu: sebelum perbaikan kolom terisi, sesudahnya kosong saat dimuat, setelah keluar, dan saat ganti peran. **Belum dipastikan:** daftar akun tersimpan muncul saat kolom diklik di aplikasi (di formulir uji sederhana muncul). Edge, Firefox, dan Safari belum diperiksa.
-- Verifikasi di Node 24.24.0, langkah dijalankan terpisah: lint, tipe, **374/374** tes unit/database, build, dan pemeriksaan bundel OK. Tes browser yang terkait halaman masuk: 192 lulus, 4 dilewati. Rangkaian browser penuh tidak dijalankan.
 
 ## Halaman masuk tetap terlihat saat peran diganti, dan panduan rilis (Claude) - 30 Desember 2026
 
